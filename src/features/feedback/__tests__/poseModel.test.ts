@@ -45,4 +45,18 @@ describe('bundled MoveNet artifact', () => {
       expect.objectContaining({ dataType: 'uint8', scaleMode: 'contain', width: 192, height: 192 }),
     );
   });
+  it('keeps the model on phones without the Vulkan resizer, for the CPU fallback', async () => {
+    jest.mocked(isResizerAvailable).mockReturnValue(false);
+    const model = {
+      inputs: [{ dataType: 'uint8', shape: [1, 192, 192, 3] }],
+      outputs: [{ dataType: 'float32', shape: [1, 1, 17, 3] }],
+      dispose: jest.fn(),
+    };
+    jest
+      .mocked(loadTensorflowModel)
+      .mockResolvedValueOnce(model as unknown as Awaited<ReturnType<typeof loadTensorflowModel>>);
+    jest.mocked(createResizer).mockClear();
+    expect(await loadPoseResources()).toEqual({ model, resizer: null });
+    expect(createResizer).not.toHaveBeenCalled();
+  });
 });

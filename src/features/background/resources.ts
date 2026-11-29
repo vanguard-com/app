@@ -2,7 +2,6 @@ import { loadTensorflowModel } from 'react-native-fast-tflite';
 import { createResizer, isResizerAvailable } from 'react-native-vision-camera-resizer';
 
 export async function loadObjectResources() {
-  if (!isResizerAvailable()) throw new Error('GPU resizer unavailable');
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- Metro requires a static bundled model asset.
   const asset = require('../../../assets/models/coco-ssd-mobilenet.tflite');
   const model = await loadTensorflowModel(asset, []);
@@ -17,20 +16,16 @@ export async function loadObjectResources() {
     model.dispose();
     throw new Error('Unexpected COCO SSD tensor contract');
   }
-  try {
-    return {
-      model,
-      resizer: await createResizer({
+  // Phones without the Vulkan extensions get `resizer: null` and use the CPU fallback.
+  const resizer = isResizerAvailable()
+    ? await createResizer({
         width: 300,
         height: 300,
         channelOrder: 'rgb',
         dataType: 'uint8',
         scaleMode: 'contain',
         pixelLayout: 'interleaved',
-      }),
-    };
-  } catch (error) {
-    model.dispose();
-    throw error;
-  }
+      }).catch(() => null)
+    : null;
+  return { model, resizer };
 }

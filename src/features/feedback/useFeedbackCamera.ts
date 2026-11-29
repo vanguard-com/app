@@ -27,6 +27,7 @@ import {
   type FeedbackObservation,
   type Keypoint,
 } from './model';
+import { cpuModelInput } from './cpuResize';
 import { parsePose, posePointToFrame } from './pose';
 import { loadPoseResources } from './poseResources';
 import { FeedbackStats } from './stats';
@@ -69,6 +70,10 @@ export function useFeedbackCamera(
   const lastFrame = useSharedValue(0);
   const poseBroken = useSharedValue(false);
   const expected = useRef(0);
+  const poseReady = useRef(false);
+  useLayoutEffect(() => {
+    poseReady.current = poseStatus === 'ready';
+  });
   const invalidate = useCallback(() => ++expected.current, []);
   const detector = useMemo(
     () =>
@@ -94,7 +99,7 @@ export function useFeedbackCamera(
         loadPoseResources()
           .then((value) => {
             if (abandoned) {
-              value.resizer.dispose();
+              value.resizer?.dispose();
               value.model.dispose();
               return;
             }
@@ -173,6 +178,16 @@ export function useFeedbackCamera(
           posture = 'unknown';
         }
       }
+      // Without the pose model, the face's roll still tells a tilted head apart.
+      if (
+        posture === 'unknown' &&
+        !poseReady.current &&
+        face &&
+        current.settings.posture &&
+        Number.isFinite(face.roll) &&
+        Math.abs(face.roll) > FEEDBACK.headTiltDegrees
+      )
+        posture = 'tilted';
       const next = { ...observeFace(face), posture };
       if (!current.settings.eyeContact) next.eyeContact = null;
       if (!current.settings.expression) next.smiling = null;
@@ -244,24 +259,28 @@ export function useFeedbackCamera(
         }));
         let points: Keypoint[] = [];
         let nose: { x: number; y: number } | null = null;
-        if (model && resizer && !poseBroken.value) {
+        if (model && !poseBroken.value) {
           try {
-            const resized = resizer.resize(frame);
-            try {
-              points = parsePose(new Float32Array(model.runSync([resized.getPixelBuffer()])[0]));
-              if (points[0] && points[0].score >= FEEDBACK.keypointConfidence)
-                nose = frame.convertFramePointToCameraPoint(
-                  posePointToFrame(
-                    points[0],
-                    frame.width,
-                    frame.height,
-                    frame.orientation,
-                    frame.isMirrored,
-                  ),
-                );
-            } finally {
-              resized.dispose();
-            }
+            let output: ArrayBuffer;
+            if (resizer) {
+              const resized = resizer.resize(frame);
+              try {
+                output = model.runSync([resized.getPixelBuffer()])[0];
+              } finally {
+                resized.dispose();
+              }
+            } else output = model.runSync([cpuModelInput(frame, 192)])[0];
+            points = parsePose(new Float32Array(output));
+            if (points[0] && points[0].score >= FEEDBACK.keypointConfidence)
+              nose = frame.convertFramePointToCameraPoint(
+                posePointToFrame(
+                  points[0],
+                  frame.width,
+                  frame.height,
+                  frame.orientation,
+                  frame.isMirrored,
+                ),
+              );
           } catch {
             poseBroken.set(true);
             scheduleOnRN(poseFailed, generation);

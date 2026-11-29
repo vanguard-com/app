@@ -4,6 +4,7 @@ import { useFrameOutput } from 'react-native-vision-camera';
 
 import { act, renderRouter, screen } from 'expo-router/testing-library';
 
+import { cues } from '@/cues';
 import { useVoiceCommands } from '@/features/voice/useVoiceCommands';
 import { useSession } from '@/store/sessionStore';
 import { useSettings } from '@/store/settingsStore';
@@ -109,7 +110,9 @@ describe('large text and short camera layouts', () => {
       expect(interactiveElements().length).toBeLessThanOrEqual(6);
       expect(screen.getByTestId('camera-record')).toBeTruthy();
       expect(screen.getByTestId('camera-subject')).toBeTruthy();
-      expect(screen.getByTestId('vision-camera').props.outputs).toHaveLength(2);
+      expect(
+        screen.getByTestId('vision-camera', { includeHiddenElements: true }).props.outputs,
+      ).toHaveLength(2);
       fireEvent.press(screen.getByTestId('camera-mode'));
     }
   });
@@ -145,27 +148,43 @@ describe('camera guidance mode controls', () => {
     expect(screen.getByTestId('camera-mode').props.accessibilityState.disabled).toBe(true);
   });
   it('offers lighting and scan without attaching two frame analysis outputs', async () => {
+    jest.spyOn(cues, 'say');
     useSettings.getState().update({ onboardingComplete: true });
     renderRouter('./app', { initialUrl: '/camera' });
     await act(async () => {});
-    expect(screen.getByTestId('vision-camera').props.outputs).toHaveLength(2);
+    expect(
+      screen.getByTestId('vision-camera', { includeHiddenElements: true }).props.outputs,
+    ).toHaveLength(2);
     fireEvent.press(screen.getByTestId('camera-mode'));
     expect(screen.getByTestId('camera-scan').props.accessibilityLabel).toBe('Light scan');
-    const outputs = screen.getByTestId('vision-camera').props.outputs;
+    const outputs = screen.getByTestId('vision-camera', { includeHiddenElements: true }).props
+      .outputs;
     expect(outputs).toHaveLength(2);
     expect(outputs).toContain(jest.mocked(useFrameOutput).mock.results.at(-1)!.value);
     expect(interactiveElements()).toHaveLength(6);
+    expect(cues.say).toHaveBeenLastCalledWith(
+      expect.objectContaining({ id: 'sys.mode', text: 'Lighting mode', force: true }),
+    );
+    expect(useSettings.getState().liveFeedback).toBe(false);
     fireEvent.press(screen.getByTestId('camera-mode'));
     expect(screen.queryByTestId('camera-scan')).toBeNull();
     expect(screen.getByTestId('camera-mode').props.accessibilityLabel).toBe('Mode: Feedback');
-    expect(screen.getByTestId('vision-camera').props.outputs).toHaveLength(2);
+    // Choosing Feedback is the request for feedback.
+    expect(useSettings.getState().liveFeedback).toBe(true);
+    expect(
+      screen.getByTestId('vision-camera', { includeHiddenElements: true }).props.outputs,
+    ).toHaveLength(2);
     fireEvent.press(screen.getByTestId('camera-mode'));
     expect(screen.getByTestId('camera-mode').props.accessibilityLabel).toBe('Mode: Background');
     expect(screen.getByTestId('camera-describe')).toBeTruthy();
-    expect(screen.getByTestId('vision-camera').props.outputs).toHaveLength(2);
+    expect(
+      screen.getByTestId('vision-camera', { includeHiddenElements: true }).props.outputs,
+    ).toHaveLength(2);
     expect(interactiveElements()).toHaveLength(6);
     fireEvent.press(screen.getByTestId('camera-mode'));
     expect(screen.getByTestId('camera-mode').props.accessibilityLabel).toBe('Mode: Framing');
-    expect(screen.getByTestId('vision-camera').props.outputs).toHaveLength(2);
+    expect(
+      screen.getByTestId('vision-camera', { includeHiddenElements: true }).props.outputs,
+    ).toHaveLength(2);
   });
 });

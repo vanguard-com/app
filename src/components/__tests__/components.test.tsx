@@ -84,7 +84,7 @@ describe('ToggleRow', () => {
     render(<ToggleRow label="Auto lens switching" value={false} onChange={onChange} />);
     const sw = screen.getByRole('switch', { name: 'Auto lens switching' });
     expect(sw.props.accessibilityState.checked).toBe(false);
-    expect(sw.props.accessibilityHint).toBe('Double tap to turn on');
+    expect(sw.props.accessibilityHint).toBe('Turns on');
     fireEvent.press(sw);
     expect(onChange).toHaveBeenCalledWith(true);
   });

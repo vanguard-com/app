@@ -68,6 +68,17 @@ it('cancels old tutorial speech and does not narrate while the app is inactive',
   unmount();
 });
 
+it('leaves reading to VoiceOver or TalkBack, but still replays on request', async () => {
+  jest.mocked(AccessibilityInfo.isScreenReaderEnabled).mockResolvedValue(true);
+  const { result, unmount } = renderHook(() => useNarration('lesson.reader', 'Instructions'));
+  await act(async () => {});
+  act(() => jest.advanceTimersByTime(2000));
+  expect(cues.say).not.toHaveBeenCalled();
+  act(() => result.current.replay());
+  expect(cues.say).toHaveBeenCalledWith(expect.objectContaining({ id: 'lesson.reader' }));
+  unmount();
+});
+
 it('responds to the OS reduced-motion setting and removes its listener', async () => {
   jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(false);
   const remove = jest.fn();

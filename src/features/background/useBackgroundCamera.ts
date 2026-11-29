@@ -15,6 +15,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { cues } from '@/cues';
 import { chooseTarget, previewBox, type Box, type Target } from '@/features/framing/model';
 import { posePointToFrame } from '@/features/feedback/pose';
+import { cpuModelInput } from '@/features/feedback/cpuResize';
 import { sampleLuma, type Point } from '@/features/lighting/sample';
 import { analyseLighting, type LightingResult } from '@/features/lighting/model';
 import { strings } from '@/i18n';
@@ -100,7 +101,7 @@ export function useBackgroundCamera(
         .then((value) => {
           if (abandoned) {
             value.model.dispose();
-            value.resizer.dispose();
+            value.resizer?.dispose();
           } else {
             setResources(value);
             setStatus('ready');
@@ -205,11 +206,12 @@ export function useBackgroundCamera(
           grid: number[] = [];
         if (now - lastObject.value >= 1000) {
           lastObject.set(now);
-          if (model && resizer) {
+          if (model) {
             try {
-              const resized = resizer.resize(frame);
+              const resized = resizer ? resizer.resize(frame) : null;
               try {
-                detections = parseDetections(model.runSync([resized.getPixelBuffer()])).map((d) => {
+                const input = resized ? resized.getPixelBuffer() : cpuModelInput(frame, 300);
+                detections = parseDetections(model.runSync([input])).map((d) => {
                   const b = d.box;
                   const corners = [
                     { x: b.x, y: b.y },
@@ -238,7 +240,7 @@ export function useBackgroundCamera(
                   };
                 });
               } finally {
-                resized.dispose();
+                resized?.dispose();
               }
             } catch {
               scheduleOnRN(failed, generation);

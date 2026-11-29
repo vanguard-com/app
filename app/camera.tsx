@@ -378,11 +378,34 @@ export default function CameraScreen() {
     cues.say({ id: `sys.facing.${next}`, category: 'system', text: t.facing[next], force: true });
   }, [setFacing]);
 
+  // Say the new mode out loud: a changed button label alone is easy to miss with TalkBack.
+  // Choosing Feedback means the user wants feedback, so it switches live feedback on.
+  const cycleMode = () => {
+    const next =
+      mode === 'framing'
+        ? 'lighting'
+        : mode === 'lighting'
+          ? 'feedback'
+          : mode === 'feedback'
+            ? 'background'
+            : 'framing';
+    if (next === 'feedback' && !useSettings.getState().liveFeedback)
+      useSettings.getState().update({ liveFeedback: true });
+    setMode(next);
+    cues.clear('guidance');
+    cues.say({
+      id: 'sys.mode',
+      category: 'system',
+      text: t.modeChanged(t.modes[next]),
+      force: true,
+    });
+  };
+
   const speakStatus = () => {
     const text = isRecording
       ? t.status.recording(strings.common.duration(elapsed / 1000))
       : cameraReady
-        ? t.status.idle(t.facing[facing], t.modes[mode], subjectLabel(subject).toLowerCase())
+        ? t.status.idle(t.modes[mode], t.facing[facing])
         : t.status.notReady;
     cues.say({
       id: 'sys.status',
@@ -638,17 +661,31 @@ export default function CameraScreen() {
       testID="camera-flip"
     />
   );
+  const guidanceBox =
+    cameraReady && !compactControls ? (
+      <View
+        pointerEvents="none"
+        style={[styles.guidance, { backgroundColor: colors.surfaceOverlay }]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Text style={[typography.status, { color: colors.textPrimary }]}>
+          {guidanceStatus === 'good' ? '✓ ' : guidanceStatus === 'problem' ? '! ' : '↔ '}
+          {guidanceText}
+        </Text>
+        {debugOverlay ? (
+          <Text style={[typography.body, { color: colors.textSecondary }]}>{debugText}</Text>
+        ) : null}
+      </View>
+    ) : null;
+  // The status area fills only the space between the top and bottom controls, so it never sits
+  // under a button where TalkBack or a finger could reach it instead of that button.
   const previewControl = (
     <Pressable
       style={
         compactControls
           ? { minHeight: 160, minWidth: 60, justifyContent: 'center', alignItems: 'center' }
-          : [
-              StyleSheet.absoluteFill,
-              styles.layerPreview,
-              styles.center,
-              { minWidth: layout.minTouchTarget, minHeight: layout.minTouchTarget },
-            ]
+          : [styles.fill, { minHeight: layout.minTouchTarget }]
       }
       accessible
       accessibilityRole="button"
@@ -657,20 +694,23 @@ export default function CameraScreen() {
       onPress={speakStatus}
       testID="camera-preview"
     >
-      {centreMessage || compactControls ? (
-        <View
-          style={{
-            backgroundColor: colors.surfaceOverlay,
-            borderRadius: layout.cornerRadius,
-            padding: spacing.md,
-            marginHorizontal: spacing.xl,
-          }}
-        >
-          <Text style={[typography.body, styles.centerText, { color: colors.textPrimary }]}>
-            {centreMessage ?? t.preview.label}
-          </Text>
-        </View>
-      ) : null}
+      {guidanceBox}
+      <View style={[styles.fill, styles.center]} pointerEvents="none">
+        {centreMessage || compactControls ? (
+          <View
+            style={{
+              backgroundColor: colors.surfaceOverlay,
+              borderRadius: layout.cornerRadius,
+              padding: spacing.md,
+              marginHorizontal: spacing.md,
+            }}
+          >
+            <Text style={[typography.body, styles.centerText, { color: colors.textPrimary }]}>
+              {centreMessage ?? t.preview.label}
+            </Text>
+          </View>
+        ) : null}
+      </View>
     </Pressable>
   );
   const permissionControl = (
@@ -701,17 +741,7 @@ export default function CameraScreen() {
         hint={t.mode.hint}
         text={t.modes[mode]}
         disabled={phase !== 'idle'}
-        onPress={() =>
-          setMode(
-            mode === 'framing'
-              ? 'lighting'
-              : mode === 'lighting'
-                ? 'feedback'
-                : mode === 'feedback'
-                  ? 'background'
-                  : 'framing',
-          )
-        }
+        onPress={cycleMode}
         testID="camera-mode"
       />
       {mode === 'background' ? (
@@ -719,6 +749,7 @@ export default function CameraScreen() {
           scheme="dark"
           icon={scene.busy ? 'close-outline' : 'image-outline'}
           label={scene.busy ? strings.background.cancel.label : strings.background.describe.label}
+          text={scene.busy ? strings.background.cancel.label : strings.background.describe.text}
           hint={scene.busy ? strings.background.cancel.hint : strings.background.describe.hint}
           disabled={phase !== 'idle'}
           onPress={scene.busy ? scene.cancel : () => void scene.describe()}
@@ -745,7 +776,6 @@ export default function CameraScreen() {
       accessibilityLabel={isRecording ? t.record.stopLabel : t.record.idleLabel}
       accessibilityHint={recordHint}
       accessibilityState={{
-        selected: isRecording,
         busy: phase === 'starting' || phase === 'stopping',
         disabled: phase === 'starting' || phase === 'stopping',
       }}
@@ -810,86 +840,52 @@ export default function CameraScreen() {
       <StatusBar style="light" />
 
       {cameraAllowed && device ? (
-        <Camera
-          ref={cameraRef}
+        <View
           style={StyleSheet.absoluteFill}
-          device={device}
-          mirrorMode="auto"
-          isActive={screenLive}
-          outputs={outputs}
-          onLayout={(event) => setPreviewSize(event.nativeEvent.layout)}
-          onConfigured={recorder.onConfigured}
-          onStarted={() => {
-            setCameraReady(true);
-            applyAudioSession();
-            const controller = cameraRef.current?.controller;
-            if (controller && initializedDevice.current !== device.id) {
-              initializedDevice.current = device.id;
-              const factor = controller.displayableZoomFactor;
-              if (Number.isFinite(factor) && factor > 0) {
-                try {
-                  controller.setZoom(
-                    Math.max(
-                      controller.minZoom,
-                      Math.min(controller.maxZoom, controller.zoom / factor),
-                    ),
-                  );
-                } catch (error) {
-                  console.warn('Could not initialize zoom', error);
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Camera
+            ref={cameraRef}
+            style={StyleSheet.absoluteFill}
+            device={device}
+            mirrorMode="auto"
+            isActive={screenLive}
+            outputs={outputs}
+            onLayout={(event) => setPreviewSize(event.nativeEvent.layout)}
+            onConfigured={recorder.onConfigured}
+            onStarted={() => {
+              setCameraReady(true);
+              applyAudioSession();
+              const controller = cameraRef.current?.controller;
+              if (controller && initializedDevice.current !== device.id) {
+                initializedDevice.current = device.id;
+                const factor = controller.displayableZoomFactor;
+                if (Number.isFinite(factor) && factor > 0) {
+                  try {
+                    controller.setZoom(
+                      Math.max(
+                        controller.minZoom,
+                        Math.min(controller.maxZoom, controller.zoom / factor),
+                      ),
+                    );
+                  } catch (error) {
+                    console.warn('Could not initialize zoom', error);
+                  }
                 }
               }
-            }
-          }}
-          onStopped={() => setCameraReady(false)}
-          onError={(error) => console.warn('Camera error', error)}
-          onInterruptionStarted={() => {
-            if (['starting', 'recording'].includes(useSession.getState().recordingPhase)) {
-              recorder.interrupt();
-              cues.say({ id: 'sys.interrupted', category: 'system', text: t.interrupted });
-            }
-          }}
-          allowHapticsAndSystemSoundsPlayback
-          resizeMode="cover"
-        />
-      ) : null}
-
-      {/* At most six camera controls, with mode and scan anchored at the left edge. */}
-
-      {isRecording && !compactControls ? (
-        <View
-          style={[
-            styles.timer,
-            styles.layerControls,
-            {
-              top: edge.top,
-              backgroundColor: colors.surfaceOverlay,
-              borderRadius: layout.cornerRadius,
-              paddingHorizontal: spacing.md,
-              paddingVertical: spacing.sm,
-            },
-          ]}
-          accessible
-          accessibilityRole="text"
-          accessibilityLabel={t.timerLabel(strings.common.duration(minutes * 60 + seconds))}
-        >
-          <Text style={[typography.timer, { color: colors.textPrimary }]}>
-            {`● ${formatClock(elapsed)}`}
-          </Text>
-        </View>
-      ) : null}
-
-      {cameraAllowed && !compactControls ? (
-        <View style={[styles.corner, styles.layerControls, { top: edge.top, right: edge.right }]}>
-          {flipControl}
-        </View>
-      ) : null}
-
-      {/* Centre: full screen camera area. Single tap speaks current status. */}
-      {!compactControls ? previewControl : null}
-
-      {!cameraAllowed && !compactControls ? (
-        <View style={[styles.settingsLink, styles.layerControls]} pointerEvents="box-none">
-          {permissionControl}
+            }}
+            onStopped={() => setCameraReady(false)}
+            onError={(error) => console.warn('Camera error', error)}
+            onInterruptionStarted={() => {
+              if (['starting', 'recording'].includes(useSession.getState().recordingPhase)) {
+                recorder.interrupt();
+                cues.say({ id: 'sys.interrupted', category: 'system', text: t.interrupted });
+              }
+            }}
+            allowHapticsAndSystemSoundsPlayback
+            resizeMode="cover"
+          />
         </View>
       ) : null}
 
@@ -912,49 +908,59 @@ export default function CameraScreen() {
           }}
         />
       ) : null}
-      {cameraReady && !compactControls ? (
-        <View
-          pointerEvents="none"
-          style={[styles.guidance, { backgroundColor: colors.surfaceOverlay, top: edge.top + 80 }]}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <Text style={[typography.status, { color: colors.textPrimary }]}>
-            {guidanceStatus === 'good' ? '✓ ' : guidanceStatus === 'problem' ? '! ' : '↔ '}
-            {guidanceText}
-          </Text>
-          {debugOverlay ? (
-            <Text style={[typography.body, { color: colors.textSecondary }]}>{debugText}</Text>
-          ) : null}
-        </View>
-      ) : null}
 
+      {/* Controls share one column, top to bottom in reading order. Nothing overlaps, so larger
+          display or text sizes push the status area smaller instead of cutting buttons off. */}
       {!compactControls ? (
         <View
           style={[
-            styles.corner,
+            styles.fill,
             styles.layerControls,
-            { bottom: edge.bottom + 100, left: edge.left, gap: spacing.sm },
+            {
+              paddingTop: edge.top,
+              paddingBottom: edge.bottom,
+              paddingLeft: edge.left,
+              paddingRight: edge.right,
+              gap: spacing.sm,
+            },
           ]}
-        >
-          {modeControl}
-        </View>
-      ) : null}
-
-      {!compactControls ? (
-        <View
-          style={[styles.recordWrap, styles.layerControls, { bottom: edge.bottom }]}
           pointerEvents="box-none"
         >
-          {recordControl}
-        </View>
-      ) : null}
-
-      {!compactControls ? (
-        <View
-          style={[styles.corner, styles.layerControls, { bottom: edge.bottom, right: edge.right }]}
-        >
-          {subjectControl}
+          <View style={styles.row} pointerEvents="box-none">
+            <View style={styles.side} pointerEvents="none" />
+            {isRecording ? (
+              <View
+                style={{
+                  backgroundColor: colors.surfaceOverlay,
+                  borderRadius: layout.cornerRadius,
+                  paddingHorizontal: spacing.md,
+                  paddingVertical: spacing.sm,
+                }}
+                accessible
+                accessibilityRole="text"
+                accessibilityLabel={t.timerLabel(strings.common.duration(minutes * 60 + seconds))}
+              >
+                <Text style={[typography.timer, { color: colors.textPrimary }]}>
+                  {`● ${formatClock(elapsed)}`}
+                </Text>
+              </View>
+            ) : null}
+            <View style={[styles.side, styles.end]} pointerEvents="box-none">
+              {cameraAllowed ? flipControl : null}
+            </View>
+          </View>
+          {previewControl}
+          {!cameraAllowed ? <View style={styles.center}>{permissionControl}</View> : null}
+          <View style={[styles.wrapRow, { gap: spacing.sm }]} pointerEvents="box-none">
+            {modeControl}
+          </View>
+          <View style={styles.row} pointerEvents="box-none">
+            <View style={styles.side} pointerEvents="none" />
+            {recordControl}
+            <View style={[styles.side, styles.end]} pointerEvents="box-none">
+              {subjectControl}
+            </View>
+          </View>
         </View>
       ) : null}
       {compactControls ? (
@@ -1022,11 +1028,10 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
   centerText: { textAlign: 'center' },
-  corner: { position: 'absolute' },
-  timer: { position: 'absolute', alignSelf: 'center' },
-  recordWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  settingsLink: { position: 'absolute', left: 0, right: 0, top: '60%', alignItems: 'center' },
-  layerPreview: { zIndex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  wrapRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  side: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  end: { justifyContent: 'flex-end' },
   layerControls: { zIndex: 2 },
-  guidance: { position: 'absolute', left: 24, right: 24, padding: 16, borderRadius: 16, zIndex: 2 },
+  guidance: { padding: 16, borderRadius: 16 },
 });

@@ -76,6 +76,12 @@ describe('channelPolicy', () => {
     expect(p.guidanceSpeech).toBe('screenReader');
     expect(p.systemSpeech).toBe('screenReader');
   });
+
+  it('keeps its own voice where screen reader announcements are unreliable (TalkBack)', () => {
+    const p = channelPolicy({ ...base, screenReaderOn: true, screenReaderVoice: false });
+    expect(p.guidanceSpeech).toBe('tts');
+    expect(p.systemSpeech).toBe('tts');
+  });
 });
 
 describe('hasEarphones', () => {

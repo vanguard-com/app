@@ -28,7 +28,8 @@ export interface AccessibleButtonProps {
   icon?: IconName;
   /** Short visible value on the trailing edge, e.g. "Allowed". The label must already say it. */
   trailing?: string;
-  variant?: 'primary' | 'secondary';
+  /** `link`: small underlined text for secondary references such as a licence. */
+  variant?: 'primary' | 'secondary' | 'link';
   /** Align a destination row to the leading edge and show its navigation affordance. */
   navigation?: boolean;
   /** Icon above the text, for narrow camera corners. */
@@ -73,6 +74,38 @@ export function AccessibleButton({
   // Rows with an icon, value or chevron read left to right like an iOS list; plain buttons centre.
   const leading = showText && !stacked && (navigation || !!icon || !!trailing);
   const iconColor = primary ? palette.text : colors.accent;
+  const link = variant === 'link';
+
+  if (link)
+    return (
+      <Pressable
+        accessible
+        accessibilityLabel={label}
+        accessibilityHint={hint}
+        accessibilityRole={role}
+        accessibilityState={{ disabled: !!disabled }}
+        disabled={disabled}
+        onPress={onPress}
+        testID={testID}
+        hitSlop={8}
+        style={({ pressed: down }) => [
+          styles.link,
+          // Small text, full-size touch target.
+          {
+            minHeight: layout.minTouchTarget,
+            minWidth: layout.minTouchTarget,
+            opacity: down ? 0.6 : 1,
+          },
+          style,
+        ]}
+      >
+        <Text
+          style={[typography.body, { color: colors.textPrimary, textDecorationLine: 'underline' }]}
+        >
+          {text ?? label}
+        </Text>
+      </Pressable>
+    );
 
   return (
     <AnimatedPressable
@@ -189,5 +222,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   fullWidth: { width: '100%' },
+  link: { alignSelf: 'flex-start', justifyContent: 'center' },
   stacked: { flexDirection: 'column' },
 });

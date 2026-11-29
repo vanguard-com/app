@@ -108,9 +108,32 @@ export default function SceneModelScreen() {
               : t.installed
             : message}
       </Text>
-      <Text style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.md }]}>
+      <Text style={[typography.body, { color: colors.textSecondary }]}>
         {kind === 'detailed' ? t.gemmaLicense : t.standardLicense}
       </Text>
+      {!busy ? (
+        <AccessibleButton
+          variant="link"
+          label={t.licence.label}
+          style={{ marginBottom: spacing.md }}
+          hint={t.licence.hint}
+          role="link"
+          onPress={() => {
+            void Linking.openURL(
+              kind === 'detailed'
+                ? 'https://ai.google.dev/gemma/terms'
+                : 'https://www.apache.org/licenses/LICENSE-2.0',
+            ).catch(() =>
+              cues.say({
+                id: 'sys.link.failed',
+                category: 'system',
+                text: strings.common.linkFailed,
+                force: true,
+              }),
+            );
+          }}
+        />
+      ) : null}
       {busy ? (
         <AccessibleButton
           icon="close-outline"
@@ -158,29 +181,6 @@ export default function SceneModelScreen() {
           onPress={() => void run()}
         />
       )}
-      {!busy ? (
-        <AccessibleButton
-          navigation
-          icon="document-text-outline"
-          label={t.licence.label}
-          hint={t.licence.hint}
-          role="link"
-          onPress={() => {
-            void Linking.openURL(
-              kind === 'detailed'
-                ? 'https://ai.google.dev/gemma/terms'
-                : 'https://www.apache.org/licenses/LICENSE-2.0',
-            ).catch(() =>
-              cues.say({
-                id: 'sys.link.failed',
-                category: 'system',
-                text: strings.common.linkFailed,
-                force: true,
-              }),
-            );
-          }}
-        />
-      ) : null}
     </Screen>
   );
 }

@@ -79,12 +79,12 @@ it('keeps the video before saving to Photos, then reaches Review and hands the l
   jest
     .mocked(output.createRecorder)
     .mockResolvedValue(recorder as unknown as Awaited<ReturnType<typeof output.createRecorder>>);
-  act(() => screen.getByTestId('vision-camera').props.onStarted());
+  act(() => screen.getByTestId('vision-camera', { includeHiddenElements: true }).props.onStarted());
   command({ type: 'focusOn', subject: 'face' });
   expect(useSession.getState().subject).toEqual({ kind: 'face' });
   fireEvent.press(screen.getByTestId('camera-record'));
   await act(async () => {
-    screen.getByTestId('vision-camera').props.onConfigured();
+    screen.getByTestId('vision-camera', { includeHiddenElements: true }).props.onConfigured();
   });
   expect(useSession.getState().recordingPhase).toBe('recording');
   const config = jest.mocked(cues.configure);

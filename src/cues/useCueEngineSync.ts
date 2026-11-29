@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { useSession } from '@/store/sessionStore';
 import { useSettings } from '@/store/settingsStore';
@@ -29,6 +30,7 @@ export function useCueEngineSync(): void {
       recordingCues,
       isRecording,
       screenReaderOn,
+      screenReaderVoice: Platform.OS === 'ios',
       earphonesConnected,
     });
   }, [
