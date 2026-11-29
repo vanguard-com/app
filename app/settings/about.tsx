@@ -49,6 +49,9 @@ export default function AboutScreen() {
       <Text style={[typography.body, { color: colors.textSecondary, marginTop: spacing.md }]}>
         {t.aboutBody}
       </Text>
+      <Text style={[typography.body, { color: colors.textSecondary, marginTop: spacing.md }]}>
+        {t.licences}
+      </Text>
       {debugOverlay ? (
         <AccessibleButton
           navigation

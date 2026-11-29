@@ -8,6 +8,11 @@ export interface ChannelInputs {
   earphonesConnected: boolean;
   cueType: CueType;
   screenReaderOn: boolean;
+  /**
+   * Send words through the screen reader while it is on. iOS VoiceOver queues announcements
+   * reliably; Android TalkBack drops or cuts them off, so Android keeps Lumi's own voice.
+   */
+  screenReaderVoice?: boolean;
 }
 
 export type SpeechRoute = 'tts' | 'screenReader' | 'off';
@@ -29,7 +34,8 @@ export interface ChannelPolicy {
  * - earphonesOnly: sound only through earphones, otherwise vibration only
  * - pause: no cues at all
  * - always: everything, even on the loudspeaker
- * With VoiceOver / TalkBack on, words go through the screen reader so two voices never overlap.
+ * With VoiceOver on, words go through the screen reader so two voices never overlap. TalkBack
+ * announcements are unreliable, so Android speaks with Lumi's own voice even when TalkBack is on.
  */
 export function channelPolicy(input: ChannelInputs): ChannelPolicy {
   const audioAllowed =
@@ -40,7 +46,7 @@ export function channelPolicy(input: ChannelInputs): ChannelPolicy {
 
   const speechRoute: SpeechRoute = !audioAllowed
     ? 'off'
-    : input.screenReaderOn
+    : input.screenReaderOn && input.screenReaderVoice !== false
       ? 'screenReader'
       : 'tts';
 

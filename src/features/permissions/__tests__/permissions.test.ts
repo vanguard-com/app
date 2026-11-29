@@ -84,7 +84,7 @@ it('explains the Android microphone dependency without silently requesting it fr
   expect(await requestPermission('speech')).toBe(false);
   expect(ExpoSpeechRecognitionModule.requestPermissionsAsync).not.toHaveBeenCalled();
   expect(cues.say).toHaveBeenCalledWith(
-    expect.objectContaining({ text: expect.stringContaining('microphone access first') }),
+    expect.objectContaining({ text: expect.stringContaining('microphone first') }),
   );
 });
 

@@ -72,8 +72,10 @@ it('completes lessons, skippable access and safe practice without making a recor
   const view = renderRouter('./app', { initialUrl: '/' });
   await act(async () => {});
   await press('welcome-start');
-  for (let index = 0; index < 4; index++) {
-    expect(screen.getByText(strings.onboarding.lesson(index + 1, 4))).toBeTruthy();
+  const total = strings.onboarding.lessons.length;
+  expect(total).toBe(5);
+  for (let index = 0; index < total; index++) {
+    expect(screen.getByText(strings.onboarding.lesson(index + 1, total))).toBeTruthy();
     await press('tutorial-next');
   }
   expect(view.getPathname()).toBe('/permissions');

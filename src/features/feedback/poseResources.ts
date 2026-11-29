@@ -5,7 +5,6 @@ import { poseAsset } from './poseAsset';
 
 export async function loadPoseResources() {
   if (poseAsset === null) throw new Error('MoveNet model is not installed in this build');
-  if (!isResizerAvailable()) throw new Error('The GPU resizer is unavailable');
   const model = await loadTensorflowModel(poseAsset, []);
   if (
     model.inputs.length !== 1 ||
@@ -18,18 +17,16 @@ export async function loadPoseResources() {
     model.dispose();
     throw new Error('Unexpected MoveNet tensor contract');
   }
-  try {
-    const resizer = await createResizer({
-      width: 192,
-      height: 192,
-      channelOrder: 'rgb',
-      dataType: 'uint8',
-      scaleMode: 'contain',
-      pixelLayout: 'interleaved',
-    });
-    return { model, resizer };
-  } catch (error) {
-    model.dispose();
-    throw error;
-  }
+  // Phones without the Vulkan extensions get `resizer: null` and use the CPU fallback.
+  const resizer = isResizerAvailable()
+    ? await createResizer({
+        width: 192,
+        height: 192,
+        channelOrder: 'rgb',
+        dataType: 'uint8',
+        scaleMode: 'contain',
+        pixelLayout: 'interleaved',
+      }).catch(() => null)
+    : null;
+  return { model, resizer };
 }
