@@ -1,0 +1,106 @@
+name: iOS Simulator preview
+
+on:
+  push:
+    branches: [codex/ios-simulator-preview]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and launch Lumi on iOS Simulator
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      LUMI_BUILD_PROFILE: preview
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      # The pinned device build uses ML Kit, which lacks an arm64 Simulator slice.
+      # Use the upstream Apple Vision variant in this job's installed dependencies.
+      - name: Prepare Simulator-compatible face detector
+        run: |
+          detector=react-native-vision-camera-face-detector
+          archive=$(npm pack "$detector@2.2.0-0" --pack-destination "$RUNNER_TEMP" --silent)
+          mv "node_modules/$detector" "$RUNNER_TEMP/face-detector-device"
+          mkdir "node_modules/$detector"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "node_modules/$detector" --strip-components=1
+          node scripts/configure-face-detector.cjs
+
+      - name: Generate native iOS project
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: Install pods
+        working-directory: ios
+        run: pod install
+
+      - name: Build standalone Simulator app
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace Lumi.xcworkspace \
+            -scheme Lumi \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/lumi-derived" \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            build > build.log 2>&1 || {
+              tail -100 build.log
+              exit 1
+            }
+
+      - name: Package Appetize upload
+        run: |
+          app="$RUNNER_TEMP/lumi-derived/Build/Products/Release-iphonesimulator/Lumi.app"
+          test -s "$app/main.jsbundle"
+          xcrun vtool -show-build "$app/Lumi" | grep -F IOSSIMULATOR
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/Lumi-iOS-Simulator.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lumi-ios-simulator
+          path: ${{ runner.temp }}/Lumi-iOS-Simulator.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Launch on an iPhone simulator
+        run: |
+          udid=$(xcrun simctl list devices available --json | node -e '
+            const { devices } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            const runtimes = Object.keys(devices).filter((name) => name.includes("SimRuntime.iOS-"));
+            const device = runtimes.reverse().flatMap((name) => devices[name])
+              .find((entry) => entry.name.startsWith("iPhone") && entry.isAvailable);
+            if (!device) throw new Error("No available iPhone simulator");
+            console.log(device.udid);
+          ')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$RUNNER_TEMP/lumi-derived/Build/Products/Release-iphonesimulator/Lumi.app"
+          xcrun simctl launch "$udid" com.vanguard.lumi
+
+      - name: Keep Xcode log if the job fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-build-log
+          path: ios/build.log
+          retention-days: 7
