@@ -1,7 +1,5 @@
 import type { FeedbackObservation } from '@/features/feedback/model';
-import type { FeedbackSummary } from '@/features/feedback/stats';
 import type { VoiceSummary } from '@/features/feedback/recordedVoice';
-import type { RecordingSummary } from '@/features/recording/stats';
 
 // All user facing text lives here so more languages can be added later.
 // Functions are used where a string needs numbers or names inserted.
@@ -370,18 +368,6 @@ export const en = {
       sitUp: 'Sit up straight.',
       levelHead: 'Level your head slightly.',
     },
-    summary: (value: FeedbackSummary) => {
-      if (!value || typeof value !== 'object') return 'Feedback was not measured.';
-      const measure = (name: string, percent: number | null, ms: number) =>
-        percent === null
-          ? `${name} not measured.`
-          : `${name} ${percent} percent of ${Math.round(ms / 1000)} measured seconds.`;
-      return [
-        measure('Head facing camera', value.eyeContactPercent, value.eyeMeasuredMs),
-        measure('Smiling', value.smilingPercent, value.expressionMeasuredMs),
-        measure('Upright posture', value.goodPosturePercent, value.postureMeasuredMs),
-      ].join(' ');
-    },
     analyseVoice: {
       label: 'Voice analysis',
       hint: 'Checks volume, pace and tone of this video',
@@ -392,14 +378,13 @@ export const en = {
     },
     voiceWorking: 'Checking your voice.',
     voiceUnavailable: 'Voice check failed. Your video is kept.',
-    progress: (fraction: number) =>
-      `Voice measurements ${Math.round(Number(fraction) * 100)} percent.`,
+    progress: (fraction: number) => `Voice measurements ${Math.round(Number(fraction) * 100)}%.`,
     voiceSummary: (value: VoiceSummary, detailed = false) => {
       if (!value || typeof value !== 'object') return 'Voice was not measured.';
       const level =
         value.quietPercent === null
           ? 'No measurable voice level.'
-          : `Quiet in ${value.quietPercent} percent of measured audible samples.${value.quietPercent >= 30 ? ' Speak louder.' : ''}`;
+          : `Quiet in ${value.quietPercent}% of measured audible samples.${value.quietPercent >= 30 ? ' Speak louder.' : ''}`;
       const pace =
         value.wordsPerMinute === null
           ? 'Speaking pace unavailable.'
@@ -436,7 +421,7 @@ export const en = {
     motionUnavailable: 'Motion access is off. Lighting checks still work.',
     scanInstructions: 'Hold the phone upright and slowly turn in a full circle.',
     scanning: (progress: number) =>
-      `Scanning for light. ${Math.round(Number(progress) * 100)} percent covered.`,
+      `Scanning for light. ${Math.round(Number(progress) * 100)}% covered.`,
     scanTurn: (direction: string, degrees: number) =>
       Number(degrees) <= 10
         ? 'Hold this direction for a moment.'
@@ -451,34 +436,43 @@ export const en = {
     title: 'Review',
     screenAnnouncement: 'Review',
     empty: 'No recording yet',
-    summary: (duration: string) => `Video length ${duration}.`,
     nextSteps: 'Play, Retake, Save or Share.',
     noAudio: 'This video has no recorded sound.',
     play: { label: 'Play', hint: 'Plays the video' },
     share: {
       label: 'Share',
-      hint: 'Sends the video to another app',
+      hint: 'Choose an app, then finish posting there',
     },
     shareTitle: 'Share your Lumi recording',
-    shareInfo: 'Choose an app, then finish posting there.',
     shareMissing: 'This video is no longer in Lumi. Check Photos, or Retake.',
     shareUnavailable: 'Sharing is unavailable. You can still save to Photos.',
     shareFailed: 'Sharing did not open. Try again.',
     busy: 'Please wait.',
-    measurements: (value?: RecordingSummary) => {
-      const framing =
-        value?.inFramePercent == null
-          ? 'Framing was not measured.'
-          : `Subject fully in frame ${value.inFramePercent}% of ${en.common.duration(value.framingMeasuredMs / 1000)} measured.`;
-      const lighting =
-        value?.goodLightingPercent == null
-          ? 'Face lighting was not measured.'
-          : `Lighting good ${value.goodLightingPercent}% of ${en.common.duration(value.lightingMeasuredMs / 1000)} measured.`;
-      const tail =
-        value && value.darkTailMs >= 1000
-          ? ` Lighting was dark for the last ${en.common.duration(value.darkTailMs / 1000)} measured.`
-          : '';
-      return `${framing} ${lighting}${tail}`;
+    /** One short row per result, like a settings list. Unmeasured items share one row. */
+    results: {
+      length: 'Length',
+      sound: 'Sound',
+      noSound: 'None recorded',
+      inFrame: 'In frame',
+      lighting: 'Lighting good',
+      darkEnd: 'Dark at end',
+      facing: 'Facing camera',
+      smiling: 'Smiling',
+      upright: 'Upright',
+      volume: 'Quiet',
+      pace: 'Pace',
+      tone: 'Tone',
+      notMeasured: 'Not measured',
+      share: (percent: number) => `${percent}%`,
+      wordsPerMinute: (wpm: number) => `${Math.round(wpm)} words a minute`,
+      semitones: (value: number) => `${Number(value).toFixed(1)} semitones`,
+      flat: 'Flat, vary your tone',
+      speakLouder: 'Speak louder',
+      speedUp: 'Speed up',
+      slowDown: 'Slow down',
+      /** Spoken: "Facing camera 79%." */
+      spoken: (label: string, value: string) => `${label} ${value}.`,
+      spokenMissing: (names: string[]) => `Not measured: ${[names].flat().join(', ')}.`,
     },
     save: { label: 'Save', hint: 'Saves to your photos' },
     savedLabel: 'Saved',

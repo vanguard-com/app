@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 
 import { applyAudioSession } from '@/audio/audioSession';
 import { AccessibleButton, EmptyState, Screen, ScreenHeader } from '@/components';
+import { cardStyle } from '@/components/cardStyle';
 import { cues } from '@/cues';
 import { hasMicrophonePermission, hasSpeechPermission } from '@/features/permissions/permissions';
 import { deleteRecording, saveToPhotos } from '@/features/recording/files';
 import { shareRecording } from '@/features/recording/share';
-import { recordingSummary } from '@/features/recording/summary';
+import { recordingResults, recordingSummary } from '@/features/recording/summary';
 import { claimSpeech } from '@/features/voice/speechLease';
 import type { VoiceCommand } from '@/features/voice/commands';
 import { useVoiceCommands } from '@/features/voice/useVoiceCommands';
@@ -18,6 +19,7 @@ import { useRecordingHistory } from '@/store/recordingHistory';
 import { useSession } from '@/store/sessionStore';
 import { useSettings } from '@/store/settingsStore';
 import { useTheme } from '@/theme';
+import type { RecordingInfo } from '@/store/sessionStore';
 
 const t = strings.review;
 
@@ -207,17 +209,14 @@ export default function ReviewScreen() {
       <ScreenHeader announce={false} title={t.title} hideBack />
       {recording ? (
         <>
-          <Text
-            style={[typography.heading, { color: colors.textPrimary, marginBottom: spacing.lg }]}
-          >
-            {recordingSummary(recording, detailed)}
-          </Text>
-          <Text style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.md }]}>
-            {recording.savedToPhotos ? t.saved : t.nextSteps}
-          </Text>
-          <Text style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.md }]}>
-            {t.shareInfo}
-          </Text>
+          <ResultsList recording={recording} detailed={detailed} />
+          {!recording.savedToPhotos && recording.autoSaveResult === 'denied' ? (
+            <Text
+              style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.md }]}
+            >
+              {t.saveDenied}
+            </Text>
+          ) : null}
           <AccessibleButton
             variant="primary"
             icon="play"
@@ -225,6 +224,7 @@ export default function ReviewScreen() {
             hint={t.play.hint}
             onPress={() => play()}
             disabled={busy}
+            style={{ minHeight: 96 }}
             testID="review-play"
           />
           <AccessibleButton
@@ -267,3 +267,69 @@ export default function ReviewScreen() {
     </Screen>
   );
 }
+
+/** Results as a grouped list: one short row each, unmeasured items in one closing line. */
+function ResultsList({ recording, detailed }: { recording: RecordingInfo; detailed: boolean }) {
+  const theme = useTheme();
+  const { colors, typography, spacing } = theme;
+  const { rows, missing } = recordingResults(recording, detailed);
+  return (
+    <View
+      style={[cardStyle(theme), { marginBottom: spacing.lg, borderColor: colors.divider }]}
+      testID="review-results"
+    >
+      {rows.map((row, index) => (
+        <View
+          key={row.label}
+          accessible
+          accessibilityLabel={`${row.label}, ${row.value}${row.tip ? `. ${row.tip}` : ''}`}
+          style={[
+            styles.row,
+            {
+              paddingHorizontal: spacing.md,
+              paddingVertical: spacing.sm + 4,
+              borderTopWidth: index ? StyleSheet.hairlineWidth : 0,
+              borderTopColor: colors.divider,
+            },
+          ]}
+        >
+          <Text style={[typography.body, styles.label, { color: colors.textPrimary }]}>
+            {row.label}
+          </Text>
+          <View style={styles.value}>
+            <Text style={[typography.label, { color: colors.textPrimary, textAlign: 'right' }]}>
+              {row.value}
+            </Text>
+            {row.tip ? (
+              <Text style={[typography.body, { color: colors.accent, textAlign: 'right' }]}>
+                {row.tip}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      ))}
+      {missing.length ? (
+        <View
+          accessible
+          accessibilityLabel={`${strings.review.results.notMeasured}: ${missing.join(', ')}`}
+          style={{
+            paddingHorizontal: spacing.md,
+            paddingVertical: spacing.sm + 4,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopColor: colors.divider,
+          }}
+        >
+          <Text style={[typography.body, { color: colors.textSecondary }]}>
+            {`${strings.review.results.notMeasured}: ${missing.join(', ')}`}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  label: { flexGrow: 1, flexShrink: 1, marginRight: 12 },
+  value: { flexShrink: 1, alignItems: 'flex-end' },
+});
