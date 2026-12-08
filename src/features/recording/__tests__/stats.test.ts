@@ -1,5 +1,5 @@
 import { fullyInFrame, RecordingStats } from '../stats';
-import { recordingSummary } from '../summary';
+import { recordingResults, recordingSummary } from '../summary';
 import type { LightingResult } from '@/features/lighting/model';
 
 const box = { x: 0.2, y: 0.1, width: 0.4, height: 0.5 };
@@ -64,8 +64,38 @@ it('speaks coverage, missing measurements and the absence of recorded audio', ()
     { uri: 'file:///video.mp4', durationMs: 72000, hasAudio: false, savedToPhotos: false },
     false,
   );
-  expect(text).toContain('Video length 1 minute 12 seconds');
-  expect(text).toContain('no recorded sound');
-  expect(text).toContain('Framing was not measured');
+  expect(text).toContain('Length 1 minute 12 seconds.');
+  expect(text).toContain('Sound None recorded.');
+  expect(text).toContain('Not measured: in frame, lighting good.');
   expect(text).not.toContain('100%');
+});
+
+it('lists measured results as short rows with %, and unmeasured ones once', () => {
+  const { rows, missing } = recordingResults(
+    {
+      uri: 'file:///video.mp4',
+      durationMs: 7000,
+      hasAudio: true,
+      savedToPhotos: true,
+      feedbackSummary: {
+        observedMs: 7000,
+        eyeContactPercent: 79,
+        smilingPercent: 0,
+        goodPosturePercent: null,
+        eyeMeasuredMs: 7000,
+        expressionMeasuredMs: 7000,
+        postureMeasuredMs: 0,
+      },
+    },
+    false,
+  );
+  expect(rows).toEqual([
+    { label: 'Length', value: '7 seconds' },
+    { label: 'Facing camera', value: '79%', tip: undefined },
+    { label: 'Smiling', value: '0%', tip: undefined },
+  ]);
+  expect(missing).toEqual(['In frame', 'Lighting good', 'Upright']);
+  expect(
+    recordingSummary({ uri: 'x', durationMs: 7000, hasAudio: true, savedToPhotos: true }, false),
+  ).not.toContain('percent');
 });
