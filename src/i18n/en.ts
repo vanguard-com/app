@@ -605,12 +605,12 @@ export const en = {
       values: {
         earphonesOnly: 'Earphones only',
         pause: 'Pause cues',
-        always: 'Always on',
+        vibration: 'Vibration only',
       },
     },
     autoLens: { label: 'Auto lens switching' },
     elapsedTime: {
-      label: 'Announce recording time',
+      label: 'Announce time in earphones',
       values: { off: 'Off', s30: 'Every 30 seconds', s60: 'Every minute' },
     },
     voiceCommandsWhileRecording: { label: 'Voice commands while recording' },

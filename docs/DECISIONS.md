@@ -240,7 +240,7 @@ Share and statistics arrive in Phase 6.
 | Setting                        | Default                             | Reason                                                            |
 | ------------------------------ | ----------------------------------- | ----------------------------------------------------------------- |
 | Live feedback                  | Off (confirmed by owner 2026-10-15) | Fewer cues while a new user learns framing; turned on in Settings |
-| Cues during recording          | Earphones only                      | Cues on the loudspeaker would be recorded into the video          |
+| Cues during recording          | Vibration only                      | Cues on the loudspeaker would be recorded into the video          |
 | Camera                         | Front                               | Most users film themselves                                        |
 | Announce recording time        | Every 30 seconds                    | From the brief                                                    |
 | Voice commands while recording | Off                                 | From the brief                                                    |

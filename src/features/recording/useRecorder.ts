@@ -7,7 +7,7 @@ import {
 } from 'react-native-vision-camera';
 
 import { applyAudioSession } from '@/audio/audioSession';
-import { cues } from '@/cues';
+import { cues, waitForPreviewAudio } from '@/cues';
 import { useSession, type RecordingInfo } from '@/store/sessionStore';
 
 import { deleteRecording, keepRecording, saveToPhotos } from './files';
@@ -116,8 +116,6 @@ export function useRecorder(micAllowed: boolean, callbacks: RecorderCallbacks, a
     };
     attemptRef.current = attempt;
     setPhase('starting');
-    cues.configure({ isRecording: true });
-    cues.clear('guidance');
     const owns = () => attemptRef.current === attempt;
     const fail = (error: unknown) => {
       if (!owns() || attempt.terminal || attempt.cancelled) return;
@@ -126,10 +124,14 @@ export function useRecorder(micAllowed: boolean, callbacks: RecorderCallbacks, a
       if (mounted.current) callbacksRef.current.onError(error);
     };
     try {
+      cues.configure({ isRecording: true });
+      const quiet = micAllowed ? waitForPreviewAudio() : undefined;
       if (micAllowed && !outputHasAudio.current) {
         const attached = waitForOutput(attempt, true);
         setAudioWanted(true);
-        await attached;
+        await Promise.all([attached, quiet]);
+      } else if (micAllowed) {
+        await quiet;
       }
       if (attempt.cancelled || !owns()) {
         complete(attempt);

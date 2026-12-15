@@ -244,6 +244,7 @@ export default function CameraScreen() {
 
   useScreenAnnouncement(
     compactControls ? `${t.preview.label}. ${t.compactControls}` : t.screenAnnouncement,
+    phase === 'idle',
   );
   const elapsed = useElapsed(startedAt);
 

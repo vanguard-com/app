@@ -12,21 +12,26 @@ export function watchEarphones(onChange: (connected: boolean) => void): () => vo
   let stopped = false;
   const platform = Platform.OS === 'ios' ? 'ios' : 'android';
 
+  let request = 0;
+  const publish = (connected: boolean) => {
+    if (stopped || connected === last) return;
+    last = connected;
+    onChange(connected);
+  };
   const check = async () => {
+    const id = ++request;
     try {
       const info = await AudioManager.getDevicesInfo();
-      const connected = hasEarphones(info, platform);
-      if (!stopped && connected !== last) {
-        last = connected;
-        onChange(connected);
-      }
+      if (id === request) publish(hasEarphones(info, platform));
     } catch {
-      // Keep the last known value.
+      if (id === request) publish(false);
     }
   };
 
   check();
   const subscription = AudioManager.addSystemEventListener('routeChange', () => {
+    // Stop a cue before waiting for the new route.
+    publish(false);
     check();
   });
   const timer = setInterval(check, POLL_MS);

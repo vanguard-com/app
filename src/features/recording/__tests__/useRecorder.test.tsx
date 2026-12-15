@@ -1,11 +1,14 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { useVideoOutput, type Recorder } from 'react-native-vision-camera';
-import { cues } from '@/cues';
+import { cues, waitForPreviewAudio } from '@/cues';
 import { useSession } from '@/store/sessionStore';
 import { deleteRecording, keepRecording, saveToPhotos } from '../files';
 import { useRecorder, type RecorderCallbacks } from '../useRecorder';
 
-jest.mock('@/cues', () => ({ cues: { configure: jest.fn(), clear: jest.fn() } }));
+jest.mock('@/cues', () => ({
+  cues: { configure: jest.fn() },
+  waitForPreviewAudio: jest.fn(async () => {}),
+}));
 jest.mock('../files', () => ({
   keepRecording: jest.fn(() => 'file:///documents/clip.mp4'),
   saveToPhotos: jest.fn(async () => 'saved'),
@@ -193,6 +196,36 @@ it('cleans microphone waiters and suppresses startup effects after unmount', asy
   });
   expect(create).not.toHaveBeenCalled();
   expect(cues.configure).toHaveBeenLastCalledWith({ isRecording: false });
+});
+
+it('waits for preview speech to stop even when the microphone is already configured', async () => {
+  const quiet = deferred<void>();
+  jest.mocked(waitForPreviewAudio).mockReturnValueOnce(quiet.promise);
+  const { result } = mount(true);
+  let start!: Promise<void>;
+  act(() => {
+    start = result.current.start();
+  });
+  await act(async () => {
+    result.current.onConfigured();
+  });
+  expect(waitForPreviewAudio).toHaveBeenCalledTimes(1);
+  expect(create).not.toHaveBeenCalled();
+  await act(async () => {
+    quiet.resolve();
+    await start;
+  });
+  expect(native.startRecording).toHaveBeenCalledTimes(1);
+  expect(cues.configure).not.toHaveBeenCalledWith({ isRecording: false });
+  await act(async () => {
+    await result.current.stop();
+  });
+  expect(cues.configure).not.toHaveBeenCalledWith({ isRecording: false });
+  await act(async () => {
+    finished('/temporary/kept.mp4');
+  });
+  expect(cues.configure).toHaveBeenCalledWith({ isRecording: false });
+  expect(useSession.getState().lastRecording?.hasAudio).toBe(true);
 });
 
 it('clears the configuration timeout as soon as the microphone output is confirmed', async () => {

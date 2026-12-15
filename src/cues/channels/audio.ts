@@ -11,6 +11,13 @@ const ATTACK_S = 0.01;
 const RELEASE_S = 0.04;
 
 let context: AudioContext | null = null;
+// One output for all notes, including those scheduled to start later in an earcon.
+let output: ReturnType<AudioContext['createGain']> | null = null;
+
+export function stopTones(): void {
+  output?.disconnect();
+  output = null;
+}
 
 function getContext(): AudioContext {
   if (!context) {
@@ -58,7 +65,11 @@ export function playTone(options: {
 
     osc.connect(gain);
     gain.connect(panner);
-    panner.connect(ctx.destination);
+    if (!output) {
+      output = ctx.createGain();
+      output.connect(ctx.destination);
+    }
+    panner.connect(output);
     osc.start(start);
     osc.stop(end + 0.01);
   } catch (error) {

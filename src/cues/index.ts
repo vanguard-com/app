@@ -1,8 +1,8 @@
-import { announce } from '@/utils/announce';
+import { announceCue, waitForCueAnnouncements } from '@/utils/announce';
 
-import { playEarcon, playTone } from './channels/audio';
+import { playEarcon, playTone, stopTones } from './channels/audio';
 import { playHaptic } from './channels/haptics';
-import { expoSpeechAdapter } from './channels/speech';
+import { expoSpeechAdapter, waitForSpeechStop } from './channels/speech';
 import { CueEngine } from './engine';
 
 export type { Cue, CueCategory, Earcon } from './types';
@@ -11,11 +11,17 @@ export { CueEngine } from './engine';
 /** The app wide cue engine. Every feature speaks through this, never directly. */
 export const cues = new CueEngine({
   speech: expoSpeechAdapter,
-  announce,
+  announce: announceCue,
+  stopTones,
   playEarcon,
   playHaptic,
   playTone,
 });
+
+/** The microphone may be ready before the speech synthesizer and VoiceOver finish. */
+export async function waitForPreviewAudio(): Promise<void> {
+  await Promise.all([waitForSpeechStop(), waitForCueAnnouncements()]);
+}
 
 /**
  * Speak a system message and resolve when it has finished (or after a safety timeout), e.g. to

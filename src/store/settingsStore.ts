@@ -5,7 +5,7 @@ import { zustandStorage } from './storage';
 
 export type Verbosity = 'minimal' | 'standard' | 'detailed';
 export type CueType = 'tone' | 'voice' | 'both';
-export type RecordingCueMode = 'earphonesOnly' | 'pause' | 'always';
+export type RecordingCueMode = 'vibration' | 'earphonesOnly' | 'pause';
 export type SceneModel = 'standard' | 'detailed';
 export type ElapsedTimeInterval = 0 | 30 | 60;
 
@@ -50,8 +50,8 @@ export const defaultSettings: Settings = {
   cueType: 'both',
   voiceRate: 1,
   cueVolume: 0.8,
-  // Cues played on the loudspeaker would be recorded into the video, so default to earphones only.
-  recordingCues: 'earphonesOnly',
+  // Keep speech and tones out of videos even if a headset is detected.
+  recordingCues: 'vibration',
   autoLens: true,
   elapsedTimeInterval: 30,
   voiceCommandsWhileRecording: false,
@@ -72,7 +72,7 @@ interface SettingsActions {
 export type SettingsState = Settings & SettingsActions;
 
 export const SETTINGS_STORAGE_KEY = 'settings';
-const SETTINGS_VERSION = 1;
+const SETTINGS_VERSION = 2;
 
 export const useSettings = create<SettingsState>()(
   persist(
@@ -85,6 +85,12 @@ export const useSettings = create<SettingsState>()(
     {
       name: SETTINGS_STORAGE_KEY,
       version: SETTINGS_VERSION,
+      // The old default allowed audio on detected headsets and "always" used the speaker.
+      // Require an explicit opt-in for audible guidance after upgrading.
+      migrate: (persisted) => {
+        const old = persisted as Partial<Settings>;
+        return { ...old, recordingCues: old.recordingCues === 'pause' ? 'pause' : 'vibration' };
+      },
       storage: createJSONStorage(() => zustandStorage),
       partialize: ({ update: _u, setFeedback: _f, reset: _r, ...settings }) => settings,
       // Fill in any settings added in later versions with their defaults.

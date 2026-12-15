@@ -34,6 +34,7 @@ jest.mock('@/features/recording/files', () => ({
 }));
 jest.mock('@/features/recording/share', () => ({ shareRecording: jest.fn(async () => 'opened') }));
 jest.mock('@/cues', () => ({
+  waitForPreviewAudio: jest.fn(async () => {}),
   cues: {
     say: jest.fn(),
     configure: jest.fn(),

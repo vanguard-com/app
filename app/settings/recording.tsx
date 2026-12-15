@@ -8,7 +8,7 @@ import {
   type RecordingCueMode,
 } from '@/store/settingsStore';
 
-const CUE_MODES: readonly RecordingCueMode[] = ['earphonesOnly', 'pause', 'always'];
+const CUE_MODES: readonly RecordingCueMode[] = ['vibration', 'earphonesOnly', 'pause'];
 const INTERVALS: readonly ElapsedTimeInterval[] = [30, 60, 0];
 const INTERVAL_KEY = { 0: 'off', 30: 's30', 60: 's60' } as const;
 
