@@ -1,0 +1,62 @@
+name: Lumi store screenshots
+on:
+  push:
+    branches: [tools/lumi-store-screens-3]
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: macos-latest
+    timeout-minutes: 70
+    env:
+      LUMI_BUILD_PROFILE: production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Prepare simulator target without device-only ML Kit
+        run: |
+          echo "module.exports = {dependencies:{'react-native-vision-camera-face-detector':{platforms:{ios:null}}}}" > react-native.config.js
+          # The simulator has no camera. Never enter Camera or simulate detection results.
+          mv app/camera.tsx "$RUNNER_TEMP/camera.tsx"
+          npx expo prebuild --platform ios --no-install
+          cd ios
+          pod install
+      - name: Build simulator release
+        working-directory: ios
+        run: |
+          xcodebuild -workspace Lumi.xcworkspace -scheme Lumi -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ../Derived ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO build > build.log 2>&1 || {
+            grep -E 'error:|BUILD FAILED|Undefined symbols' build.log | head -60
+            tail -30 build.log
+            exit 1
+          }
+      - name: Capture unmodified lesson and settings screens
+        run: |
+          mkdir shots
+          xcrun simctl list devices available
+          for kind in iPhone iPad; do
+            id=$(xcrun simctl list devices available -j | python3 -c 'import sys,json,re; m="iPhone (16|17|18) Pro Max" if sys.argv[1]=="iPhone" else "iPad Pro 13-inch"; print([d["udid"] for a in json.load(sys.stdin)["devices"].values() for d in a if re.match(m,d["name"])][-1])' "$kind")
+            xcrun simctl bootstatus "$id" -b
+            xcrun simctl install "$id" Derived/Build/Products/Release-iphonesimulator/Lumi.app
+            xcrun simctl status_bar "$id" override --time 09:41 --batteryState charged --batteryLevel 100 || true
+            xcrun simctl launch "$id" com.vanguard.lumi
+            sleep 10
+            xcrun simctl io "$id" screenshot "shots/$kind-welcome.png"
+            for route in tutorial settings/framing settings/feedback-types settings/recording settings/sound settings/models settings/feedback settings practice; do
+              xcrun simctl openurl "$id" "lumi:///$route"
+              sleep 4
+              xcrun simctl io "$id" screenshot "shots/$kind-${route##*/}.png"
+            done
+            xcrun simctl shutdown "$id"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-screens
+          path: shots/
+          retention-days: 7
