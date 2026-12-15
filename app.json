@@ -12,6 +12,7 @@
     "primaryColor": "#568BFF",
     "ios": {
       "bundleIdentifier": "com.vanguard.lumi",
+      "version": "1.0",
       "buildNumber": "1",
       "supportsTablet": true,
       "deploymentTarget": "16.4",

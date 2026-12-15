@@ -28,6 +28,7 @@ for (const profile of ['development', 'preview', 'production']) {
   const plist = native.ios.infoPlist;
   const manifest = native.android.manifest.manifest;
   assert.equal(app.ios.bundleIdentifier, 'com.vanguard.lumi');
+  assert.equal(plist.CFBundleShortVersionString, '1.0');
   assert.equal(app.android.package, 'com.vanguard.lumi');
   assert.equal(native.ios.podfileProperties['ios.deploymentTarget'], '16.4');
   assert(
@@ -39,6 +40,7 @@ for (const profile of ['development', 'preview', 'production']) {
     'NSCameraUsageDescription',
     'NSMicrophoneUsageDescription',
     'NSSpeechRecognitionUsageDescription',
+    'NSMotionUsageDescription',
     'NSPhotoLibraryAddUsageDescription',
   ]) {
     assert(plist[key]?.length > 10, `Missing purpose: ${key}`);
@@ -98,6 +100,8 @@ assert.equal(eas.build.production.distribution, 'store');
 assert.equal(eas.build.production.android.buildType, 'app-bundle');
 assert.equal(eas.build.production.ios.buildConfiguration, 'Release');
 assert.equal(eas.build.production.autoIncrement, true);
+assert.equal(eas.cli.appVersionSource, 'remote');
+assert.equal(eas.submit.production.ios.ascAppId, '6847361200');
 assert.equal(eas.build.development.developmentClient, true);
 assert.equal(eas.submit.production.android.track, 'internal');
 assert.equal(eas.submit.production.android.releaseStatus, 'draft');

@@ -17,7 +17,8 @@ building the wrong app. EAS profiles explicitly set the same environment variabl
 | preview     | No launcher/menu or development discovery  | Internal standalone APK | Internal Release, registered-device signing |
 | production  | Same release hardening as preview          | Store AAB               | Store Release archive/IPA                   |
 
-All keep `com.vanguard.lumi`, version 1.0.0, iOS 16.4+ and Android API 29+. Development builds
+All keep `com.vanguard.lumi`, Expo version 1.0.0, iOS 16.4+ and Android API 29+.
+The iOS marketing version is 1.0 to match Lumi AI App in App Store Connect. Development builds
 64-bit ARM plus x86_64 for emulators. Preview/production explicitly build arm64-v8a, matching
 the supported phones and CI; unsupported 32-bit ABIs are excluded because llama.rn is 64-bit.
 Preview and production
@@ -122,7 +123,7 @@ phone platforms and run PHASE_8 before submission.
 Create the store app records for `com.vanguard.lumi`, with listing, policy/support URLs, privacy
 forms, current age-rating/IARC questionnaires, export compliance and actual screenshots.
 Check the live consoles' current target-SDK/Xcode requirements and any personal-account closed
-testing requirements. No credentials or numeric App Store record ID are guessed in `eas.json`.
+testing requirements. Keep credentials outside the repository.
 
 Submit an **explicit approved build ID**, avoiding accidental selection of a newer build:
 
@@ -136,8 +137,8 @@ The owner must configure Play API access and, if required by the console, perfor
 manual AAB upload. Advance to closed testing manually after internal acceptance. The
 Play service-account key belongs in the owner's credentials storage, not this repository.
 
-iOS prompts for the actual App Store Connect app/team details. Set the real `ascAppId` in the
-submit profile once the owner creates that record, or provide it interactively. Uploading sends
+The production iOS submit profile targets Lumi AI App (`ascAppId` 6847361200). Confirm the
+Apple team and use the exact signed iOS build ID in the command above. Uploading sends
 the build to App Store Connect; TestFlight processing, export/privacy questions and external
 tester review still follow. There is no automatic App Store public release configured.
 
