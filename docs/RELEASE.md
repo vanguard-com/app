@@ -17,7 +17,8 @@ building the wrong app. EAS profiles explicitly set the same environment variabl
 | preview     | No launcher/menu or development discovery  | Internal standalone APK | Internal Release, registered-device signing |
 | production  | Same release hardening as preview          | Store AAB               | Store Release archive/IPA                   |
 
-All keep `com.vanguard.lumi`, version 1.0.0, iOS 16.4+ and Android API 29+. Development builds
+All keep `com.vanguard.lumi`, Expo version 1.0.0, iOS 16.4+ and Android API 29+.
+The iOS marketing version is 1.0 to match Lumi AI App in App Store Connect. Development builds
 64-bit ARM plus x86_64 for emulators. Preview/production explicitly build arm64-v8a, matching
 the supported phones and CI; unsupported 32-bit ABIs are excluded because llama.rn is 64-bit.
 Preview and production
@@ -25,7 +26,10 @@ exclude `expo-dev-client`, `expo-dev-launcher` and `expo-dev-menu` from native m
 Their interfaces may remain as runtime dependencies; the actual launcher/menu are excluded.
 A config plugin also removes development URL schemes and iOS local-network/Bonjour keys,
 blocks Android overlay permission and disallows arbitrary cleartext networking. Required
-Camera/Microphone, add-only Photos, Motion and Speech descriptions remain.
+Camera, Microphone, Motion, Speech and both Photos purpose strings remain. Apple requires
+`NSPhotoLibraryUsageDescription` for the linked photo APIs (ITMS-90683). The optional scene
+test uses the system picker for one selected photo. Saving video still requests add-only access
+and uses `NSPhotoLibraryAddUsageDescription`.
 
 Native folders are ignored. **Clean prebuild whenever switching profiles.** Do not reuse a
 production native folder for a later development build: exclusions are generated into native
@@ -86,15 +90,16 @@ hardening, minimum versions, EAS output settings and existing 1024px icon source
 1. Retain the owner-approved ML Kit disclosures and GitHub policy URL in STORE_PRIVACY and
    STORE_LISTING. Verify both public GitHub pages after merging the phase. Finish the phone
    checks in PHASE_8. Use the actual chosen release commit.
-2. Log in to the owner's Expo account and link this app with `npx eas-cli@latest login` and
-   `npx eas-cli@latest init`. Review the account/project it selects. If dynamic config cannot
-   be edited automatically, put the real non-secret `owner` and `extra.eas.projectId` in
-   `app.json`; `app.config.js` preserves them. Do not invent a project ID or commit credentials.
-3. Confirm `npx eas-cli@latest whoami` and `npx eas-cli@latest project:info`. Inspect both:
-   `npx eas-cli@latest config --platform android --profile production` and the iOS equivalent.
-4. With the owner's account, set initial remote versions once using
-   `npx eas-cli@latest build:version:set --platform all --profile production`. The production
-   profile uses remote versioning and auto-increments each platform's build counter.
+2. Sign in using `npx eas-cli@latest login`. The repository is linked to
+   [@projectvanguard/lumi](https://expo.dev/accounts/projectvanguard/projects/lumi).
+   Keep the owner and project ID in `app.json`. Store credentials separately.
+3. Confirm `npx eas-cli@latest whoami` and `npx eas-cli@latest project:info`. Inspect both
+   platforms with `npx eas-cli@latest config --platform ios --profile production` and its
+   Android equivalent.
+4. The remote iOS counter was initialized at 1. Check its current value with
+   `npx eas-cli@latest build:version:get --platform ios --profile production`.
+   Production builds increment it automatically. Check Android's counter independently
+   before the first signed Play build.
 5. Review Expo build-plan quotas/pricing before queuing hosted builds. Android USB/GitHub test
    builds remain available without paid accounts. Apple distribution needs the owner's Apple
    Developer membership; Google Play needs an owner developer account. No payment is triggered
@@ -122,7 +127,7 @@ phone platforms and run PHASE_8 before submission.
 Create the store app records for `com.vanguard.lumi`, with listing, policy/support URLs, privacy
 forms, current age-rating/IARC questionnaires, export compliance and actual screenshots.
 Check the live consoles' current target-SDK/Xcode requirements and any personal-account closed
-testing requirements. No credentials or numeric App Store record ID are guessed in `eas.json`.
+testing requirements. Keep credentials outside the repository.
 
 Submit an **explicit approved build ID**, avoiding accidental selection of a newer build:
 
@@ -136,8 +141,8 @@ The owner must configure Play API access and, if required by the console, perfor
 manual AAB upload. Advance to closed testing manually after internal acceptance. The
 Play service-account key belongs in the owner's credentials storage, not this repository.
 
-iOS prompts for the actual App Store Connect app/team details. Set the real `ascAppId` in the
-submit profile once the owner creates that record, or provide it interactively. Uploading sends
+The production iOS submit profile targets Lumi AI App (`ascAppId` 6847361200). Confirm the
+Apple team and use the exact signed iOS build ID in the command above. Uploading sends
 the build to App Store Connect; TestFlight processing, export/privacy questions and external
 tester review still follow. There is no automatic App Store public release configured.
 

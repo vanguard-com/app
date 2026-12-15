@@ -33,15 +33,13 @@ export interface ChannelPolicy {
  * While recording, anything played on the loudspeaker ends up in the video:
  * - earphonesOnly: sound only through earphones, otherwise vibration only
  * - pause: no cues at all
- * - always: everything, even on the loudspeaker
+ * - vibration: haptics even with earphones, no speech or sounds
  * With VoiceOver on, words go through the screen reader so two voices never overlap. TalkBack
  * announcements are unreliable, so Android speaks with Lumi's own voice even when TalkBack is on.
  */
 export function channelPolicy(input: ChannelInputs): ChannelPolicy {
   const audioAllowed =
-    !input.isRecording ||
-    input.recordingCues === 'always' ||
-    (input.recordingCues === 'earphonesOnly' && input.earphonesConnected);
+    !input.isRecording || (input.recordingCues === 'earphonesOnly' && input.earphonesConnected);
   const haptics = !input.isRecording || input.recordingCues !== 'pause';
 
   const speechRoute: SpeechRoute = !audioAllowed
@@ -91,7 +89,10 @@ const ANDROID_PRIVATE_DEVICES = new Set([
 /** True when sound goes to earphones (wired, Bluetooth or USB), not the loudspeaker. */
 export function hasEarphones(info: AudioDevicesLike, platform: 'ios' | 'android'): boolean {
   if (platform === 'ios') {
-    return info.currentOutputs.some((d) => IOS_PRIVATE_PORTS.has(d.category));
+    return (
+      info.currentOutputs.length > 0 &&
+      info.currentOutputs.every((d) => IOS_PRIVATE_PORTS.has(d.category))
+    );
   }
   return info.availableOutputs.some((d) => ANDROID_PRIVATE_DEVICES.has(d.category));
 }

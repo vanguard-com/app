@@ -72,12 +72,9 @@ are connected. An unsigned GitHub archive cannot be installed directly on an iPh
 
 ## Remaining release work
 
-The repository is not linked to an EAS project: `app.json` has no `extra.eas.projectId`.
-No Expo token or Apple team ID is configured in this cloud session. This describes the current
-workspace configuration; it does not assert that the owner has no accounts elsewhere.
-
-Use [RELEASE.md](RELEASE.md) to connect the actual owner account/project and dedicated signing
-credentials when ready. No account was created, paid build queued or store submission made.
+The Phase 8 archive predates the EAS project link. The current configuration targets
+[@projectvanguard/lumi](https://expo.dev/accounts/projectvanguard/projects/lumi).
+See [RELEASE.md](RELEASE.md) for remote build numbers, signing and submission.
 Signed AAB/IPA validation, real-device acceptance, real screenshots/feature graphic and final
 store privacy/rating forms remain pending. There are no new physical-device test results.
 

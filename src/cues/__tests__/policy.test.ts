@@ -52,11 +52,26 @@ describe('channelPolicy', () => {
     });
   });
 
-  it('always: sound on the loudspeaker while recording', () => {
-    const p = channelPolicy({ ...base, isRecording: true, recordingCues: 'always' });
-    expect(p.systemSpeech).toBe('tts');
-    expect(p.tones).toBe(true);
-  });
+  it.each([true, false])(
+    'vibration only keeps all audio off with headset=%s',
+    (earphonesConnected) => {
+      expect(
+        channelPolicy({
+          ...base,
+          isRecording: true,
+          recordingCues: 'vibration',
+          earphonesConnected,
+          screenReaderOn: true,
+        }),
+      ).toEqual({
+        guidanceSpeech: 'off',
+        systemSpeech: 'off',
+        tones: false,
+        earcons: false,
+        haptics: true,
+      });
+    },
+  );
 
   it('tone only: no spoken guidance, but system messages are still spoken', () => {
     const p = channelPolicy({ ...base, cueType: 'tone' });
@@ -96,6 +111,16 @@ describe('hasEarphones', () => {
 
   it.each(['Speaker', 'Receiver', 'AirPlay', 'HDMI'])('iOS: %s does not', (category) => {
     expect(hasEarphones({ ...none, currentOutputs: [{ category }] }, 'ios')).toBe(false);
+  });
+
+  it('iOS: a mixed speaker and headset route is not private', () => {
+    expect(
+      hasEarphones(
+        { ...none, currentOutputs: [{ category: 'Headphones' }, { category: 'Speaker' }] },
+        'ios',
+      ),
+    ).toBe(false);
+    expect(hasEarphones(none, 'ios')).toBe(false);
   });
 
   it('Android: uses the connected device list', () => {

@@ -113,7 +113,7 @@ visible to the front camera. In Welcome choose Learn controls, or Use camera now
 explains each access type; Allow is optional. Complete safe practice to reach Camera.
 
 Use Record to start/stop. Directional tones are easiest with earphones. During recording,
-guidance defaults to earphones only and command listening pauses. At large text sizes or in
+guidance defaults to vibration only and command listening pauses. At large text sizes or in
 landscape, scroll the camera actions. Mode switches Framing/Lighting/Feedback/Background.
 Subject opens Settings. Face-only framing is intentional; disabled body/object targets are
 not required to test this release.

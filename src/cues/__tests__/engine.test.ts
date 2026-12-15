@@ -18,6 +18,7 @@ function makeAdapters() {
       }),
     },
     announce: (text) => announced.push(text),
+    stopTones: jest.fn(),
     playEarcon: (e) => earcons.push(e),
     playHaptic: (p) => haptics.push(p),
   };
@@ -98,6 +99,63 @@ describe('CueEngine', () => {
     expect(t.spoken).toEqual([]);
     expect(t.earcons).toEqual([]);
     expect(t.haptics).toEqual(['double']);
+  });
+
+  it('stops preview speech, discards queued speech and preserves haptics and post-recording audio', () => {
+    const t = makeAdapters();
+    const engine = new CueEngine(t.adapters);
+    engine.say({ id: 'align', category: 'framing', text: 'Move left' });
+    engine.say({ id: 'queued', category: 'system', text: 'Camera ready' });
+    engine.configure({ isRecording: true, earphonesConnected: true });
+    expect(t.adapters.speech.stop).toHaveBeenCalledTimes(1);
+    engine.say({
+      id: 'start',
+      category: 'system',
+      text: 'Recording',
+      earcon: 'start',
+      haptic: 'single',
+    });
+    engine.say({ id: 'align.again', category: 'framing', text: 'Move right', force: true });
+    engine.configure({ screenReaderOn: true });
+    engine.say({ id: 'time', category: 'system', text: '30 seconds' });
+    jest.advanceTimersByTime(30000);
+    expect(t.spoken).toEqual(['Move left']);
+    expect(t.earcons).toEqual([]);
+    expect(t.announced).toEqual([]);
+    expect(t.haptics).toEqual(['single']);
+    engine.configure({ isRecording: false, screenReaderOn: false });
+    engine.say({ id: 'stop', category: 'system', text: 'Recording stopped' });
+    expect(t.spoken).toEqual(['Move left', 'Recording stopped']);
+  });
+
+  it.each([true, false])(
+    'cancels speech scheduled after a preview chime with screen reader=%s',
+    (screenReaderOn) => {
+      const t = makeAdapters();
+      const engine = new CueEngine(t.adapters);
+      engine.configure({ screenReaderOn });
+      engine.say({ id: 'face', category: 'framing', earcon: 'chime', text: 'Face centered' });
+      engine.configure({ isRecording: true });
+      expect(t.adapters.stopTones).toHaveBeenCalledTimes(1);
+      jest.advanceTimersByTime(5000);
+      expect(t.spoken).toEqual([]);
+      expect(t.announced).toEqual([]);
+    },
+  );
+
+  it('interrupts opt-in guidance as soon as earphones disconnect', () => {
+    const t = makeAdapters();
+    const engine = new CueEngine(t.adapters);
+    engine.configure({
+      isRecording: true,
+      recordingCues: 'earphonesOnly',
+      earphonesConnected: true,
+    });
+    engine.say({ id: 'face', category: 'framing', text: 'Move left' });
+    engine.configure({ earphonesConnected: false });
+    expect(t.adapters.speech.stop).toHaveBeenCalledTimes(1);
+    engine.say({ id: 'face.right', category: 'framing', text: 'Move right', force: true });
+    expect(t.spoken).toEqual(['Move left']);
   });
 
   it('routes words through VoiceOver / TalkBack when a screen reader is on', () => {

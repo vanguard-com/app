@@ -10,16 +10,17 @@ app = archive / 'Products/Applications/Lumi.app'
 with (app / 'Info.plist').open('rb') as file:
     plist = plistlib.load(file)
 assert plist['CFBundleIdentifier'] == 'com.vanguard.lumi'
+assert plist['CFBundleShortVersionString'] == '1.0'
 assert tuple(map(int, plist['MinimumOSVersion'].split('.'))) >= (16, 4)
 assert not plist.get('NSLocalNetworkUsageDescription')
 assert not plist.get('NSBonjourServices')
-assert not plist.get('NSPhotoLibraryUsageDescription')
 assert not plist.get('NSAppTransportSecurity', {}).get('NSAllowsArbitraryLoads')
 assert not plist.get('NSAppTransportSecurity', {}).get('NSAllowsLocalNetworking')
 assert 'audio' not in plist.get('UIBackgroundModes', [])
 assert not any(s.startswith('exp+') for e in plist.get('CFBundleURLTypes', []) for s in e.get('CFBundleURLSchemes', []))
 for key in ['NSCameraUsageDescription', 'NSMicrophoneUsageDescription',
-            'NSSpeechRecognitionUsageDescription', 'NSPhotoLibraryAddUsageDescription']:
+            'NSSpeechRecognitionUsageDescription', 'NSPhotoLibraryAddUsageDescription',
+            'NSMotionUsageDescription', 'NSPhotoLibraryUsageDescription']:
     assert len(plist[key]) > 10, key
 assert (app / 'main.jsbundle').is_file(), 'Release JavaScript bundle missing'
 with (app / 'PrivacyInfo.xcprivacy').open('rb') as file:

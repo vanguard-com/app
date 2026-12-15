@@ -11,8 +11,11 @@ and volume-key behavior require an installed native build; Expo Go cannot run Lu
 
 - **Camera or microphone is off:** open Subject > Settings > More > App access. Select the
   access type and Allow, or Open phone settings. Videos without microphone access are silent.
-- **No directional tone while filming:** recording cues use earphones by default. Connect
-  earphones, or review the recording cue preference. Check system volume and Cue preferences.
+- **Keeping guidance out of your video:** Lumi uses Vibration only while filming by default.
+  For spoken guidance, connect earphones and choose Camera and recording > Cues during recording
+  > Earphones only. Choose Pause cues to stop vibrations too. The microphone can still hear
+  > your spoken commands and your phone’s screen reader. Use the Record button or a supported
+  > volume key to stop without speaking.
 - **Volume keys do not record on iPhone:** this needs iOS 17.2 or later and an active camera.
   VoiceOver shortcuts may own the keys. The on-screen Record action remains available.
 - **How to save/share:** Review offers Save (Photos) and Share (another installed app).

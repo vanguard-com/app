@@ -12,11 +12,12 @@
     "primaryColor": "#568BFF",
     "ios": {
       "bundleIdentifier": "com.vanguard.lumi",
-      "buildNumber": "1",
+      "version": "1.0",
       "supportsTablet": true,
       "deploymentTarget": "16.4",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryUsageDescription": "Lumi uses a photo you choose to test scene descriptions on your device. The photo stays on your device.",
         "NSCameraUsageDescription": "Lumi uses the camera to record video and guide framing and lighting.",
         "NSMicrophoneUsageDescription": "Lumi records sound with your video and gives feedback on your voice."
       },
@@ -93,7 +94,6 @@
       [
         "expo-media-library",
         {
-          "photosPermission": false,
           "savePhotosPermission": "Lumi saves your videos to your photos.",
           "isAccessMediaLocationEnabled": false,
           "granularPermissions": []
@@ -137,13 +137,18 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": false,
           "cameraPermission": "Lumi uses the camera to record video and guide framing and lighting.",
           "microphonePermission": "Lumi records sound with your video and gives feedback on your voice."
         }
       ],
       "expo-video",
       "expo-sharing"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "9465fa27-7e3d-46f9-948f-f9c9e903836c"
+      }
+    },
+    "owner": "projectvanguard"
   }
 }

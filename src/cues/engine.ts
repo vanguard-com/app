@@ -17,6 +17,7 @@ export interface CueAdapters {
   speech: SpeechAdapter;
   /** VoiceOver / TalkBack announcement. */
   announce(text: string): void;
+  stopTones?(): void;
   playEarcon(earcon: Earcon, volume: number): void;
   playHaptic(pattern: HapticPattern): void;
   playTone?(options: { frequency: number; pan: number; durationS: number; volume: number }): void;
@@ -35,7 +36,7 @@ export const DEFAULT_ENGINE_STATE: EngineState = {
   voiceRate: 1,
   cueVolume: 0.8,
   isRecording: false,
-  recordingCues: 'earphonesOnly',
+  recordingCues: 'vibration',
   earphonesConnected: false,
   cueType: 'both',
   screenReaderOn: false,
@@ -53,6 +54,7 @@ export class CueEngine {
   private state: EngineState = DEFAULT_ENGINE_STATE;
   private audioBusyUntil = 0;
   private speaking = false;
+  private speechGeneration = 0;
   private activeCategory: Cue['category'] | null = null;
   private activeId: string | null = null;
   private pumpTimer: ReturnType<typeof setTimeout> | null = null;
@@ -66,8 +68,17 @@ export class CueEngine {
   ) {}
 
   configure(patch: Partial<EngineState>): void {
-    this.state = { ...this.state, ...patch };
+    const previous = this.state;
+    this.state = { ...previous, ...patch };
     this.scheduler.setVerbosity(this.state.verbosity);
+    if (
+      this.state.isRecording !== previous.isRecording ||
+      (channelPolicy(previous).earcons && !channelPolicy(this.state).earcons)
+    ) {
+      // Never dispatch queued speech across a capture boundary or after losing earphones.
+      this.clear();
+      this.adapters.stopTones?.();
+    }
     this.pump();
   }
 
@@ -143,6 +154,7 @@ export class CueEngine {
   }
 
   private interrupt(): void {
+    this.speechGeneration++;
     this.activeCategory = null;
     this.activeId = null;
     if (this.delayedSpeech) clearTimeout(this.delayedSpeech);
@@ -211,24 +223,25 @@ export class CueEngine {
     }
 
     this.setSpeaking(true);
+    const generation = ++this.speechGeneration;
     this.runAfter(speechDelay, () => {
+      const onDone = () => {
+        // A cancelled native utterance can finish after a new one has begun.
+        if (generation !== this.speechGeneration) return;
+        this.speechGeneration++;
+        this.finishSpeech();
+        finished();
+        this.pump();
+      };
+      this.speechTimeout = setTimeout(
+        onDone,
+        Math.max(SPEECH_TIMEOUT_MIN_MS, text.length * SPEECH_TIMEOUT_MS_PER_CHAR),
+      );
       this.adapters.speech.speak(text, {
         rate: this.state.voiceRate,
         volume: this.state.cueVolume,
-        onDone: () => {
-          this.finishSpeech();
-          finished();
-          this.pump();
-        },
+        onDone,
       });
-      this.speechTimeout = setTimeout(
-        () => {
-          this.finishSpeech();
-          finished();
-          this.pump();
-        },
-        Math.max(SPEECH_TIMEOUT_MIN_MS, text.length * SPEECH_TIMEOUT_MS_PER_CHAR),
-      );
     });
   }
 

@@ -96,7 +96,7 @@ Note any zone read out of order, read twice, or missing.
 
 New native code: install a fresh build (new APK, or rebuild with `npx expo run:ios --device`).
 Before each step, note whether earphones are connected. Default setting: cues during recording =
-Earphones only.
+Vibration only.
 
 ### 1.1 Permissions on first launch (fresh install)
 
@@ -126,7 +126,7 @@ Earphones only.
 
 ### 1.4 Record with earphones (wired and Bluetooth)
 
-1. Connect earphones. Record for 70 seconds.
+1. Connect earphones. Choose Earphones only in recording settings. Record for 70 seconds.
 2. Expected in the earphones: start sound and "Recording", then "30 seconds", "1 minute".
 3. Play the video: Lumi's sounds must NOT be in it, and your voice must sound normal (not like a
    phone call). Report the earphone model if it sounds like a phone call.
@@ -158,10 +158,13 @@ Earphones only.
 
 ### 1.8 Settings that change cues
 
-1. Settings > Camera and recording > Cues during recording = Always on. Record without earphones.
-   Expected: "Recording" and "30 seconds" on the loudspeaker (and therefore in the video).
+1. Choose Vibration only. Start recording mid-framing instruction, move out of frame and back,
+   and speak for 40 seconds. Repeat with VoiceOver or TalkBack and with a connected headset.
+   Play the saved file. Your voice should be clear from the first word, with no Lumi instructions,
+   tones, recording confirmation or elapsed time. Check that spoken guidance returns after stopping.
+   Repeat with Earphones only, unplugging the headset mid-cue. Check for speaker leakage.
 2. Set Pause cues. Expected: no sound and no buzz while recording.
-3. Settings > Camera and recording > Announce recording time = Every minute / Off. Expected:
+3. With Earphones only and a headset, set Announce time in earphones to Every minute or Off. Expected:
    announcements follow the setting.
 4. Settings > Sound and speech: change Voice speed and Cue volume, tap the camera centre. Expected:
    the status is spoken faster / slower, louder / quieter.
@@ -193,7 +196,7 @@ review, save, share to YouTube. Record every point where sighted help was needed
 4. Cover the camera or leave the view. After roughly one second, guidance must say the face is not found and must stop directional tones. Return to reacquire. Add a second person: tracking should hold the original face until it is lost.
 5. Repeat portrait, both landscape directions, rotation mid-session, and front/rear flips. Confirm guidance against the visible preview using a sighted helper. No reversed directions or stale good state.
 6. Move too close and too far. Enable automatic lens switching: expect small, spaced zoom changes only while idle and only within hardware capabilities. A single-lens phone should remain usable. Disable the setting and verify no further automatic changes.
-7. Record with face guidance. Zoom must stay fixed. Test Earphones only without headphones, with wired/Bluetooth headphones, Pause cues and Always on. Confirm the expected silence/haptics and no broken audio in the recorded clip.
+7. Record with face guidance. Zoom must stay fixed. Test Earphones only without headphones, with wired/Bluetooth headphones, Pause cues and Vibration only. Confirm the expected silence/haptics and no broken audio in the recorded clip.
 8. Stop: Photos permission must be explained before the first prompt. Grant it and verify exactly one new video with sound in Photos; Save again must not duplicate it. Deny access on a fresh install: clip remains in Review, which announces the issue and supports retry. Retake keeps any already saved Photos copy.
 9. Background the app, lock/unlock, navigate into setup/settings, and return. No guidance should continue while inactive; recording should stop safely and remain recoverable.
 10. Complete subject setup, record, stop and retry save with TalkBack/VoiceOver. Confirm four camera controls, 60-point targets, large text usability, and no commands triggered by UI labels. On camera, say focus on my face; unsupported targets should explain that only face tracking is available.
@@ -213,7 +216,7 @@ Install a **new native APK/development build from this phase's PR artifact**, an
 6. For a scan, stay seated or in another safe stationary location, phone upright. Use a distinct lamp/window in one direction. Slowly turn yourself and the phone through a full circle, over roughly 35–60 seconds. Expect coverage to increase, then a shorter left/right turn instruction and directional tone. Follow it slowly; a centred tone plus a chime/vibration should confirm the brighter sampled direction after holding still. Verify the indicated direction against the real light with a sighted helper. Repeat clockwise and counter-clockwise, crossing the starting heading, and on both camera facings. Afterward, face-lighting guidance must measure again rather than assume the face is well lit.
 7. Try a partial turn, repeated small left/right rocking, a uniform wall and a very dark room. None may report a reliable completed scan. A stalled/incomplete scan must explain failure within 90 seconds. Try landscape and tilted holding; record unreliable direction/drift as failures, not successes. Camera auto exposure may make uniformly exposed scenes indistinguishable.
 8. Cancel by button and by saying “cancel light scan” during collection and during return guidance. Start a scan then navigate away, flip cameras, lock/background the app, or begin recording with the volume button. Scanning and its sensor subscription must stop, with no late restart after a permission dialog or spoken instruction. Returning must require an explicit new scan.
-9. Record in Lighting with Earphones only (headphones connected and disconnected), Pause cues, Always on, and Tone only/Voice only/Both. Verify no unintended speech on the loudspeaker, correct screen reader routing, no overlapping guidance, valid saved video with sound, and a smooth preview. The scan button must not start a scan during recording. Test spoken scan requests during recording if that optional voice setting is enabled: expect refusal. A spoken lighting request while recording in Framing must also refuse to change mode; in Lighting it may read the current measurement.
+9. Record in Lighting with Earphones only (headphones connected and disconnected), Pause cues, Vibration only, and Tone only/Voice only/Both. Verify no unintended speech on the loudspeaker, correct screen reader routing, no overlapping guidance, valid saved video with sound, and a smooth preview. The scan button must not start a scan during recording. Test spoken scan requests during recording if that optional voice setting is enabled: expect refusal. A spoken lighting request while recording in Framing must also refuse to change mode; in Lighting it may read the current measurement.
 10. Enable debug with five version taps. Log frame/face brightness, device/OS, orientation, facing and lighting scenario. Check a two-minute session for heat, stutter and battery impact. Do not merge until native CI and these phone checks pass; send observations for calibration rather than changing thresholds blindly.
 
 ## Phase 4 phone acceptance (required before merge)
@@ -224,7 +227,7 @@ Use a new native build from this phase branch/PR and record device, OS, commit, 
 2. For head-facing: keep the face visible, look towards the camera, then turn left/right or look down for over three seconds. Expect the camera-look cue only after sustained deviation. A brief glance must not cue. Cover/lose the face or turn off Eye contact: no stale cue or good percentage. Repeat front/back, both landscape directions, rotation and a second person entering; only the tracked face should drive feedback. This measures head facing, not true gaze at the lens.
 3. For expression: use Detailed verbosity and keep a neutral visible face for over 15 seconds. Expect a gentle smile suggestion. Smile to reset it. Standard/Minimal or Expression off must never prompt a smile. Low-confidence/no classification must appear as unmeasured. Smiling measurements can still contribute to Review when enabled.
 4. For posture: frame head, shoulders and torso. Hold an upright position, then tilt the head or lower/shift the head relative to shoulders for over three seconds. Expect the appropriate level-head/upright cue, not an immediate response to movement. Turn Posture off: no inference/advice for it. Crop shoulders, introduce another person, or test an unsupported GPU: expect unknown/unavailable rather than incorrect advice about a different person. Repeat all orientations/facings; record false positives for threshold calibration.
-5. Sustain two problems (for example head turned and slouching). Both should get a turn through the shared priority-4 queue, without talking over each other or system messages. Correct one problem and verify its queued cue clears. Check Tone only/Voice only/Both and Earphones only/Pause/Always on during recording; feedback must not contaminate speaker recordings when policy suppresses it. Toggle the master/types off and on and background/leave the app: analysis and old cues must stop/reset. A spoken request must not change camera analysis modes during filming.
+5. Sustain two problems (for example head turned and slouching). Both should get a turn through the shared priority-4 queue, without talking over each other or system messages. Correct one problem and verify its queued cue clears. Check Tone only/Voice only/Both and Earphones only/Pause/Vibration only during recording; feedback must not contaminate speaker recordings when policy suppresses it. Toggle the master/types off and on and background/leave the app: analysis and old cues must stop/reset. A spoken request must not change camera analysis modes during filming.
 6. Record a mixture of good/poor/hidden face/posture. Review must display and speak percentages and measured durations, explicitly saying unmeasured where a type was off or unavailable. Gaps must not count as perfect data. Repeat/retake and restart the app; the newest 20 local summaries must persist, and Retake must remove its summary without removing the Photos copy.
 7. Enable Voice feedback and record a clip with normal speech, deliberately quiet speech, varied intonation and at least 20 seconds of steady pitch. The video must keep its normal audio, with no second live microphone. From Review choose Play, pause and choose Voice analysis (or say “analyse my voice” from Review). Expect progress, quiet-sample measurements and a pitch-variation estimate; a short/silent clip must report insufficient data, not “monotone.” Detailed may suggest varying tone; Standard/Minimal must not give that advice. These are relative digital levels, not calibrated loudness.
 8. Check pace at approximately 100, 145 and 190 words/minute with an offline English pack and speech permission. Expect slow/target/fast advice from saved audio, without a network request. Disconnect Internet and repeat. Android 10–12, missing offline packs, denied permission and recognizer errors must leave loudness/pitch working while reporting pace unavailable. Do not enable a server fallback for saved recordings.

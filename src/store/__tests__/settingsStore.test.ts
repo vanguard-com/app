@@ -41,10 +41,37 @@ describe('settings store', () => {
     });
   });
 
+  it.each([
+    ['always', 'vibration'],
+    ['earphonesOnly', 'vibration'],
+    ['pause', 'pause'],
+  ])('protects recording audio on upgrade from %s', async (recordingCues, expected) => {
+    storage.set(
+      SETTINGS_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        state: {
+          recordingCues,
+          voiceCommandsWhileRecording: true,
+          onboardingComplete: true,
+        },
+      }),
+    );
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState()).toMatchObject({
+      recordingCues: expected,
+      voiceCommandsWhileRecording: true,
+      onboardingComplete: true,
+    });
+    useSettings.getState().update({ recordingCues: 'earphonesOnly' });
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState().recordingCues).toBe('earphonesOnly');
+  });
+
   it('starts with defaults', () => {
     const s = useSettings.getState();
     expect(s.verbosity).toBe('standard');
-    expect(s.recordingCues).toBe('earphonesOnly');
+    expect(s.recordingCues).toBe('vibration');
     expect(s.sceneModel).toBe('standard');
     expect(s.allowMobileDataDownloads).toBe(false);
   });
