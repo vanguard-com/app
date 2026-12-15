@@ -13,7 +13,6 @@
     "ios": {
       "bundleIdentifier": "com.vanguard.lumi",
       "version": "1.0",
-      "buildNumber": "1",
       "supportsTablet": true,
       "deploymentTarget": "16.4",
       "infoPlist": {
@@ -145,6 +144,12 @@
       ],
       "expo-video",
       "expo-sharing"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "9465fa27-7e3d-46f9-948f-f9c9e903836c"
+      }
+    },
+    "owner": "projectvanguard"
   }
 }

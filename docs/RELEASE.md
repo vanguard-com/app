@@ -87,15 +87,16 @@ hardening, minimum versions, EAS output settings and existing 1024px icon source
 1. Retain the owner-approved ML Kit disclosures and GitHub policy URL in STORE_PRIVACY and
    STORE_LISTING. Verify both public GitHub pages after merging the phase. Finish the phone
    checks in PHASE_8. Use the actual chosen release commit.
-2. Log in to the owner's Expo account and link this app with `npx eas-cli@latest login` and
-   `npx eas-cli@latest init`. Review the account/project it selects. If dynamic config cannot
-   be edited automatically, put the real non-secret `owner` and `extra.eas.projectId` in
-   `app.json`; `app.config.js` preserves them. Do not invent a project ID or commit credentials.
-3. Confirm `npx eas-cli@latest whoami` and `npx eas-cli@latest project:info`. Inspect both:
-   `npx eas-cli@latest config --platform android --profile production` and the iOS equivalent.
-4. With the owner's account, set initial remote versions once using
-   `npx eas-cli@latest build:version:set --platform all --profile production`. The production
-   profile uses remote versioning and auto-increments each platform's build counter.
+2. Sign in using `npx eas-cli@latest login`. The repository is linked to
+   [@projectvanguard/lumi](https://expo.dev/accounts/projectvanguard/projects/lumi).
+   Keep the owner and project ID in `app.json`. Store credentials separately.
+3. Confirm `npx eas-cli@latest whoami` and `npx eas-cli@latest project:info`. Inspect both
+   platforms with `npx eas-cli@latest config --platform ios --profile production` and its
+   Android equivalent.
+4. The remote iOS counter was initialized at 1. Check its current value with
+   `npx eas-cli@latest build:version:get --platform ios --profile production`.
+   Production builds increment it automatically. Check Android's counter independently
+   before the first signed Play build.
 5. Review Expo build-plan quotas/pricing before queuing hosted builds. Android USB/GitHub test
    builds remain available without paid accounts. Apple distribution needs the owner's Apple
    Developer membership; Google Play needs an owner developer account. No payment is triggered
