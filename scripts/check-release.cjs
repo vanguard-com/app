@@ -42,10 +42,14 @@ for (const profile of ['development', 'preview', 'production']) {
     'NSSpeechRecognitionUsageDescription',
     'NSMotionUsageDescription',
     'NSPhotoLibraryAddUsageDescription',
+    'NSPhotoLibraryUsageDescription',
   ]) {
     assert(plist[key]?.length > 10, `Missing purpose: ${key}`);
   }
-  assert(!plist.NSPhotoLibraryUsageDescription, 'Saving requires add-only Photos access');
+  assert.equal(
+    plist.NSPhotoLibraryUsageDescription,
+    app.ios.infoPlist.NSPhotoLibraryUsageDescription,
+  );
   assert.equal(plist.ITSAppUsesNonExemptEncryption, false);
   assert(!plist.UIBackgroundModes?.includes('audio'));
   assert.equal(app.ios.privacyManifests.NSPrivacyTracking, false);

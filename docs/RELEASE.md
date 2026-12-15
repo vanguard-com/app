@@ -26,7 +26,10 @@ exclude `expo-dev-client`, `expo-dev-launcher` and `expo-dev-menu` from native m
 Their interfaces may remain as runtime dependencies; the actual launcher/menu are excluded.
 A config plugin also removes development URL schemes and iOS local-network/Bonjour keys,
 blocks Android overlay permission and disallows arbitrary cleartext networking. Required
-Camera/Microphone, add-only Photos, Motion and Speech descriptions remain.
+Camera, Microphone, Motion, Speech and both Photos purpose strings remain. Apple requires
+`NSPhotoLibraryUsageDescription` for the linked photo APIs (ITMS-90683). The optional scene
+test uses the system picker for one selected photo. Saving video still requests add-only access
+and uses `NSPhotoLibraryAddUsageDescription`.
 
 Native folders are ignored. **Clean prebuild whenever switching profiles.** Do not reuse a
 production native folder for a later development build: exclusions are generated into native
