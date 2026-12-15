@@ -24,6 +24,24 @@ jobs:
           echo "module.exports = {dependencies:{'react-native-vision-camera-face-detector':{platforms:{ios:null}}}}" > react-native.config.js
           # The simulator has no camera. Never enter Camera or simulate detection results.
           mv app/camera.tsx "$RUNNER_TEMP/camera.tsx"
+          # Navigate only in this ephemeral simulator checkout. Keep all rendered screens unchanged.
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("app/_layout.tsx")
+          source=p.read_text().replace("import { Stack }", "import { Stack, router }")
+          hook="""
+            useEffect(() => {
+              const pages = ['/tutorial','/settings/framing','/settings/feedback-types','/settings/recording','/settings/sound','/settings/models','/settings/feedback','/settings','/practice'];
+              let page = 0;
+              const timer = setInterval(() => {
+                if (page < pages.length) router.push(pages[page++]);
+                else clearInterval(timer);
+              }, 7500);
+              return () => clearInterval(timer);
+            }, []);
+          """
+          p.write_text(source.replace("export default function RootLayout() {","export default function RootLayout() {"+hook))
+          PY
           npx expo prebuild --platform ios --no-install
           cd ios
           pod install
@@ -45,18 +63,15 @@ jobs:
             xcrun simctl install "$id" Derived/Build/Products/Release-iphonesimulator/Lumi.app
             xcrun simctl status_bar "$id" override --time 09:41 --batteryState charged --batteryLevel 100 || true
             xcrun simctl launch "$id" com.vanguard.lumi
-            sleep 10
-            xcrun simctl io "$id" screenshot "shots/$kind-welcome.png"
-            for route in tutorial settings/framing settings/feedback-types settings/recording settings/sound settings/models settings/feedback settings practice; do
-              xcrun simctl openurl "$id" "lumi:///$route"
-              sleep 4
-              xcrun simctl io "$id" screenshot "shots/$kind-${route##*/}.png"
+            for n in $(seq 1 32); do
+              sleep 2.5
+              xcrun simctl io "$id" screenshot "shots/$kind-$(printf '%02d' "$n").png"
             done
             xcrun simctl shutdown "$id"
           done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: store-screens
+          name: store-screens-nav
           path: shots/
           retention-days: 7
