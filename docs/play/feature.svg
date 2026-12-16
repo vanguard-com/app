@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500" role="img" aria-labelledby="title desc">
+  <title id="title">Lumi. Frame your shot by sound.</title>
+  <desc id="desc">A blue sound wave passes through the four corners of a camera viewfinder.</desc>
+  <defs>
+    <radialGradient id="bg" cx="74%" cy="50%" r="76%">
+      <stop stop-color="#1747C9"/><stop offset=".42" stop-color="#0b285e"/><stop offset="1" stop-color="#050B14"/>
+    </radialGradient>
+    <linearGradient id="wave" x1="0" x2="1" y1="0" y2="0">
+      <stop stop-color="#568BFF"/><stop offset=".45" stop-color="#F7FAFF"/><stop offset=".67" stop-color="#9AF6EC"/><stop offset="1" stop-color="#568BFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="500" fill="url(#bg)"/>
+  <g transform="translate(745 250)" fill="none">
+    <g stroke="#85baff" opacity=".15" stroke-width="2">
+      <circle r="185"/><circle r="220"/><circle r="263"/><circle r="316"/>
+    </g>
+    <g stroke-linecap="round">
+      <path d="M-60 -122H-94Q-122 -122 -122 -94V-60 M60 -122H94Q122 -122 122 -94V-60 M-60 122H-94Q-122 122 -122 94V60 M60 122H94Q122 122 122 94V60" stroke="#BBD7FF" stroke-width="11"/>
+      <path d="M-184 -2V2 M-161 -12V12 M-138 -22V22 M-115 -8V8 M-92 -30V30 M-69 -51V51 M-46 -24V24 M-23 -62V62 M0 -83V83 M23 -44V44 M46 -19V19 M69 -39V39 M92 -22V22 M115 -7V7 M138 -19V19 M161 -10V10 M184 -2V2" stroke="url(#wave)" stroke-width="13"/>
+    </g>
+  </g>
+  <g font-family="Open Sans, sans-serif" font-weight="bold">
+    <text x="106" y="156" font-size="45" letter-spacing="-2" fill="#93BBFF">Lumi</text>
+    <text x="102" y="245" font-size="65" letter-spacing="-3" fill="#F7FAFF">Frame your</text>
+    <text x="102" y="329" font-size="65" letter-spacing="-3" fill="#F7FAFF">shot by sound.</text>
+  </g>
+</svg>
