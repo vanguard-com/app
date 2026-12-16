@@ -4,6 +4,8 @@ Use this with the exact signed Play bundle and the live console. This worksheet 
 
 ## Build evidence
 
+The production Android profile compiles the generic ARM64 and ARMv8.2 dot-product variants of llama.rn from source. Compiling all CPU variants exceeded the free EAS build duration. The loader falls back to the generic library on other ARM64 devices. Check that both libraries and their JNI counterparts are present, then test optional scene descriptions and latency on a physical phone. Some devices may run more slowly without specialized variants.
+
 [Source 6dd8abd](https://github.com/vanguard-com/app/commit/6dd8abdb1cf991ec6db93c44ea6a5e51295ba8f5) · [Android build](https://github.com/vanguard-com/app/actions/runs/49509932628) · [CI](https://github.com/vanguard-com/app/actions/runs/49509932496)
 
 The GitHub AAB has package `com.vanguard.lumi`, version 1.0.0, code 1, minimum API 29 and target API 36. Bundletool 1.18.3 validated its structure and reported PAGE_ALIGNMENT_16K. All 51 ARM64 libraries passed ELF segment alignment checks and matched the APK. The APK library offsets were also 16 KB aligned. Recheck on a physical phone and on a 16 KB device.
