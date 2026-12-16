@@ -31,11 +31,7 @@ for form in phone tablet7 tablet10; do
   adb shell wm density "$density"
   adb shell cmd uimode night no
   sleep 2
-  for page in welcome tutorial settings/recording settings/framing settings/sound settings/feedback-types settings/models settings; do
-    adb shell am start -W -a android.intent.action.VIEW -d "lumi:///$page" -p com.vanguard.lumi
-    if [[ "$page" = welcome ]]; then sleep 9; else sleep 3; fi
-    adb shell dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp' || true
-    adb shell pidof com.vanguard.lumi
-    adb exec-out screencap -p > "shots/$form-${page//\//-}.png"
-  done
+  adb shell am force-stop com.vanguard.lumi
+  adb shell am start -W -n com.vanguard.lumi/.MainActivity
+  python3 scripts/play-navigate.py "$form"
 done
