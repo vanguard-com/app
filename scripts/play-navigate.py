@@ -2,11 +2,11 @@
 from pathlib import Path
 import re
 import subprocess
-import sys
 import time
 from xml.etree import ElementTree
 
-form = sys.argv[1]
+forms = [('phone', '1080x1920', '420'), ('tablet7', '1200x1920', '300'),
+         ('tablet10', '1600x2560', '300')]
 
 
 def adb(*args):
@@ -29,7 +29,7 @@ def find(label):
             visible.extend(v for v in values if v)
             if any(v == label or v.startswith(label + ',') for v in values):
                 return [int(n) for n in re.findall(r'\d+', node.get('bounds'))]
-    raise RuntimeError(f'Missing {label} on {form}: {visible}')
+    raise RuntimeError(f'Missing {label} in Lumi: {visible}')
 
 
 def tap(label):
@@ -38,25 +38,47 @@ def tap(label):
 
 
 def capture(name, label):
-    find(label)
-    png = adb('exec-out', 'screencap', '-p')
-    if not png.startswith(b'\x89PNG'):
-        raise ValueError('Invalid screenshot')
-    Path(f'shots/{form}-{name}.png').write_bytes(png)
-    print(form, name, flush=True)
+    for form, size, density in [*forms, forms[0]]:
+        adb('shell', 'wm', 'size', size)
+        adb('shell', 'wm', 'density', density)
+        time.sleep(1)
+        find(label)
+        png = adb('exec-out', 'screencap', '-p')
+        if not png.startswith(b'\x89PNG'):
+            raise ValueError('Invalid screenshot')
+        Path(f'shots/{form}-{name}.png').write_bytes(png)
+        print(form, name, flush=True)
 
 
-time.sleep(6)
+def back():
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+    time.sleep(0.6)
+
+
+time.sleep(7)
 capture('welcome', 'Learn the controls')
 tap('Learn the controls')
-for name, title in [('controls', 'Camera controls'), ('framing', 'Framing mode'),
-                    ('lighting', 'Lighting mode'), ('feedback', 'Feedback mode')]:
-    capture(name, title)
-    tap('Continue')
-capture('background', 'Background mode')
+tap('Continue')
+capture('framing', 'Framing mode')
 tap('Set up access')
 for _ in range(3):
     tap('Skip')
 tap('Practise the controls')
 capture('practice', 'Practice the controls')
-# Leave onboarding unfinished so the next screen size starts on Welcome.
+tap('Open camera')
+tap('Subject: My face')
+capture('subject', 'Subject setup')
+tap('Settings')
+capture('settings', 'Sound and speech')
+tap('Camera and recording')
+capture('recording', 'Framing preferences')
+tap('Framing preferences')
+capture('framing-settings', 'Framing preferences')
+back()
+back()
+tap('Sound and speech')
+capture('sound', 'Sound and speech')
+back()
+tap('Live feedback')
+tap('Choose feedback types')
+capture('feedback-types', 'Choose feedback types')
