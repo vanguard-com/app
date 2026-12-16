@@ -2,7 +2,7 @@ name: Lumi Android store screenshots
 on:
   workflow_dispatch:
   push:
-    branches: [tools/lumi-play-assets]
+    branches: [tools/lumi-play-capture]
     paths:
       - .github/workflows/play-screens.yml
       - scripts/play-screens.sh

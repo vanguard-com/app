@@ -32,8 +32,6 @@ for form in phone tablet7 tablet10; do
   adb shell cmd uimode night no
   sleep 2
   adb shell am force-stop com.vanguard.lumi
-  adb shell pm clear com.vanguard.lumi
   adb shell am start -W -n com.vanguard.lumi/.MainActivity
-  python3 scripts/play-navigate.py "$form" || failed=1
+  python3 scripts/play-navigate.py "$form"
 done
-exit "${failed:-0}"

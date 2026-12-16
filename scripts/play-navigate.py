@@ -15,7 +15,7 @@ def adb(*args):
 
 def find(label):
     visible = []
-    for _ in range(6):
+    for _ in range(4):
         time.sleep(0.65)
         dump = adb('shell', 'uiautomator', 'dump', '/sdcard/lumi.xml')
         if b'dumped' not in dump:
@@ -29,7 +29,6 @@ def find(label):
             visible.extend(v for v in values if v)
             if any(v == label or v.startswith(label + ',') for v in values):
                 return [int(n) for n in re.findall(r'\d+', node.get('bounds'))]
-    Path(f"shots/{form}-diagnostic.png").write_bytes(adb("exec-out", "screencap", "-p"))
     raise RuntimeError(f'Missing {label} on {form}: {visible}')
 
 
@@ -47,7 +46,7 @@ def capture(name, label):
     print(form, name, flush=True)
 
 
-time.sleep(10)
+time.sleep(6)
 capture('welcome', 'Learn the controls')
 tap('Learn the controls')
 for name, title in [('controls', 'Camera controls'), ('framing', 'Framing mode'),
@@ -60,21 +59,4 @@ for _ in range(3):
     tap('Skip')
 tap('Practise the controls')
 capture('practice', 'Practice the controls')
-tap('Open camera')
-tap('Subject: My face')
-capture('subject', 'Subject setup')
-tap('Settings')
-capture('settings', 'Sound and speech')
-tap('Camera and recording')
-capture('recording', 'Framing preferences')
-tap('Framing preferences')
-capture('framing-settings', 'Framing preferences')
-adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-time.sleep(1)
-adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-tap('Sound and speech')
-capture('sound', 'Sound and speech')
-adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-tap('Live feedback')
-tap('Choose feedback types')
-capture('feedback-types', 'Choose feedback types')
+# Leave onboarding unfinished so the next screen size starts on Welcome.
