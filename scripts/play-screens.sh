@@ -21,8 +21,19 @@ if [[ "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64 ]]; then
 fi
 mkdir -p shots
 trap 'adb logcat -b crash -d | tail -60' ERR
-adb shell wm size 1080x1920
-adb shell wm density 420
-adb shell cmd uimode night no
-adb shell am start -W -n com.vanguard.lumi/.MainActivity
-python3 scripts/play-navigate.py
+for form in phone tablet7 tablet10; do
+  case "$form" in
+    phone) size=1080x1920; density=420 ;;
+    tablet7) size=1200x1920; density=300 ;;
+    tablet10) size=1600x2560; density=300 ;;
+  esac
+  adb shell wm size "$size"
+  adb shell wm density "$density"
+  adb shell cmd uimode night no
+  sleep 2
+  adb shell am force-stop com.vanguard.lumi
+  adb shell pm clear com.vanguard.lumi
+  adb shell am start -W -n com.vanguard.lumi/.MainActivity
+  python3 scripts/play-navigate.py "$form" || failed=1
+done
+exit "${failed:-0}"

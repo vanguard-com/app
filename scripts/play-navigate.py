@@ -2,11 +2,11 @@
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
 from xml.etree import ElementTree
 
-forms = [('phone', '1080x1920', '420'), ('tablet7', '1200x1920', '300'),
-         ('tablet10', '1600x2560', '300')]
+form = sys.argv[1]
 
 
 def adb(*args):
@@ -15,7 +15,7 @@ def adb(*args):
 
 def find(label):
     visible = []
-    for _ in range(4):
+    for _ in range(6):
         time.sleep(0.65)
         dump = adb('shell', 'uiautomator', 'dump', '/sdcard/lumi.xml')
         if b'dumped' not in dump:
@@ -29,7 +29,8 @@ def find(label):
             visible.extend(v for v in values if v)
             if any(v == label or v.startswith(label + ',') for v in values):
                 return [int(n) for n in re.findall(r'\d+', node.get('bounds'))]
-    raise RuntimeError(f'Missing {label} in Lumi: {visible}')
+    Path(f"shots/{form}-diagnostic.png").write_bytes(adb("exec-out", "screencap", "-p"))
+    raise RuntimeError(f'Missing {label} on {form}: {visible}')
 
 
 def tap(label):
@@ -38,28 +39,22 @@ def tap(label):
 
 
 def capture(name, label):
-    for form, size, density in [*forms, forms[0]]:
-        adb('shell', 'wm', 'size', size)
-        adb('shell', 'wm', 'density', density)
-        time.sleep(1)
-        find(label)
-        png = adb('exec-out', 'screencap', '-p')
-        if not png.startswith(b'\x89PNG'):
-            raise ValueError('Invalid screenshot')
-        Path(f'shots/{form}-{name}.png').write_bytes(png)
-        print(form, name, flush=True)
+    find(label)
+    png = adb('exec-out', 'screencap', '-p')
+    if not png.startswith(b'\x89PNG'):
+        raise ValueError('Invalid screenshot')
+    Path(f'shots/{form}-{name}.png').write_bytes(png)
+    print(form, name, flush=True)
 
 
-def back():
-    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-    time.sleep(0.6)
-
-
-time.sleep(7)
+time.sleep(10)
 capture('welcome', 'Learn the controls')
 tap('Learn the controls')
-tap('Continue')
-capture('framing', 'Framing mode')
+for name, title in [('controls', 'Camera controls'), ('framing', 'Framing mode'),
+                    ('lighting', 'Lighting mode'), ('feedback', 'Feedback mode')]:
+    capture(name, title)
+    tap('Continue')
+capture('background', 'Background mode')
 tap('Set up access')
 for _ in range(3):
     tap('Skip')
@@ -74,11 +69,12 @@ tap('Camera and recording')
 capture('recording', 'Framing preferences')
 tap('Framing preferences')
 capture('framing-settings', 'Framing preferences')
-back()
-back()
+adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+time.sleep(1)
+adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
 tap('Sound and speech')
 capture('sound', 'Sound and speech')
-back()
+adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
 tap('Live feedback')
 tap('Choose feedback types')
 capture('feedback-types', 'Choose feedback types')
