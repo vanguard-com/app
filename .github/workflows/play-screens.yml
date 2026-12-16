@@ -1,0 +1,50 @@
+name: Lumi Android store screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: [tools/lumi-play-assets]
+    paths:
+      - .github/workflows/play-screens.yml
+      - scripts/play-screens.sh
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Get the existing main test APK and verify its digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android-latest --json targetCommitish,assets > release.json
+          jq -r .targetCommitish release.json
+          gh release download android-latest --pattern lumi-latest.apk
+          digest=$(jq -er '.assets[] | select(.name == "lumi-latest.apk") | .digest' release.json)
+          echo "${digest#sha256:}  lumi-latest.apk" | sha256sum --check
+      - name: Allow this runner to accelerate the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capture real screens with Android ARM translation
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash scripts/play-screens.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: play-screens
+          path: shots/
+          if-no-files-found: error
+          retention-days: 14
