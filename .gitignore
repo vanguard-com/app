@@ -51,5 +51,23 @@ coverage/
 /out/
 /credentials.json
 
+# Play uploads, signing exports, local service accounts and tester lists
+*.aab
+*.apks
+*.apk
+*.pfx
+*.der
+*.cer
+*.jks.*
+*.keystore.*
+*.credentials.json
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+google-services.json
+/credentials/
+/secrets/
+/testers*.csv
+
 # Large ML model binaries are downloaded at runtime, never committed.
 assets/models/*.gguf
