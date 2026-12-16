@@ -46,7 +46,7 @@ assert app.attrib.get(android + 'debuggable', 'false') == 'false'
 assert app.attrib.get(android + 'usesCleartextTraffic') == 'false'
 assert app.attrib.get(android + 'allowBackup') == 'false'
 permissions = {p.attrib[android + 'name'] for p in manifest.findall('uses-permission')}
-for forbidden in ['READ_PHONE_STATE', 'SYSTEM_ALERT_WINDOW', 'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO',
+for forbidden in ['ACTIVITY_RECOGNITION', 'READ_PHONE_STATE', 'SYSTEM_ALERT_WINDOW', 'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO',
                   'READ_MEDIA_AUDIO', 'READ_EXTERNAL_STORAGE', 'ACCESS_MEDIA_LOCATION',
                   'READ_MEDIA_VISUAL_USER_SELECTED', 'com.google.android.gms.permission.AD_ID']:
     name = forbidden if '.' in forbidden else 'android.permission.' + forbidden
