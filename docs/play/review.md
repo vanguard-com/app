@@ -33,12 +33,14 @@ No account, paywall, ads, financial services, news feed, government affiliation,
 
 Use [closed testing](testing.md) first. [Managed publishing](https://support.google.com/googleplay/android-developer/answer/9859654?hl=en) is unavailable for the first publication. Enable it once eligible and confirm that production changes can be held before sending them for review. Keep the manual public launch under the owner's control.
 
-## Check the upload signature
+## Check the production bundle
 
-With JDK 17 or newer, use the public SHA-256 fingerprint of the **upload key certificate** from Play Console for this package. The app signing key is separate. Keep the bundle and all signing material outside the repository.
+Use Python 3, JDK 17 or newer and a [bundletool release](https://github.com/google/bundletool/releases). Set `PLAY_UPLOAD_SHA256` to the **upload key certificate** fingerprint in Play Console. For the first upload, when Play has no upload certificate yet, use the public SHA-256 fingerprint in the production profile of `eas credentials -p android`. Compare it with Play after registration. The Google-managed app signing key is separate. Keep the bundle and all signing material outside the repository.
 
 ```sh
-java scripts/CheckPlaySigner.java "$AAB_PATH" "$PLAY_UPLOAD_SHA256"
+python3 scripts/check-android-release.py --play-aab "$AAB_PATH" \
+  --bundletool "$BUNDLETOOL_JAR" --upload-sha256 "$PLAY_UPLOAD_SHA256" \
+  --version-code "$EAS_ANDROID_VERSION_CODE"
 ```
 
-This reads the signed bundle entries, checks that their certificate matches the expected upload identity and rejects Android Debug certificates. It cannot establish which key is registered with Google. Separately run bundletool validation, review the manifest and check the version code and device compatibility in Play Console.
+Use the version code from the selected EAS build. The script checks each signed entry against the expected certificate, rejects Android Debug signers and runs bundletool validation. It checks the embedded manifest, version, permission exclusions, 16 KB packaging configuration and ARM64 load segments. Also review Play's device compatibility and test on a physical phone. The script does not connect to Play or register an upload key.
