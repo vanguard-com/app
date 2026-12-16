@@ -84,6 +84,7 @@ for (const profile of ['development', 'preview', 'production']) {
     );
     assert(!JSON.stringify(manifest).includes('exp+lumi'));
     for (const permission of [
+      'READ_PHONE_STATE',
       'READ_MEDIA_IMAGES',
       'READ_MEDIA_VIDEO',
       'READ_MEDIA_AUDIO',

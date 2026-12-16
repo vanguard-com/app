@@ -16,7 +16,7 @@ assert app.attrib.get(android + 'debuggable', 'false') == 'false'
 assert app.attrib.get(android + 'usesCleartextTraffic') == 'false'
 assert app.attrib.get(android + 'allowBackup') == 'false'
 permissions = {p.attrib[android + 'name'] for p in manifest.findall('uses-permission')}
-for forbidden in ['SYSTEM_ALERT_WINDOW', 'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO',
+for forbidden in ['READ_PHONE_STATE', 'SYSTEM_ALERT_WINDOW', 'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO',
                   'READ_MEDIA_AUDIO', 'READ_EXTERNAL_STORAGE', 'ACCESS_MEDIA_LOCATION',
                   'READ_MEDIA_VISUAL_USER_SELECTED', 'com.google.android.gms.permission.AD_ID']:
     name = forbidden if '.' in forbidden else 'android.permission.' + forbidden
@@ -25,7 +25,7 @@ assert not manifest.findall(".//data[@" + android + "scheme='exp+lumi']")
 sdk = manifest.find('uses-sdk')
 assert sdk is not None
 assert int(sdk.attrib[android + 'minSdkVersion']) == 29
-assert int(sdk.attrib[android + 'targetSdkVersion']) >= 35
+assert int(sdk.attrib[android + 'targetSdkVersion']) >= 36
 for archive in [apk_path, aab_path]:
     with zipfile.ZipFile(archive) as bundle:
         libraries = [n for n in bundle.namelist() if '/arm64-v8a/' in n and n.endswith('.so')]
