@@ -32,3 +32,13 @@ No account, paywall, ads, financial services, news feed, government affiliation,
 [Google's AI content policy](https://support.google.com/googleplay/android-developer/answer/13985936?hl=en) requires safeguards and in-app reporting for covered generation. Lumi has no chatbot or open prompt field. An optional local model produces up to three sentences about a camera image using a fixed instruction. The instruction tells the model to ignore instructions in images. The code does not establish a comprehensive safety filter or in-app reporting flow. Confirm scope for the image captioning feature before review. If covered, add content safeguards and a developer reporting path inside Lumi, disclose that path and test it before submitting. An email link alone would take users out of the app.
 
 Use [closed testing](testing.md) first. [Managed publishing](https://support.google.com/googleplay/android-developer/answer/9859654?hl=en) is unavailable for the first publication. Enable it once eligible and confirm that production changes can be held before sending them for review. Keep the manual public launch under the owner's control.
+
+## Check the upload signature
+
+With JDK 17 or newer, use the public SHA-256 fingerprint of the **upload key certificate** from Play Console for this package. The app signing key is separate. Keep the bundle and all signing material outside the repository.
+
+```sh
+java scripts/CheckPlaySigner.java "$AAB_PATH" "$PLAY_UPLOAD_SHA256"
+```
+
+This reads the signed bundle entries, checks that their certificate matches the expected upload identity and rejects Android Debug certificates. It cannot establish which key is registered with Google. Separately run bundletool validation, review the manifest and check the version code and device compatibility in Play Console.
