@@ -17,7 +17,7 @@ export interface ScreenHeaderProps {
   announce?: boolean;
 }
 
-/** Title plus a 60 pt back button in the top left corner. */
+/** Title plus a large back button in the top left corner. */
 export function ScreenHeader({ title, hideBack, onBack, announce = true }: ScreenHeaderProps) {
   const { colors, typography, spacing } = useTheme();
   const heading = useRef<Text>(null);

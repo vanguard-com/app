@@ -27,6 +27,7 @@ export function useFraming(
   externalFrames = false,
   onObservation?: (box: Box | null, at: number) => void,
 ) {
+  const composition = useSession((s) => s.composition);
   const safeZone = useSettings((s) => s.safeZone);
   const autoLens = useSettings((s) => s.autoLens);
   const debug = useSettings((s) => s.debugOverlay);
@@ -34,9 +35,18 @@ export function useFraming(
   const [fps, setFps] = useState(0);
   const tracker = useRef(new FramingTracker(0));
   const zoom = useRef(new AutoZoom());
-  const live = useRef({ active, size, safeZone, autoLens, facing, onObservation, debug });
+  const live = useRef({
+    active,
+    size,
+    composition,
+    safeZone,
+    autoLens,
+    facing,
+    onObservation,
+    debug,
+  });
   useLayoutEffect(() => {
-    live.current = { active, size, safeZone, autoLens, facing, onObservation, debug };
+    live.current = { active, size, composition, safeZone, autoLens, facing, onObservation, debug };
   });
   const lastTone = useRef(-Infinity);
   const metrics = useRef({ start: 0, count: 0 });
@@ -60,7 +70,7 @@ export function useFraming(
     }
   }, []);
 
-  const onFaces = (faces: Pick<Face, 'bounds' | 'trackingId'>[]) => {
+  const onFaces = (faces: Pick<Face, 'bounds' | 'trackingId'>[], capturedAt?: number) => {
     const current = live.current;
     const view = camera.current;
     const now = Date.now();
@@ -77,8 +87,14 @@ export function useFraming(
       // mirrorMode=auto already gives a mirrored front preview. In that user-facing view,
       // moving the phone right moves the subject left, just as with the rear preview.
       // Reversing again here would produce the wrong physical movement instruction.
-      const next = tracker.current.update(targets, now, false, current.safeZone);
-      current.onObservation?.(targets.length ? next.box : null, now);
+      const next = tracker.current.update(
+        targets,
+        now,
+        false,
+        current.safeZone,
+        current.composition,
+      );
+      current.onObservation?.(tracker.current.observation, capturedAt ?? now);
       publish(next);
       metrics.current.count++;
       if (now - metrics.current.start >= 1000) {
@@ -190,7 +206,7 @@ export function useFraming(
       clearInterval(id);
       cues.clearCategory('framing');
     };
-  }, [active, facing, size.width, size.height, safeZone, publish]);
+  }, [active, facing, size.width, size.height, composition, safeZone, publish]);
 
   useEffect(() => {
     if (!active) return;
@@ -218,7 +234,7 @@ export function useFraming(
   }, [active, result.state, result.status]);
 
   const receiveFaces = useCallback(
-    (faces: Pick<Face, 'bounds' | 'trackingId'>[]) => onFacesRef.current(faces),
+    (faces: Pick<Face, 'bounds' | 'trackingId'>[], at?: number) => onFacesRef.current(faces, at),
     [],
   );
   return { output, result, fps, statusText: t.states[result.state], receiveFaces };

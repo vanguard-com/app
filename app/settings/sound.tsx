@@ -1,4 +1,4 @@
-import { AdjustableRow, Screen, ScreenHeader } from '@/components';
+import { AdjustableRow, InfoCard, Screen, ScreenHeader } from '@/components';
 import { strings } from '@/i18n';
 import {
   CUE_VOLUME_RANGE,
@@ -32,6 +32,9 @@ export default function SoundSettings() {
         onDecrement={() => update({ verbosity: nextInCycle(VERBOSITY, verbosity, -1) })}
         testID="setting-verbosity"
       />
+      <InfoCard icon="information-circle-outline">
+        {t.verbosity.help[verbosity]} {t.verbosity.speedHelp}
+      </InfoCard>
       <AdjustableRow
         icon="musical-notes-outline"
         label={t.cueType.label}

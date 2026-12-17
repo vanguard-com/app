@@ -21,6 +21,7 @@ const SCREENS: { url: string; maxControls: number; minControls?: number }[] = [
   { url: '/practice', maxControls: 4 },
   { url: '/permissions', maxControls: 4 },
   { url: '/camera', maxControls: 6 },
+  { url: '/composition', maxControls: 4 },
   { url: '/subject', maxControls: 4 },
   { url: '/review', maxControls: 4 },
   { url: '/playback', maxControls: 4 },

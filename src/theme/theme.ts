@@ -99,12 +99,12 @@ export const spacing = {
 
 export const layout = {
   /** Minimum touch target, in points. */
-  minTouchTarget: 60,
-  recordButtonSize: 96,
+  minTouchTarget: 72,
+  recordButtonSize: 104,
   cornerRadius: 12,
   focusRingWidth: 4,
   buttonBorderWidth: 1.5,
-  iconSize: 24,
+  iconSize: 28,
 } as const;
 
 export type Status = 'good' | 'adjust' | 'problem';

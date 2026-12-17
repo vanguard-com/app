@@ -1,3 +1,4 @@
+import { defaultShot, type Composition } from './composition';
 /** Pure framing logic. All boxes use normalized, visible-preview coordinates, without clamping. */
 export interface Box {
   x: number;
@@ -57,6 +58,7 @@ export function analyseBox(
   reverseHorizontal: boolean,
   safeZone = 0.8,
   wasGood = false,
+  shot: Composition = defaultShot,
 ): Framing {
   const empty: Framing = {
     state: 'searching',
@@ -71,7 +73,9 @@ export function analyseBox(
   const { x, y, width: w, height: h } = box;
   // Only an explicitly UNmirrored front preview needs reversal. Native auto-mirrored
   // front previews and rear previews both use the visible horizontal offset directly.
-  const dx = (x + w / 2 - 0.5) * (reverseHorizontal ? -1 : 1);
+  const target = shot.position === 'left' ? 1 / 3 : shot.position === 'right' ? 2 / 3 : 0.5;
+  const offset = x + w / 2 - target;
+
   const dy = y + h / 2 - 0.5;
   const edges: Framing['edges'] = [];
   if (x <= 0.015) edges.push('left');
@@ -79,22 +83,36 @@ export function analyseBox(
   if (y <= 0.015) edges.push('top');
   if (y + h >= 0.985) edges.push('bottom');
   const margin = (1 - clamp(Number.isFinite(safeZone) ? safeZone : 0.8, 0.5, 0.95)) / 2;
+  // Keep the desired face centre reachable when the safe margin clips a third.
+  const inset = Math.min(0.5, margin + w / 2);
+  const dx = (x + w / 2 - clamp(target, inset, 1 - inset)) * (reverseHorizontal ? -1 : 1);
   const tolerance = wasGood ? 0.02 : 0;
   const inside =
     x >= margin - tolerance &&
     y >= margin - tolerance &&
     x + w <= 1 - margin + tolerance &&
     y + h <= 1 - margin + tolerance;
+  // A large face may fit a central shot but leave too little room for a third.
+  const span = Math.max(w, h);
+  const preferredMinimum = shot.size === 'close' ? 0.4 : shot.size === 'wide' ? 0.1 : 0.16;
+  const maxSpan = shot.size === 'wide' ? 0.32 : 0.9;
+  const band = 0.075;
+  const positioned = shot.position === 'free' || Math.abs(offset) <= band + tolerance;
+  const maxWidth = 2 * (Math.min(target, 1 - target) + band - margin);
+  // A close-up must not ask for zoom beyond the largest feasible width.
+  const minSpan = Math.min(preferredMinimum, maxWidth);
   let state: FramingState;
-  if (Math.max(w, h) > 0.9 || w > 1 - 2 * margin || h > 1 - 2 * margin) state = 'back';
-  else if (Math.max(w, h) < 0.16 && Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) state = 'closer';
-  else if (inside) state = 'good';
-  else {
-    // Pick the axis that protrudes furthest outside the safe zone, including off-centre large faces.
-    const horizontal = Math.max(margin - x, x + w - (1 - margin), 0);
+  if (span > Math.min(maxSpan + tolerance, 1 - 2 * margin) || w > maxWidth) state = 'back';
+  else if (!inside || !positioned) {
+    const horizontal = Math.max(
+      margin - x,
+      x + w - (1 - margin),
+      positioned ? 0 : Math.abs(offset) - band,
+    );
     const vertical = Math.max(margin - y, y + h - (1 - margin), 0);
     state = horizontal > vertical ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
-  }
+  } else if (span < minSpan - tolerance) state = 'closer';
+  else state = 'good';
   return {
     state,
     status: state === 'good' ? 'good' : edges.length ? 'problem' : 'adjust',
@@ -136,6 +154,8 @@ export function smoothBox(previous: Box | null, next: Box): Box {
 /** Sustained states only; subject loss never reuses an old good result indefinitely. */
 export class FramingTracker {
   private target: Target | null = null;
+  // The review needs the current detection even while a guidance change is settling.
+  observation: Box | null = null;
   private smoothed: Box | null = null;
   private lastSeen: number;
   private pending: FramingState = 'searching';
@@ -145,17 +165,24 @@ export class FramingTracker {
     this.lastSeen = now;
     this.pendingSince = now;
   }
-  update(targets: Target[], now: number, reverseHorizontal: boolean, safeZone: number): Framing {
+  update(
+    targets: Target[],
+    now: number,
+    reverseHorizontal: boolean,
+    safeZone: number,
+    shot: Composition = defaultShot,
+  ): Framing {
     const selected = chooseTarget(targets, this.target);
+    this.observation = selected?.box ?? null;
     if (!selected) return this.tick(now);
     this.lastSeen = now;
     this.target = selected;
     this.smoothed = smoothBox(this.smoothed, selected.box);
-    const raw = analyseBox(selected.box, reverseHorizontal, safeZone);
+    const raw = analyseBox(selected.box, reverseHorizontal, safeZone, false, shot);
     // Never smooth away a visible edge crossing.
     const next = raw.edges.length
       ? raw
-      : analyseBox(this.smoothed, reverseHorizontal, safeZone, this.result.state === 'good');
+      : analyseBox(this.smoothed, reverseHorizontal, safeZone, this.result.state === 'good', shot);
     if (this.pending !== next.state) {
       this.pending = next.state;
       this.pendingSince = now;
