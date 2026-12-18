@@ -99,6 +99,30 @@ export default function CameraScreen() {
   const volumeButton = isHardwareButtonSupported();
   const debugOverlay = useSettings((s) => s.debugOverlay);
   const screenLive = isFocused && appActive;
+  const [attempt, setAttempt] = useState(0);
+  const generation = useRef(0);
+  const retried = useRef(false);
+  const [stalled, setStalled] = useState(false);
+  const retryCamera = useCallback(() => {
+    if (useSession.getState().recordingPhase !== 'idle') return;
+    initializedDevice.current = null;
+    setStalled(false);
+    setAttempt(++generation.current);
+  }, []);
+  useEffect(() => {
+    if (!screenLive || !cameraAllowed || cameraReady || phase !== 'idle' || stalled) return;
+    const timeout = setTimeout(() => {
+      if (useSession.getState().recordingPhase !== 'idle') return;
+      if (!retried.current && device?.id) {
+        retried.current = true;
+        retryCamera();
+      } else {
+        setStalled(true);
+        cues.say({ id: 'sys.cameraRetry', category: 'system', text: t.retry });
+      }
+    }, 8000);
+    return () => clearTimeout(timeout);
+  }, [screenLive, cameraAllowed, cameraReady, phase, stalled, attempt, device?.id, retryCamera]);
   const recordingStats = useRef(new RecordingStats());
   const observeFraming = useCallback((box: Box | null, at: number) => {
     if (useSession.getState().recordingPhase === 'recording')
@@ -380,6 +404,8 @@ export default function CameraScreen() {
     scanRequested.current = false;
     const next = useSession.getState().facing === 'front' ? 'back' : 'front';
     setCameraReady(false);
+    retried.current = false;
+    setStalled(false);
     setFacing(next);
     cues.say({ id: `sys.facing.${next}`, category: 'system', text: t.facing[next], force: true });
   }, [setFacing]);
@@ -426,10 +452,7 @@ export default function CameraScreen() {
       const current = useSession.getState().recordingPhase;
       switch (command.type) {
         case 'whatIsBehindMe':
-          if (
-            useSession.getState().mode === 'framing' ||
-            useSession.getState().mode === 'background'
-          ) {
+          if (useSession.getState().mode === 'background') {
             speakBackground();
             return;
           }
@@ -646,7 +669,9 @@ export default function CameraScreen() {
   const centreMessage = !cameraAllowed
     ? strings.permissions.camera.screenText
     : !cameraReady
-      ? t.starting
+      ? stalled
+        ? t.retry
+        : t.starting
       : null;
   const debugText =
     mode === 'lighting'
@@ -696,9 +721,9 @@ export default function CameraScreen() {
       }
       accessible
       accessibilityRole="button"
-      accessibilityLabel={t.preview.label}
-      accessibilityHint={t.preview.hint}
-      onPress={speakStatus}
+      accessibilityLabel={stalled ? t.retry : t.preview.label}
+      accessibilityHint={stalled ? undefined : t.preview.hint}
+      onPress={stalled ? retryCamera : speakStatus}
       testID="camera-preview"
     >
       {guidanceBox}
@@ -853,6 +878,7 @@ export default function CameraScreen() {
           importantForAccessibility="no-hide-descendants"
         >
           <Camera
+            key={attempt}
             ref={cameraRef}
             style={StyleSheet.absoluteFill}
             device={device}
@@ -862,6 +888,9 @@ export default function CameraScreen() {
             onLayout={(event) => setPreviewSize(event.nativeEvent.layout)}
             onConfigured={recorder.onConfigured}
             onStarted={() => {
+              if (generation.current !== attempt) return;
+              retried.current = false;
+              setStalled(false);
               setCameraReady(true);
               applyAudioSession();
               const controller = cameraRef.current?.controller;
@@ -882,8 +911,21 @@ export default function CameraScreen() {
                 }
               }
             }}
-            onStopped={() => setCameraReady(false)}
-            onError={(error) => console.warn('Camera error', error)}
+            onPreviewStarted={() => {
+              // Switching cameras can restart only the preview on a running session.
+              if (generation.current !== attempt) return;
+              retried.current = false;
+              setStalled(false);
+              setCameraReady(true);
+            }}
+            onStopped={() => {
+              if (generation.current === attempt) setCameraReady(false);
+            }}
+            onError={(error) => {
+              console.warn('Camera error', error);
+              if (generation.current === attempt && useSession.getState().recordingPhase === 'idle')
+                setCameraReady(false);
+            }}
             onInterruptionStarted={() => {
               if (['starting', 'recording'].includes(useSession.getState().recordingPhase)) {
                 recorder.interrupt();

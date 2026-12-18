@@ -105,6 +105,12 @@ export class CueScheduler {
 
   /** Drop waiting cues, all or one category (e.g. when recording starts or the mode changes). */
   clear(category?: CueCategory): void {
+    // A fresh visit needs its initial reading even if it matches the previous visit.
+    if (category === 'lighting') {
+      const previous = this.lastRequested.get(category);
+      if (previous) this.lastDelivered.delete(previous);
+      this.lastRequested.delete(category);
+    }
     this.pending = category ? this.pending.filter((p) => p.cue.category !== category) : [];
   }
 

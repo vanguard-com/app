@@ -55,7 +55,7 @@ export function recordingResults(recording: RecordingInfo, detailed: boolean): R
   } else missing.push(r.face);
   if (framing?.goodLightingPercent != null)
     percent(r.lighting, framing.goodLightingPercent, coverage(framing.lightingMeasuredMs));
-  else missing.push(r.light);
+  else if (!framing?.framingMeasuredMs) missing.push(r.light);
   if (framing && framing.darkTailMs >= 1000)
     rows.push({ label: r.darkEnd, value: strings.common.duration(framing.darkTailMs / 1000) });
 

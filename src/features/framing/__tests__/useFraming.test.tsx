@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import type { CameraRef } from 'react-native-vision-camera';
 import { createFaceDetectorOutput, type Face } from 'react-native-vision-camera-face-detector';
 
+import { cues } from '@/cues';
 import { useFraming } from '../useFraming';
 import { useSettings } from '@/store/settingsStore';
 
@@ -73,6 +74,19 @@ describe('preview-to-phone guidance integration', () => {
       act(() => options.onFacesDetected([face]));
       expect(result.current.result.state).toBe('right');
       expect(result.current.statusText).toBe('Move phone right.');
+      act(() => jest.advanceTimersByTime(100));
+      expect(cues.guideTone).toHaveBeenLastCalledWith(expect.objectContaining({ pan: 1 }));
+      act(() => useSettings.getState().update({ reverseSelfieCues: true }));
+      act(() => options.onFacesDetected([face]));
+      act(() => jest.advanceTimersByTime(300));
+      act(() => options.onFacesDetected([face]));
+      act(() => jest.advanceTimersByTime(100));
+      expect(result.current.statusText).toBe(
+        facing === 'front' ? 'Move phone left.' : 'Move phone right.',
+      );
+      expect(cues.guideTone).toHaveBeenLastCalledWith(
+        expect.objectContaining({ pan: facing === 'front' ? -1 : 1 }),
+      );
       unmount();
     },
   );

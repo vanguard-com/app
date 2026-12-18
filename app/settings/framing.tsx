@@ -9,6 +9,7 @@ const ZONES = [0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9] as const;
 export default function FramingSettings() {
   const t = strings.settings;
   const { colors, typography, spacing } = useTheme();
+  const reverse = useSettings((s) => s.reverseSelfieCues);
   const autoLens = useSettings((s) => s.autoLens),
     zone = useSettings((s) => s.safeZone);
   const update = useSettings((s) => s.update);
@@ -32,6 +33,16 @@ export default function FramingSettings() {
         onIncrement={() => update({ safeZone: nextInCycle<number>(ZONES, zone) })}
         onDecrement={() => update({ safeZone: nextInCycle<number>(ZONES, zone, -1) })}
         testID="setting-safe-zone"
+      />
+      <Text style={[typography.body, { color: colors.textPrimary, marginVertical: spacing.md }]}>
+        {t.reverseSelfieHelp}
+      </Text>
+      <ToggleRow
+        icon="swap-horizontal-outline"
+        label={t.reverseSelfie}
+        value={reverse}
+        onChange={(value) => update({ reverseSelfieCues: value })}
+        testID="setting-reverse-selfie"
       />
     </Screen>
   );

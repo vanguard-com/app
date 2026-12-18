@@ -29,6 +29,7 @@ export function useFraming(
 ) {
   const composition = useSession((s) => s.composition);
   const safeZone = useSettings((s) => s.safeZone);
+  const reverse = useSettings((s) => facing === 'front' && s.reverseSelfieCues);
   const autoLens = useSettings((s) => s.autoLens);
   const debug = useSettings((s) => s.debugOverlay);
   const [result, setResult] = useState<Framing>(() => new FramingTracker(Date.now()).result);
@@ -41,12 +42,23 @@ export function useFraming(
     composition,
     safeZone,
     autoLens,
+    reverse,
     facing,
     onObservation,
     debug,
   });
   useLayoutEffect(() => {
-    live.current = { active, size, composition, safeZone, autoLens, facing, onObservation, debug };
+    live.current = {
+      active,
+      size,
+      composition,
+      safeZone,
+      autoLens,
+      reverse,
+      facing,
+      onObservation,
+      debug,
+    };
   });
   const lastTone = useRef(-Infinity);
   const metrics = useRef({ start: 0, count: 0 });
@@ -86,11 +98,11 @@ export function useFraming(
       failure.current = false;
       // mirrorMode=auto already gives a mirrored front preview. In that user-facing view,
       // moving the phone right moves the subject left, just as with the rear preview.
-      // Reversing again here would produce the wrong physical movement instruction.
+      // Only reverse for an explicit device-specific correction in settings.
       const next = tracker.current.update(
         targets,
         now,
-        false,
+        current.reverse,
         current.safeZone,
         current.composition,
       );
@@ -197,7 +209,7 @@ export function useFraming(
         return;
       if (
         now - lastTone.current >= current.intervalMs &&
-        cues.guideTone({ frequency: current.frequency, pan: current.pan, durationS: 0.08 })
+        cues.guideTone({ frequency: current.frequency, pan: current.pan, durationS: 0.12 })
       )
         lastTone.current = now;
     }, 100);
@@ -206,10 +218,12 @@ export function useFraming(
       clearInterval(id);
       cues.clearCategory('framing');
     };
-  }, [active, facing, size.width, size.height, composition, safeZone, publish]);
+  }, [active, facing, size.width, size.height, composition, safeZone, reverse, publish]);
 
   useEffect(() => {
     if (!active) return;
+    // Drop queued and speaking corrections as soon as the requested movement changes.
+    cues.clearCategory('framing');
     // Delay initial searching cue; normal detector warm-up should be quiet.
     const send = () => {
       const current = latest.current;

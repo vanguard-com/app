@@ -131,7 +131,7 @@ it('reports full visibility separately from matching the requested composition o
   };
   expect(recordingSummary(rec, false)).toContain('Checked 1 of 3 seconds');
   expect(recordingSummary(rec, false)).toContain('Time matching shot 25%');
-  expect(recordingSummary(rec, false)).toContain('Lighting wasn’t measured.');
+  expect(recordingSummary(rec, false)).not.toContain('Lighting');
 });
 it('explains no detection instead of showing a misleading zero', () => {
   const stats = new RecordingStats();

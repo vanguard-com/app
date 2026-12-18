@@ -128,3 +128,19 @@ describe('automatic zoom', () => {
     expect(z.update(big, 5000, 2, { min: 1, max: 4 }, enabled, idle)).toBeNull();
   });
 });
+const centredShot = { position: 'centre', size: 'flexible' } as const;
+it('isolates the requested axis even for small or diagonal corrections', () => {
+  expect(analyseBox({ ...centered, x: 0.43 }, false, 0.8, false, centredShot).pan).toBe(1);
+  expect(analyseBox({ ...centered, x: 0.27 }, false, 0.8, false, centredShot).pan).toBe(-1);
+  expect(analyseBox({ ...centered, x: 0.43, y: 0 }, false, 0.8, false, centredShot).pan).toBe(0);
+});
+it('stops directing movement immediately when crossing the target or losing sight', () => {
+  const tracker = new FramingTracker(0);
+  const sample = (x: number, t: number) =>
+    tracker.update([{ id: 1, box: { ...centered, x } }], t, false, 0.8, centredShot);
+  sample(0.68, 0);
+  expect(sample(0.68, 300).state).toBe('right');
+  expect(sample(0.24, 400).state).toBe('searching');
+  expect(sample(0.24, 700).state).toBe('left');
+  expect(tracker.update([], 800, false, 0.8).state).toBe('searching');
+});

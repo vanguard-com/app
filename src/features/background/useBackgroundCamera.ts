@@ -77,8 +77,9 @@ export function useBackgroundCamera(
     lastPacket = useRef(0),
     lastCue = useRef(new Map<string, number>());
   const invalidate = useCallback(() => ++expected.current, []);
-  const model = active ? resources?.model : undefined,
-    resizer = active ? resources?.resizer : undefined;
+  const analyseScene = active && !framing;
+  const model = analyseScene ? resources?.model : undefined,
+    resizer = analyseScene ? resources?.resizer : undefined;
   const detector = useMemo(
     () =>
       createFaceDetector({
@@ -92,7 +93,7 @@ export function useBackgroundCamera(
     [facing],
   );
   useEffect(() => {
-    if (!active) return;
+    if (!analyseScene) return;
     let abandoned = false;
     const timer = setTimeout(() => {
       setResources(null);
@@ -115,7 +116,7 @@ export function useBackgroundCamera(
       abandoned = true;
       clearTimeout(timer);
     };
-  }, [active]);
+  }, [analyseScene]);
   const receive = useCallback(
     (
       faces: FacePacket[],
@@ -126,7 +127,10 @@ export function useBackgroundCamera(
     ) => {
       if (!latest.current.active || expected.current !== generation || Date.now() - at > 1500)
         return;
-      if (latest.current.framing) latest.current.onFaces(faces, at);
+      if (latest.current.framing) {
+        latest.current.onFaces(faces, at);
+        return;
+      }
       if (detections === null && !grid.length) return;
       const view = camera.current;
       if (!view?.preview) return;
@@ -204,7 +208,7 @@ export function useBackgroundCamera(
         }));
         let detections: Detection[] | null = null,
           grid: number[] = [];
-        if (now - lastObject.value >= 1000) {
+        if (!framing && now - lastObject.value >= 1000) {
           lastObject.set(now);
           if (model) {
             try {
@@ -276,7 +280,19 @@ export function useBackgroundCamera(
         frame.dispose();
       }
     },
-    [token, enabled, lastFace, lastObject, detector, model, resizer, mapping, receive, failed],
+    [
+      framing,
+      token,
+      enabled,
+      lastFace,
+      lastObject,
+      detector,
+      model,
+      resizer,
+      mapping,
+      receive,
+      failed,
+    ],
   );
   const output = useFrameOutput({
     targetResolution: RESOLUTION,
@@ -300,6 +316,7 @@ export function useBackgroundCamera(
     cues.clearCategory('background');
     if (!active) return () => clearTimeout(reset);
     const update = () => {
+      if (framing) return;
       try {
         const view = camera.current;
         if (view?.preview && size.width > 0 && size.height > 0)
@@ -330,6 +347,7 @@ export function useBackgroundCamera(
     };
   }, [
     active,
+    framing,
     facing,
     size.width,
     size.height,

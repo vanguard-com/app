@@ -118,8 +118,8 @@ export function analyseBox(
     status: state === 'good' ? 'good' : edges.length ? 'problem' : 'adjust',
     edges,
     box,
-    pan: clamp(dx * 2, -1, 1),
-    frequency: 440 * Math.pow(2, clamp(-dy * 2, -1, 1)),
+    pan: state === 'left' ? -1 : state === 'right' ? 1 : 0,
+    frequency: state === 'up' ? 880 : state === 'down' ? 220 : 440,
     intervalMs: 180 + clamp(Math.hypot(dx, dy) / 0.7, 0, 1) * 720,
   };
 }
@@ -174,15 +174,30 @@ export class FramingTracker {
   ): Framing {
     const selected = chooseTarget(targets, this.target);
     this.observation = selected?.box ?? null;
-    if (!selected) return this.tick(now);
+    if (!selected) {
+      // Keep the ID through brief dropouts, but never direct movement without evidence.
+      if (this.result.state !== 'good') {
+        this.pending = 'searching';
+        this.result = analyseBox(null, false);
+      }
+      return this.tick(now);
+    }
     this.lastSeen = now;
     this.target = selected;
     this.smoothed = smoothBox(this.smoothed, selected.box);
     const raw = analyseBox(selected.box, reverseHorizontal, safeZone, false, shot);
     // Never smooth away a visible edge crossing.
-    const next = raw.edges.length
-      ? raw
-      : analyseBox(this.smoothed, reverseHorizontal, safeZone, this.result.state === 'good', shot);
+    const filtered = analyseBox(
+      this.smoothed,
+      reverseHorizontal,
+      safeZone,
+      this.result.state === 'good',
+      shot,
+    );
+    // Stop a stale sideways instruction immediately when the face crosses the target.
+    const crossed = filtered.pan !== 0 && raw.pan !== filtered.pan;
+    if (crossed) this.smoothed = selected.box;
+    const next = raw.edges.length || crossed ? raw : filtered;
     if (this.pending !== next.state) {
       this.pending = next.state;
       this.pendingSince = now;
