@@ -82,14 +82,13 @@ describe('priority 3 warning evidence', () => {
     seen: 2,
     first: 0,
     last: 1000,
-    originX: 0.175,
     ...patch,
   });
   it('requires a selected face for backlight and does not identify windows', () => {
     expect(backgroundWarnings([], null, true, 1000)).toEqual([]);
     expect(backgroundWarnings([], face, true, 1000)).toEqual(['bright']);
   });
-  it('does not warn about the presenter or stationary bystanders', () => {
+  it('includes stationary bystanders but excludes the presenter', () => {
     expect(
       backgroundWarnings(
         [tracked({ label: 'person', box: { x: 0, y: 0, width: 1, height: 1 } })],
@@ -98,15 +97,18 @@ describe('priority 3 warning evidence', () => {
         1000,
       ),
     ).toEqual([]);
-    expect(backgroundWarnings([tracked({ label: 'person' })], face, false, 1000)).toEqual([]);
+    expect(backgroundWarnings([tracked({ label: 'person' })], face, false, 1000)).toEqual([
+      'person',
+    ]);
+    expect(backgroundWarnings([tracked({ label: 'person' })], null, false, 1000)).toEqual([]);
   });
-  it('warns for a newly observed moving person outside the presenter', () => {
-    expect(
-      backgroundWarnings([tracked({ label: 'person', originX: 0.05 })], face, false, 1000),
-    ).toEqual(['person']);
-    expect(
-      backgroundWarnings([tracked({ label: 'person', originX: 0.05, last: 0 })], face, false, 3000),
-    ).toEqual([]);
+  it('expires old person detections', () => {
+    expect(backgroundWarnings([tracked({ label: 'person' })], face, false, 1000)).toEqual([
+      'person',
+    ]);
+    expect(backgroundWarnings([tracked({ label: 'person', last: 0 })], face, false, 3000)).toEqual(
+      [],
+    );
   });
   it('requires at least three objects close to the face', () => {
     const clutter = [1, 2, 3].map((id) =>

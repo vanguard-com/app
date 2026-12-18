@@ -191,3 +191,23 @@ it('opens playback with four Review actions and gives contextual voice help', as
   fireEvent.press(screen.getByTestId('playback-toggle'));
   expect(isSpeechClaimed()).toBe(false);
 });
+it('remounts a stalled camera once and lets the user retry without leaving', async () => {
+  jest.useFakeTimers();
+  try {
+    renderRouter('./app', { initialUrl: '/camera' });
+    await act(async () => {});
+    const camera = () => screen.getByTestId('vision-camera', { includeHiddenElements: true });
+    const original = camera();
+    act(() => jest.advanceTimersByTime(8000));
+    expect(camera()).not.toBe(original);
+    act(() => jest.advanceTimersByTime(8000));
+    expect(screen.getByText(/Camera did not start/)).toBeTruthy();
+    fireEvent.press(screen.getByTestId('camera-preview'));
+    expect(screen.queryByText(/Camera did not start/)).toBeNull();
+    act(() => camera().props.onPreviewStarted());
+    act(() => jest.advanceTimersByTime(18000));
+    expect(screen.queryByText(/Starting camera|Camera did not start/)).toBeNull();
+  } finally {
+    jest.useRealTimers();
+  }
+});

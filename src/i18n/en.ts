@@ -107,7 +107,7 @@ export const en = {
     list: (items: string) => `Behind you: ${items}.`,
     warnings: {
       bright: 'Bright area behind you, possibly a window. Try turning away from it.',
-      person: 'Another person may be moving into the frame.',
+      person: 'Another person may be in frame.',
       clutter: 'Several objects are close to your face in the picture. Check for distractions.',
     },
     unavailable: 'Background objects are unavailable on this phone. You can still record.',
@@ -224,7 +224,7 @@ export const en = {
       },
       {
         title: 'Framing mode',
-        text: 'Move towards the tone. High means up, low means down. A chime and one vibration confirm your shot. In My face, choose Plan my shot to frame yourself off centre.',
+        text: 'Slide the phone towards the tone. Keep your head still. High means up, low means down. A chime and one vibration confirm your shot. In My face, choose Plan my shot to frame yourself off centre.',
         actions: ['Try a framing cue', 'Practise moving left'],
         responses: ['Move phone left.', 'Face in frame.'],
       },
@@ -285,6 +285,7 @@ export const en = {
       hint: 'Speaks the current status',
     },
     starting: 'Starting camera',
+    retry: 'Camera did not start. Tap here to retry.',
     settings: { label: 'Settings', hint: 'Opens settings' },
     flip: { label: 'Flip camera', hint: 'Front or back camera' },
     facing: { front: 'Front camera', back: 'Back camera' },
@@ -337,7 +338,7 @@ export const en = {
     selected: (name: string) => `${name} selected`,
     faceOnly: 'Only face tracking is available for now.',
     guidanceHelp:
-      'Move the phone towards the tone. High means tilt up. Low means tilt down. Faster beeps mean you’re closer. A chime and vibration confirm your shot.',
+      'Keep your head still. Slide the phone towards the beep. Right ear means slide right, left ear means slide left. High means tilt up. Low means tilt down. Faster beeps mean you’re closer. A chime and vibration confirm your shot.',
   },
 
   shot: {
@@ -395,7 +396,8 @@ export const en = {
       if (!value || typeof value !== 'object') return 'Looking for your face.';
       const parts = [
         value.eyeContact === null ? '' : value.eyeContact ? 'Facing camera.' : 'Look at camera.',
-        value.smiling === null ? '' : value.smiling ? 'Smiling.' : 'Neutral face.',
+        value.eyesClosed ? 'Eyes appear closed.' : '',
+        value.smiling === null ? '' : value.smiling ? 'Smiling.' : 'No smile detected.',
         value.posture === 'good'
           ? 'Upright.'
           : value.posture === 'tilted'
@@ -407,6 +409,7 @@ export const en = {
       return parts.length ? parts.join(' ') : 'Looking for your face.';
     },
     cues: {
+      eyesClosed: 'Eyes appear closed.',
       lookAtCamera: 'Look at camera.',
       trySmiling: 'Try smiling.',
       sitUp: 'Sit up straight.',
@@ -681,6 +684,9 @@ export const en = {
       hint: 'Standard or Detailed',
     },
     replayTutorial: { label: 'Replay tutorial', hint: 'Plays the lessons again' },
+    reverseSelfie: 'Reverse selfie left and right cues',
+    reverseSelfieHelp:
+      'Keep your head still and slide the phone towards the beep. If this consistently moves your face farther from the target, reverse the front camera’s spoken directions and beeps.',
     framing: {
       label: 'Framing preferences',
       hint: 'Lens switching and safe zone',

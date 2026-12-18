@@ -21,6 +21,7 @@ import { useSettings } from '@/store/settingsStore';
 import { FEEDBACK } from './config';
 import {
   analysePosture,
+  bothEyesClosed,
   FeedbackTracker,
   observeFace,
   type FaceSample,
@@ -188,12 +189,17 @@ export function useFeedbackCamera(
         Math.abs(face.roll) > FEEDBACK.headTiltDegrees
       )
         posture = 'tilted';
-      const next = { ...observeFace(face), posture };
+      const next = {
+        ...observeFace(face),
+        posture,
+        eyesClosed: current.settings.expression ? bothEyesClosed(face) : undefined,
+      };
       if (!current.settings.eyeContact) next.eyeContact = null;
       if (!current.settings.expression) next.smiling = null;
       setObservation((previous) =>
         previous.eyeContact === next.eyeContact &&
         previous.smiling === next.smiling &&
+        previous.eyesClosed === next.eyesClosed &&
         previous.posture === next.posture
           ? previous
           : next,
@@ -254,6 +260,8 @@ export function useFeedbackCamera(
           yaw: face.yawAngle,
           pitch: face.pitchAngle,
           roll: face.rollAngle,
+          leftOpen: face.leftEyeOpenProbability,
+          rightOpen: face.rightEyeOpenProbability,
           smile: face.smilingProbability ?? null,
           eyesVisible: !!face.landmarks?.LEFT_EYE && !!face.landmarks?.RIGHT_EYE,
         }));

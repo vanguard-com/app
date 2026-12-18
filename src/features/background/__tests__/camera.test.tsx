@@ -63,14 +63,14 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 afterEach(() => jest.useRealTimers());
-it('keeps face callbacks at camera cadence, runs objects once per second and expires stale lists', async () => {
+it('runs objects once per second and expires stale lists', async () => {
   const native = resources(),
     onFaces = jest.fn();
   jest
     .mocked(loadObjectResources)
     .mockResolvedValue(native as unknown as Awaited<ReturnType<typeof loadObjectResources>>);
   const { result, unmount } = renderHook(() =>
-    useBackgroundCamera(camera, true, 'front', { width: 300, height: 300 }, onFaces, true),
+    useBackgroundCamera(camera, true, 'front', { width: 300, height: 300 }, onFaces, false),
   );
   await act(async () => {
     jest.advanceTimersByTime(0);
@@ -83,7 +83,7 @@ it('keeps face callbacks at camera cadence, runs objects once per second and exp
     }
   });
   expect(native.model.runSync).toHaveBeenCalledTimes(1);
-  expect(onFaces).toHaveBeenCalledTimes(10);
+  expect(onFaces).not.toHaveBeenCalled();
   expect(result.current.objects).toEqual([]);
   act(() => {
     jest.advanceTimersByTime(100);
@@ -107,7 +107,7 @@ it('releases frames on inference errors and stops analysis when inactive', async
     .mockResolvedValue(native as unknown as Awaited<ReturnType<typeof loadObjectResources>>);
   const { result, rerender, unmount } = renderHook(
     ({ active }: { active: boolean }) =>
-      useBackgroundCamera(camera, active, 'front', { width: 300, height: 300 }, jest.fn(), true),
+      useBackgroundCamera(camera, active, 'front', { width: 300, height: 300 }, jest.fn(), false),
     { initialProps: { active: true } },
   );
   await act(async () => {
@@ -129,5 +129,22 @@ it('releases frames on inference errors and stops analysis when inactive', async
   });
   expect(native.model.runSync).toHaveBeenCalledTimes(1);
   expect(frame.dispose).toHaveBeenCalledTimes(1);
+  unmount();
+});
+it('runs face tracking alone without loading the scene model or reporting lighting', async () => {
+  const faces = jest.fn(),
+    light = jest.fn();
+  const { unmount } = renderHook(() =>
+    useBackgroundCamera(camera, true, 'front', { width: 300, height: 300 }, faces, true, light),
+  );
+  await act(async () => {
+    for (let i = 0; i < 14; i++) {
+      jest.advanceTimersByTime(100);
+      process();
+    }
+  });
+  expect(faces).toHaveBeenCalledTimes(14);
+  expect(loadObjectResources).not.toHaveBeenCalled();
+  expect(light).not.toHaveBeenCalled();
   unmount();
 });

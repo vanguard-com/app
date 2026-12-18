@@ -6,6 +6,8 @@ export interface FaceSample {
   roll: number;
   smile: number | null;
   eyesVisible: boolean;
+  leftOpen?: number;
+  rightOpen?: number;
 }
 export interface Keypoint {
   x: number;
@@ -16,9 +18,20 @@ export type Posture = 'good' | 'tilted' | 'slouching' | 'unknown';
 export interface FeedbackObservation {
   eyeContact: boolean | null;
   smiling: boolean | null;
+  eyesClosed?: boolean;
   posture: Posture;
 }
-export type FeedbackCue = 'lookAtCamera' | 'trySmiling' | 'sitUp' | 'levelHead';
+export type FeedbackCue = 'eyesClosed' | 'lookAtCamera' | 'trySmiling' | 'sitUp' | 'levelHead';
+
+// ML Kit estimates openness, not emotion. Reject missing values and side profiles.
+export function bothEyesClosed(face: FaceSample | null): boolean {
+  if (
+    !face?.eyesVisible ||
+    !(Math.abs(face.yaw) <= FEEDBACK.maxYaw && Math.abs(face.pitch) <= FEEDBACK.maxPitch)
+  )
+    return false;
+  return [face.leftOpen, face.rightOpen].every((p) => p !== undefined && p >= 0 && p <= 0.2);
+}
 
 export function observeFace(
   face: FaceSample | null,
@@ -95,6 +108,7 @@ export class FeedbackTracker {
     this.previousAt = now;
     this.identity = identity;
     const conditions: [FeedbackCue, boolean, number][] = [
+      ['eyesClosed', toggles.expression && observation.eyesClosed === true, 1200],
       ['lookAtCamera', toggles.eyeContact && observation.eyeContact === false, FEEDBACK.lookAwayMs],
       [
         'trySmiling',

@@ -1,4 +1,10 @@
-import { analysePosture, FeedbackTracker, observeFace, type Keypoint } from '../model';
+import {
+  bothEyesClosed,
+  analysePosture,
+  FeedbackTracker,
+  observeFace,
+  type Keypoint,
+} from '../model';
 import { FeedbackStats } from '../stats';
 
 function pose(): Keypoint[] {
@@ -80,4 +86,30 @@ describe('live feedback math', () => {
     expect(result.smilingPercent).toBeNull();
     expect(result.goodPosturePercent).toBeNull();
   });
+});
+it('requires both eyes, valid scores and a sustained closure before speaking', () => {
+  const face = {
+    eyesVisible: true,
+    yaw: 0,
+    pitch: 0,
+    roll: 0,
+    smile: null,
+    leftOpen: 0.1,
+    rightOpen: 0.1,
+  };
+  expect(bothEyesClosed(face)).toBe(true);
+  for (const patch of [
+    { yaw: 40 },
+    { eyesVisible: false },
+    { leftOpen: -1 },
+    { rightOpen: 0.9 },
+    { rightOpen: undefined },
+  ])
+    expect(bothEyesClosed({ ...face, ...patch })).toBe(false);
+  const tracker = new FeedbackTracker(),
+    closed = { ...bad, eyesClosed: true };
+  for (let at = 0; at < 1200; at += 200)
+    expect(tracker.update(closed, at, 1, all, false)).toEqual([]);
+  expect(tracker.update(closed, 1200, 1, all, false)).toEqual(['eyesClosed']);
+  expect(tracker.update(closed, 1400, 1, { ...all, expression: false }, false)).toEqual([]);
 });

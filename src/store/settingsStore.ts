@@ -27,6 +27,7 @@ export interface Settings {
   cueVolume: number;
   recordingCues: RecordingCueMode;
   autoLens: boolean;
+  reverseSelfieCues: boolean;
   /** Seconds between spoken elapsed time while recording. 0 = off. */
   elapsedTimeInterval: ElapsedTimeInterval;
   voiceCommandsWhileRecording: boolean;
@@ -53,6 +54,7 @@ export const defaultSettings: Settings = {
   // Keep speech and tones out of videos even if a headset is detected.
   recordingCues: 'vibration',
   autoLens: true,
+  reverseSelfieCues: false,
   elapsedTimeInterval: 30,
   voiceCommandsWhileRecording: false,
   sceneModel: 'standard',

@@ -155,3 +155,13 @@ describe('CueScheduler staleness and clearing', () => {
     expect(s.pendingCount).toBe(0);
   });
 });
+it('announces steady good lighting once on each visit', () => {
+  const s = new CueScheduler();
+  const good = cue({ id: 'lighting.good', category: 'lighting', silentUntilChange: true });
+  s.enqueue(good, 0);
+  expect(s.next(0, false)).toEqual(good);
+  expect(s.enqueue(good, 12000)).toBe(false);
+  s.clear('lighting');
+  expect(s.enqueue(good, 13000)).toBe(true);
+  expect(s.next(13000, false)).toEqual(good);
+});

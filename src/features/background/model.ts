@@ -11,7 +11,6 @@ export interface TrackedObject extends Detection {
   seen: number;
   first: number;
   last: number;
-  originX: number;
 }
 export type BackgroundWarning = 'bright' | 'person' | 'clutter';
 export const STALE_MS = 2500;
@@ -90,7 +89,6 @@ export class ObjectTracker {
               seen: old.seen + 1,
               first: old.first,
               last: at,
-              originX: old.originX,
               box: {
                 x: old.box.x * 0.3 + d.box.x * 0.7,
                 y: old.box.y * 0.3 + d.box.y * 0.7,
@@ -104,7 +102,6 @@ export class ObjectTracker {
               seen: 1,
               first: at,
               last: at,
-              originX: d.box.x + d.box.width / 2,
             },
       );
     }
@@ -125,14 +122,10 @@ export function backgroundWarnings(
   const fresh = objects.filter((o) => now - o.last <= 1200);
   const warnings: BackgroundWarning[] = [];
   if (bright && face) warnings.push('bright');
+  const people = fresh.filter((item) => item.label === 'person');
   if (
-    fresh.some(
-      (o) =>
-        o.label === 'person' &&
-        !containsFace(o.box, face) &&
-        now - o.first < 6000 &&
-        Math.abs(o.box.x + o.box.width / 2 - o.originX) > 0.04,
-    )
+    (face || people.length > 1) &&
+    people.some((o) => !containsFace(o.box, face) && now - o.first < 6000)
   )
     warnings.push('person');
   if (face) {
