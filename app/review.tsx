@@ -311,7 +311,9 @@ function ResultsList({ recording, detailed }: { recording: RecordingInfo; detail
       {missing.length ? (
         <View
           accessible
-          accessibilityLabel={`${strings.review.results.notMeasured}: ${missing.join(', ')}`}
+          accessibilityLabel={strings.review.results.spokenMissing(
+            missing.map((name) => name.toLowerCase()),
+          )}
           style={{
             paddingHorizontal: spacing.md,
             paddingVertical: spacing.sm + 4,
@@ -320,7 +322,7 @@ function ResultsList({ recording, detailed }: { recording: RecordingInfo; detail
           }}
         >
           <Text style={[typography.body, { color: colors.textSecondary }]}>
-            {`${strings.review.results.notMeasured}: ${missing.join(', ')}`}
+            {strings.review.results.spokenMissing(missing.map((name) => name.toLowerCase()))}
           </Text>
         </View>
       ) : null}

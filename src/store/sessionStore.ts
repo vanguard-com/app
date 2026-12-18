@@ -1,3 +1,4 @@
+import { defaultShot, type Composition } from '@/features/framing/composition';
 import { create } from 'zustand';
 import type { FeedbackSummary } from '@/features/feedback/stats';
 import type { VoiceSummary } from '@/features/feedback/recordedVoice';
@@ -37,6 +38,8 @@ interface SessionState {
   mode: GuidanceMode;
   facing: CameraFacing;
   subject: SubjectTarget;
+  composition: Composition;
+  setComposition: (shot: Composition) => void;
   recordingPhase: RecordingPhase;
   isRecording: boolean;
   /** Epoch ms when the current recording started. */
@@ -58,6 +61,8 @@ export const useSession = create<SessionState>()((set) => ({
   // Front camera by default: most users film themselves.
   facing: 'front',
   subject: { kind: 'face' },
+  composition: defaultShot,
+  setComposition: (composition) => set({ composition, mode: 'framing', subject: { kind: 'face' } }),
   recordingPhase: 'idle',
   isRecording: false,
   recordingStartedAt: null,

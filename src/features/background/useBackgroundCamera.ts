@@ -53,7 +53,7 @@ export function useBackgroundCamera(
   active: boolean,
   facing: 'front' | 'back',
   size: { width: number; height: number },
-  onFaces: (faces: FacePacket[]) => void,
+  onFaces: (faces: FacePacket[], at: number) => void,
   framing: boolean,
   onLighting?: (result: LightingResult, at: number) => void,
 ) {
@@ -126,7 +126,7 @@ export function useBackgroundCamera(
     ) => {
       if (!latest.current.active || expected.current !== generation || Date.now() - at > 1500)
         return;
-      if (latest.current.framing) latest.current.onFaces(faces);
+      if (latest.current.framing) latest.current.onFaces(faces, at);
       if (detections === null && !grid.length) return;
       const view = camera.current;
       if (!view?.preview) return;

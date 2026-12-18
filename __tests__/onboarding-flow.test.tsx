@@ -76,6 +76,12 @@ it('completes lessons, skippable access and safe practice without making a recor
   expect(total).toBe(5);
   for (let index = 0; index < total; index++) {
     expect(screen.getByText(strings.onboarding.lesson(index + 1, total))).toBeTruthy();
+    const lesson = strings.onboarding.lessons[index];
+    for (const response of lesson.responses) {
+      await press('tutorial-try');
+      expect(screen.getByText(response)).toBeTruthy();
+      expect(useSession.getState().recordingPhase).toBe('idle');
+    }
     await press('tutorial-next');
   }
   expect(view.getPathname()).toBe('/permissions');

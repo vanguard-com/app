@@ -1,3 +1,4 @@
+import { describeShot } from '@/features/framing/composition';
 import { strings } from '@/i18n';
 import type { RecordingInfo } from '@/store/sessionStore';
 
@@ -29,8 +30,32 @@ export function recordingResults(recording: RecordingInfo, detailed: boolean): R
   if (!recording.hasAudio) rows.push({ label: r.sound, value: r.noSound });
 
   const framing = recording.recordingSummary;
-  percent(r.inFrame, framing?.inFramePercent);
-  percent(r.lighting, framing?.goodLightingPercent);
+  const coverage = (ms: number) => {
+    const seconds = (n: number) =>
+      n > 0 && n < 100 ? r.underTenth : (n / 1000).toFixed(1).replace(/\.0$/, '');
+    return r.checked(seconds(ms), seconds(recording.durationMs));
+  };
+  if (framing?.inFramePercent != null) {
+    if (framing.detectedPercent === 0 && framing.visibleAreaPercent == null) {
+      rows.push({
+        label: r.tracking,
+        value: r.noFace,
+        tip: coverage(framing.framingMeasuredMs),
+      });
+    } else {
+      percent(r.inFrame, framing.inFramePercent, coverage(framing.framingMeasuredMs));
+      if (framing.visibleAreaPercent != null && framing.visibleAreaPercent < 100)
+        percent(r.area, framing.visibleAreaPercent, r.estimated);
+      if (framing.composition && framing.matchedPercent != null) {
+        percent(r.matched, framing.matchedPercent, describeShot(framing.composition));
+      }
+      if (framing.detectedPercent != null && framing.detectedPercent < 100)
+        percent(r.lost, 100 - framing.detectedPercent);
+    }
+  } else missing.push(r.face);
+  if (framing?.goodLightingPercent != null)
+    percent(r.lighting, framing.goodLightingPercent, coverage(framing.lightingMeasuredMs));
+  else missing.push(r.light);
   if (framing && framing.darkTailMs >= 1000)
     rows.push({ label: r.darkEnd, value: strings.common.duration(framing.darkTailMs / 1000) });
 

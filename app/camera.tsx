@@ -63,7 +63,7 @@ export default function CameraScreen() {
   const { colors, typography, spacing, layout } = useTheme('dark');
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
-  const compactControls = viewport.fontScale > 1.4 || viewport.height < 520;
+  const compactControls = viewport.fontScale > 1.4 || viewport.height < 600 || viewport.width < 360;
   const isFocused = useIsFocused();
   const appActive = useAppActive();
 
@@ -306,7 +306,12 @@ export default function CameraScreen() {
     micAllowed,
     {
       onStarted: () => {
-        recordingStats.current = new RecordingStats();
+        const { composition, recordingStartedAt } = useSession.getState();
+        recordingStats.current = new RecordingStats(
+          composition,
+          useSettings.getState().safeZone,
+          recordingStartedAt ?? Date.now(),
+        );
         feedback.beginStats();
         feedbackWanted.current =
           useSession.getState().mode === 'feedback' && useSettings.getState().liveFeedback;
@@ -655,8 +660,9 @@ export default function CameraScreen() {
       scheme="dark"
       label={t.flip.label}
       hint={t.flip.hint}
-      icon="camera-reverse-outline"
-      text=""
+      icon="camera-reverse"
+      variant="primary"
+      style={compactControls ? undefined : { width: '100%', maxWidth: 220 }}
       onPress={flip}
       disabled={phase !== 'idle'}
       testID="camera-flip"
@@ -928,7 +934,6 @@ export default function CameraScreen() {
           pointerEvents="box-none"
         >
           <View style={styles.row} pointerEvents="box-none">
-            <View style={styles.side} pointerEvents="none" />
             {isRecording ? (
               <View
                 style={{
