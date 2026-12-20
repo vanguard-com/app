@@ -115,6 +115,10 @@ export class CueScheduler {
   }
 
   clearIds(ids: readonly string[]): void {
+    // A stable observation has one bounded ID. On change, allow its new text to play.
+    for (const id of ids)
+      if (id === 'background.observation' || id === 'feedback.observation')
+        this.lastDelivered.delete(id);
     this.pending = this.pending.filter((p) => !ids.includes(p.cue.id));
   }
 

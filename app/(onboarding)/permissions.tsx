@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { Text } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { Screen, ScreenHeader } from '@/components';
-import { nextOnboarding } from '@/features/onboarding/navigation';
+import { useLocalSearchParams } from 'expo-router';
+import { VisionCamera } from 'react-native-vision-camera';
+import { AccessibleButton, Screen, ScreenHeader } from '@/components';
+import { cues } from '@/cues';
+import { finishOnboarding, nextOnboarding } from '@/features/onboarding/navigation';
+import { useNarration } from '@/features/onboarding/useNarration';
 import { useSettings } from '@/store/settingsStore';
 import { PermissionDetails } from '@/features/permissions/PermissionDetails';
 import { PERMISSION_KINDS } from '@/features/permissions/permissions';
@@ -10,34 +13,42 @@ import { strings } from '@/i18n';
 import { useTheme } from '@/theme';
 
 export default function PermissionSetup() {
-  const [step, setStep] = useState(0);
-  const { replay } = useLocalSearchParams<{ replay?: string }>();
+  const [busy, setBusy] = useState(false);
+  const { replay, quick } = useLocalSearchParams<{ replay?: string; quick?: string }>();
   const { colors, typography, spacing } = useTheme();
   const t = strings.onboarding;
-  const kind = PERMISSION_KINDS[step],
-    last = step === PERMISSION_KINDS.length - 1;
+  const action = quick === '1' ? t.finish : t.practiceLink;
+  const narration = useNarration('access.intro', t.accessIntro);
   return (
     <Screen>
-      <ScreenHeader
-        title={strings.permissions.names[kind]}
-        announce={false}
-        onBack={() => (step ? setStep(step - 1) : router.back())}
-      />
-      <Text style={[typography.label, { color: colors.textSecondary, marginBottom: spacing.md }]}>
-        {t.accessStep(step + 1, PERMISSION_KINDS.length)}
+      <ScreenHeader title={t.accessTitle} announce={false} />
+      <Text style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.lg }]}>
+        {t.accessIntro}
       </Text>
-      <PermissionDetails
-        key={kind}
-        kind={kind}
-        onContinue={() => {
-          if (!last) {
-            setStep(step + 1);
+      {PERMISSION_KINDS.map((kind) => (
+        <PermissionDetails key={kind} kind={kind} inline blocked={busy} onBusy={setBusy} />
+      ))}
+      <AccessibleButton
+        variant="primary"
+        label={action.label}
+        hint={action.hint}
+        disabled={busy}
+        onPress={() => {
+          narration.stop();
+          if (quick === '1' && VisionCamera.cameraPermissionStatus !== 'authorized') {
+            cues.say({
+              id: 'access.required',
+              category: 'system',
+              text: t.needCamera,
+              force: true,
+            });
             return;
           }
           useSettings.getState().update({ permissionsReviewed: true });
-          nextOnboarding('/practice', replay === '1');
+          if (quick === '1') finishOnboarding(false);
+          else nextOnboarding('/practice', replay === '1');
         }}
-        continueLabel={last ? t.practiceLink : undefined}
+        testID="permission-next"
       />
     </Screen>
   );

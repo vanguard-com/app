@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { useFrameOutput, type CameraRef, type Frame } from 'react-native-vision-camera';
 import { loadObjectResources } from '../resources';
-import { useBackgroundCamera } from '../useBackgroundCamera';
+import { objectList, useBackgroundCamera } from '../useBackgroundCamera';
 jest.mock('../resources', () => ({ loadObjectResources: jest.fn() }));
 jest.mock('@/cues', () => ({
   cues: { say: jest.fn(() => true), clearCategory: jest.fn(), clearIds: jest.fn() },
@@ -147,4 +147,16 @@ it('runs face tracking alone without loading the scene model or reporting lighti
   expect(loadObjectResources).not.toHaveBeenCalled();
   expect(light).not.toHaveBeenCalled();
   unmount();
+});
+it('qualifies a tentative phone detection instead of confidently mistaking a remote', () => {
+  const device = {
+    box: { x: 0.2, y: 0.2, width: 0.1, height: 0.3 },
+    label: 'cell phone',
+    score: 0.74,
+    id: 1,
+    first: 0,
+    last: 1000,
+    seen: 2,
+  };
+  expect(objectList([device], null)).toContain('possible phone or remote');
 });

@@ -144,3 +144,9 @@ it('stops directing movement immediately when crossing the target or losing sigh
   expect(sample(0.24, 700).state).toBe('left');
   expect(tracker.update([], 800, false, 0.8).state).toBe('searching');
 });
+it('prioritises an offscreen side over tilt and respects selfie calibration', () => {
+  const corner = { ...centered, x: -0.02, y: -0.15 };
+  expect(analyseBox(corner, false).state).toBe('left');
+  expect(analyseBox(corner, true).state).toBe('right');
+  expect(analyseBox({ ...corner, x: 0.35 }, false).state).toBe('up');
+});

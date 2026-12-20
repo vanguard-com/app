@@ -65,7 +65,9 @@ async function press(id: string) {
   await act(async () => {});
 }
 async function skipAccess() {
-  for (let index = 0; index < 4; index++) await press('permission-next');
+  for (const kind of permissions.PERMISSION_KINDS)
+    expect(screen.getByTestId('permission-' + kind)).toBeTruthy();
+  await press('permission-next');
 }
 
 it('completes lessons, skippable access and safe practice without making a recording', async () => {
@@ -186,10 +188,24 @@ it('leaves a retry and navigation available after a native permission error', as
     .mockRejectedValueOnce(new Error('permission module failure'));
   renderRouter('./app', { initialUrl: '/permissions' });
   await act(async () => {});
-  await press('permission-allow');
+  await press('permission-camera');
   expect(screen.getByText(strings.permissions.status.unavailable)).toBeTruthy();
   expect(screen.getByTestId('permission-next').props.accessibilityState.disabled).toBe(false);
   expect(cues.say).toHaveBeenCalledWith(
     expect.objectContaining({ text: strings.permissions.failed }),
   );
+});
+it('opens the access page for a missing camera without prompting for other permissions', async () => {
+  const view = renderRouter('./app', { initialUrl: '/' });
+  await act(async () => {});
+  await press('welcome-skip');
+  expect(view.getPathname()).toBe('/permissions');
+  await press('permission-next');
+  expect(view.getPathname()).toBe('/permissions');
+  (VisionCamera as unknown as { cameraPermissionStatus: string }).cameraPermissionStatus =
+    'authorized';
+  await press('permission-next');
+  expect(view.getPathname()).toBe('/camera');
+  expect(permissions.ensureMicrophonePermission).not.toHaveBeenCalled();
+  expect(permissions.ensureSpeechPermission).not.toHaveBeenCalled();
 });

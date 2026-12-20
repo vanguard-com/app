@@ -19,8 +19,14 @@ export function PermissionDetails({
   kind,
   onContinue,
   continueLabel,
+  inline = false,
+  blocked = false,
+  onBusy,
 }: {
   kind: PermissionKind;
+  inline?: boolean;
+  blocked?: boolean;
+  onBusy?: (busy: boolean) => void;
   onContinue?: () => void;
   continueLabel?: { label: string; hint: string };
 }) {
@@ -45,7 +51,7 @@ export function PermissionDetails({
     live.current = focused && active;
   });
   const explanation = `${t.names[kind]}. ${t.reasons[kind]} ${t.optional}`;
-  const narration = useNarration(`permission.${kind}.intro`, explanation, !attempted);
+  const narration = useNarration(`permission.${kind}.intro`, explanation, !inline && !attempted);
   useEffect(() => {
     let abandoned = false;
     if (focused && active)
@@ -71,6 +77,7 @@ export function PermissionDetails({
     controller.current = job;
     setAttempted(true);
     setBusy(true);
+    onBusy?.(true);
     try {
       const granted = await requestPermission(kind, job.signal);
       const updated = job.signal.aborted
@@ -108,9 +115,12 @@ export function PermissionDetails({
         } catch {}
       }
       if (controller.current === job) controller.current = null;
-      if (mounted.current) setBusy(false);
+      if (mounted.current) {
+        setBusy(false);
+        onBusy?.(false);
+      }
     }
-  }, [kind, narration, t]);
+  }, [kind, narration, t, onBusy]);
   const openSettings = () => {
     narration.stop();
     void Linking.openSettings().catch(() =>
@@ -122,6 +132,44 @@ export function PermissionDetails({
       }),
     );
   };
+  if (inline) {
+    const settings = !status?.granted && status?.canAskAgain === false;
+    const name = t.names[kind];
+    const label = status?.granted
+      ? t.item(name, t.status.allowed)
+      : settings
+        ? t.manageAccess(name)
+        : t.allowAccess(name);
+    return (
+      <>
+        <Text style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.sm }]}>
+          {t.reasons[kind]}
+        </Text>
+        {failed ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[typography.body, { color: colors.textPrimary }]}
+          >
+            {t.status.unavailable}
+          </Text>
+        ) : null}
+        <AccessibleButton
+          label={label}
+          hint={t.reasons[kind]}
+          disabled={blocked || busy || status?.granted || (!status && !failed)}
+          icon={
+            status?.granted
+              ? 'checkmark-circle'
+              : settings
+                ? 'settings-outline'
+                : 'shield-checkmark-outline'
+          }
+          onPress={settings ? openSettings : () => void request()}
+          testID={'permission-' + kind}
+        />
+      </>
+    );
+  }
   const next = status?.granted
     ? (continueLabel ?? strings.onboarding.next)
     : (continueLabel ?? t.skip);

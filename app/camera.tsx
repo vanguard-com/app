@@ -21,7 +21,7 @@ import { useModels, refreshModels, deleteModel } from '@/features/background/mod
 import { applyAudioSession } from '@/audio/audioSession';
 import { AccessibleButton, StatusBorder, usePressMotion, type IconName } from '@/components';
 import { cues } from '@/cues';
-import { subjectLabel } from '@/features/framing/subject';
+import { useSpokenObservation } from '@/cues/useSpokenObservation';
 import { useFeedbackCamera } from '@/features/feedback/useFeedbackCamera';
 import { useFraming } from '@/features/framing/useFraming';
 import { useLighting } from '@/features/lighting/useLighting';
@@ -67,6 +67,7 @@ export default function CameraScreen() {
   const isFocused = useIsFocused();
   const appActive = useAppActive();
 
+  const [toolsOpen, setToolsOpen] = useState(false);
   const mode = useSession((s) => s.mode);
   const setMode = useSession((s) => s.setMode);
   const facing = useSession((s) => s.facing);
@@ -154,34 +155,7 @@ export default function CameraScreen() {
     screenLive && cameraAllowed && cameraReady && phase === 'idle',
     background.summary,
   );
-  const backgroundRequested = useRef(false);
   const speakBackground = background.speakStatus;
-  useEffect(() => {
-    if (
-      backgroundRequested.current &&
-      background.objects.length &&
-      screenLive &&
-      mode === 'background'
-    ) {
-      backgroundRequested.current = false;
-      speakBackground();
-    }
-  }, [background.objects, speakBackground, screenLive, mode]);
-  useEffect(() => {
-    if (!screenLive || mode !== 'background') {
-      backgroundRequested.current = false;
-      return;
-    }
-    const timer = setTimeout(() => {
-      if (backgroundRequested.current) {
-        backgroundRequested.current = false;
-        speakBackground();
-      }
-    }, 2500);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [screenLive, mode, speakBackground]);
   const lightingActive = screenLive && cameraAllowed && cameraReady && mode === 'lighting';
   const scan = useLightScan(lightingActive, phase === 'idle');
   const lighting = useLighting(
@@ -250,6 +224,21 @@ export default function CameraScreen() {
             ? strings.feedback.off
             : strings.feedback.status(feedback.observation, feedback.poseStatus)
           : framing.statusText;
+  // Speak stable results automatically. Tap the preview for immediate status.
+  const previewActive =
+    screenLive && cameraAllowed && cameraReady && phase === 'idle' && !scene.busy;
+  useSpokenObservation(
+    'background',
+    previewActive && mode === 'background' && guidanceText !== strings.background.waiting
+      ? guidanceText
+      : null,
+  );
+  useSpokenObservation(
+    'feedback',
+    previewActive && mode === 'feedback' && liveFeedback
+      ? strings.feedback.expression(feedback.observation)
+      : null,
+  );
   const guidanceStatus =
     mode === 'background'
       ? 'adjust'
@@ -392,6 +381,7 @@ export default function CameraScreen() {
       cameraRef.current?.cancelZoomAnimation();
       permissionRequest.current?.abort();
       scene.cancel();
+      setToolsOpen(false);
       recorder.start();
     }
   }, [cameraReady, recorder, scene]);
@@ -413,6 +403,7 @@ export default function CameraScreen() {
   // Say the new mode out loud: a changed button label alone is easy to miss with TalkBack.
   // Choosing Feedback means the user wants feedback, so it switches live feedback on.
   const cycleMode = () => {
+    if (scene.busy) scene.cancel();
     const next =
       mode === 'framing'
         ? 'lighting'
@@ -465,7 +456,6 @@ export default function CameraScreen() {
             });
             return;
           }
-          backgroundRequested.current = true;
           setMode('background');
           speakBackground();
           return;
@@ -663,7 +653,10 @@ export default function CameraScreen() {
     right: insets.right + spacing.md,
   };
   const { minutes, seconds } = splitDuration(elapsed);
-  const recordHint = [isRecording ? t.record.stopHint : t.record.idleHint]
+  // Change the screen reader action while the microphone is still waiting for quiet.
+  const stopAction = phase === 'starting' || isRecording;
+  const recordHint = [stopAction ? t.record.stopHint : t.record.idleHint]
+    .concat(!stopAction && !micAllowed ? [t.micOff] : [])
     .concat(volumeButton ? [t.record.volumeHint] : [])
     .join('. ');
   const centreMessage = !cameraAllowed
@@ -672,7 +665,9 @@ export default function CameraScreen() {
       ? stalled
         ? t.retry
         : t.starting
-      : null;
+      : !micAllowed && !isRecording
+        ? t.micOff
+        : null;
   const debugText =
     mode === 'lighting'
       ? strings.lighting.debug(lighting.result.overall, lighting.result.face)
@@ -680,14 +675,17 @@ export default function CameraScreen() {
         ? strings.framing.debug(framing.fps, framing.result.box)
         : t.debugFramingOnly;
 
+  const buttonStyle = compactControls ? undefined : { flex: 1, paddingHorizontal: spacing.xs };
   const flipControl = (
     <AccessibleButton
       scheme="dark"
       label={t.flip.label}
       hint={t.flip.hint}
       icon="camera-reverse"
+      stacked={!compactControls}
+      text={compactControls ? t.flip.label : t.flipShort}
       variant="primary"
-      style={compactControls ? undefined : { width: '100%', maxWidth: 220 }}
+      style={buttonStyle}
       onPress={flip}
       disabled={phase !== 'idle'}
       testID="camera-flip"
@@ -749,6 +747,8 @@ export default function CameraScreen() {
     <AccessibleButton
       scheme="dark"
       icon="settings-outline"
+      stacked={!compactControls}
+      style={buttonStyle}
       label={strings.permissions.openSettings.label}
       hint={strings.permissions.openSettings.hint}
       onPress={() => {
@@ -764,48 +764,126 @@ export default function CameraScreen() {
       testID="camera-open-settings"
     />
   );
-  const modeControl = (
-    <>
-      <AccessibleButton
-        scheme="dark"
-        icon={MODE_ICONS[mode]}
-        label={t.mode.label(t.modes[mode])}
-        hint={t.mode.hint}
-        text={t.modes[mode]}
-        disabled={phase !== 'idle'}
-        onPress={cycleMode}
-        testID="camera-mode"
-      />
-      {mode === 'background' ? (
-        <AccessibleButton
-          scheme="dark"
-          icon={scene.busy ? 'close-outline' : 'image-outline'}
-          label={scene.busy ? strings.background.cancel.label : strings.background.describe.label}
-          text={scene.busy ? strings.background.cancel.label : strings.background.describe.text}
-          hint={scene.busy ? strings.background.cancel.hint : strings.background.describe.hint}
-          disabled={phase !== 'idle'}
-          onPress={scene.busy ? scene.cancel : () => void scene.describe()}
-          testID="camera-describe"
-        />
-      ) : null}
-      {mode === 'lighting' ? (
-        <AccessibleButton
-          scheme="dark"
-          icon={scan.running ? 'close-outline' : 'sunny-outline'}
-          label={scan.running ? strings.lighting.cancelScan.label : strings.lighting.scan.label}
-          hint={scan.running ? strings.lighting.cancelScan.hint : strings.lighting.scan.hint}
-          disabled={phase !== 'idle'}
-          onPress={beginScan}
-          testID="camera-scan"
-        />
-      ) : null}
-    </>
+  const toolbar = (
+    <View
+      testID="camera-toolbar"
+      style={{ flexDirection: compactControls ? 'column' : 'row', gap: spacing.sm }}
+    >
+      {toolsOpen ? (
+        <>
+          <AccessibleButton
+            scheme="dark"
+            icon="arrow-back"
+            label={t.tools.close}
+            text={strings.common.back.label}
+            hint={t.tools.back}
+            stacked={!compactControls}
+            style={buttonStyle}
+            onPress={() => setToolsOpen(false)}
+            testID="camera-close-tools"
+          />
+          <AccessibleButton
+            scheme="dark"
+            icon="options-outline"
+            label={t.shotSettings}
+            hint={t.subject.hint}
+            stacked={!compactControls}
+            style={buttonStyle}
+            onPress={() => {
+              setToolsOpen(false);
+              router.push('/subject');
+            }}
+            disabled={phase !== 'idle'}
+            testID="camera-shot"
+          />
+          {mode === 'lighting' ? (
+            <AccessibleButton
+              scheme="dark"
+              icon={scan.running ? 'close-outline' : 'compass-outline'}
+              label={scan.running ? strings.lighting.cancelScan.label : strings.lighting.scan.label}
+              hint={scan.running ? strings.lighting.cancelScan.hint : strings.lighting.scan.hint}
+              stacked={!compactControls}
+              style={buttonStyle}
+              disabled={phase !== 'idle'}
+              onPress={() => {
+                setToolsOpen(false);
+                beginScan();
+              }}
+              testID="camera-scan"
+            />
+          ) : null}
+          {mode === 'background' ? (
+            <AccessibleButton
+              scheme="dark"
+              icon={scene.busy ? 'close-outline' : 'document-text-outline'}
+              label={
+                scene.busy ? strings.background.cancel.label : strings.background.describe.label
+              }
+              hint={scene.busy ? strings.background.cancel.hint : strings.background.describe.hint}
+              stacked={!compactControls}
+              style={buttonStyle}
+              disabled={phase !== 'idle'}
+              onPress={() => {
+                setToolsOpen(false);
+                if (scene.busy) scene.cancel();
+                else void scene.describe();
+              }}
+              testID="camera-describe"
+            />
+          ) : null}
+        </>
+      ) : (
+        <>
+          <AccessibleButton
+            scheme="dark"
+            icon={MODE_ICONS[mode]}
+            label={t.mode.label(t.modes[mode])}
+            hint={t.mode.hint}
+            text={t.modes[mode]}
+            stacked={!compactControls}
+            style={buttonStyle}
+            disabled={phase !== 'idle'}
+            onPress={cycleMode}
+            testID="camera-mode"
+          />
+          {cameraAllowed ? flipControl : permissionControl}
+          <AccessibleButton
+            scheme="dark"
+            icon={scan.running || scene.busy ? 'close-outline' : 'construct-outline'}
+            label={
+              scan.running
+                ? strings.lighting.cancelScan.label
+                : scene.busy
+                  ? strings.background.cancel.label
+                  : t.tools.label
+            }
+            hint={
+              scan.running
+                ? strings.lighting.cancelScan.hint
+                : scene.busy
+                  ? strings.background.cancel.hint
+                  : t.tools.hint
+            }
+            stacked={!compactControls}
+            style={buttonStyle}
+            onPress={() => {
+              if (scan.running) scan.cancel();
+              else if (scene.busy) scene.cancel();
+              else if (mode === 'lighting' || mode === 'background') setToolsOpen(true);
+              else router.push('/subject');
+            }}
+            disabled={phase !== 'idle'}
+            testID="camera-subject"
+          />
+        </>
+      )}
+    </View>
   );
   const recordControl = (
     <AnimatedPressable
       accessible
       accessibilityRole="button"
-      accessibilityLabel={isRecording ? t.record.stopLabel : t.record.idleLabel}
+      accessibilityLabel={stopAction ? t.record.stopLabel : t.record.idleLabel}
       accessibilityHint={recordHint}
       accessibilityState={{
         busy: phase === 'starting' || phase === 'stopping',
@@ -853,20 +931,6 @@ export default function CameraScreen() {
       />
     </AnimatedPressable>
   );
-  const subjectControl = (
-    <AccessibleButton
-      scheme="dark"
-      stacked
-      icon="person-outline"
-      label={t.subject.label(subjectLabel(subject))}
-      hint={t.subject.hint}
-      text={subjectLabel(subject)}
-      onPress={() => router.push('/subject')}
-      disabled={phase !== 'idle'}
-      testID="camera-subject"
-    />
-  );
-
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
       <StatusBar style="light" />
@@ -993,22 +1057,10 @@ export default function CameraScreen() {
                 </Text>
               </View>
             ) : null}
-            <View style={[styles.side, styles.end]} pointerEvents="box-none">
-              {cameraAllowed ? flipControl : null}
-            </View>
           </View>
           {previewControl}
-          {!cameraAllowed ? <View style={styles.center}>{permissionControl}</View> : null}
-          <View style={[styles.wrapRow, { gap: spacing.sm }]} pointerEvents="box-none">
-            {modeControl}
-          </View>
-          <View style={styles.row} pointerEvents="box-none">
-            <View style={styles.side} pointerEvents="none" />
-            {recordControl}
-            <View style={[styles.side, styles.end]} pointerEvents="box-none">
-              {subjectControl}
-            </View>
-          </View>
+          {toolbar}
+          <View style={styles.center}>{recordControl}</View>
         </View>
       ) : null}
       {compactControls ? (
@@ -1023,7 +1075,6 @@ export default function CameraScreen() {
           }}
           testID="camera-scroll-controls"
         >
-          {cameraAllowed ? flipControl : permissionControl}
           {isRecording ? (
             <Text
               style={[
@@ -1053,8 +1104,7 @@ export default function CameraScreen() {
             </Text>
           ) : null}
           <View style={{ alignItems: 'center' }}>{recordControl}</View>
-          {modeControl}
-          {subjectControl}
+          {toolbar}
         </ScrollView>
       ) : null}
     </View>
@@ -1077,9 +1127,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   centerText: { textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center' },
-  wrapRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
-  side: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  end: { justifyContent: 'flex-end' },
+
   layerControls: { zIndex: 2 },
   guidance: { padding: 16, borderRadius: 16 },
 });

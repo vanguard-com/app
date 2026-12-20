@@ -39,7 +39,14 @@ export function objectList(objects: TrackedObject[], face: Box | null): string {
     ...new Set(
       objects
         .filter((o) => o.label !== 'person' || !containsFace(o.box, face))
-        .map((o) => strings.background.item(o.label, position(o.box))),
+        .map((o) =>
+          strings.background.item(
+            (o.label === 'cell phone' || o.label === 'remote') && o.score < 0.9
+              ? strings.background.handheld
+              : o.label,
+            position(o.box),
+          ),
+        ),
     ),
   ].slice(0, 6);
   return entries.length
@@ -145,7 +152,7 @@ export function useBackgroundCamera(
           /* Reconfiguration invalidates maps. */
         }
       }
-      selected.current = chooseTarget(targets, selected.current);
+      selected.current = chooseTarget(targets, selected.current) ?? chooseTarget(targets, null);
       const light = analyseLighting(grid, 16, selected.current?.box ?? null);
       latest.current.onLighting?.(light, at);
       if (detections === null) return;

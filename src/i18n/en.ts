@@ -101,10 +101,11 @@ export const en = {
     ],
     title: 'Background recognition',
     waiting: 'Checking the background. Hold still.',
-    noObjects: 'No common objects found behind you.',
+    noObjects: 'No other common objects detected.',
+    handheld: 'possible phone or remote',
     item: (label: string, position: 'left' | 'centre' | 'right') =>
       `${label} ${position === 'centre' ? 'in the centre' : `on the ${position}`}`,
-    list: (items: string) => `Behind you: ${items}.`,
+    list: (items: string) => `In view: ${items}.`,
     warnings: {
       bright: 'Bright area behind you, possibly a window. Try turning away from it.',
       person: 'Another person may be in frame.',
@@ -118,7 +119,7 @@ export const en = {
     },
     cancel: { label: 'Cancel', hint: 'Stops the download or description' },
     thinking: 'Thinking',
-    description: (text: string) => `Scene: ${text}`,
+    description: (text: string) => `Estimated scene. ${text}`,
     fallback: (list: string) => `Using the object list. ${list}`,
     idleOnly: 'Finish your recording before describing the background or changing models.',
     information: { label: 'App information', hint: 'Privacy and About' },
@@ -208,8 +209,8 @@ export const en = {
   onboarding: {
     title: 'Welcome to Lumi',
     screenAnnouncement: 'Welcome to Lumi',
-    intro: 'Lumi helps you film yourself with sound, voice and vibration.',
-    start: { label: 'Learn the controls', hint: 'Short lessons, one per mode' },
+    intro: 'Record with spoken guidance, tones and vibration.',
+    start: { label: 'Instructions and access', hint: 'Practise each mode or skip to permissions' },
     skip: { label: 'Use camera now', hint: 'Skips the lessons' },
     again: { label: 'Listen again', hint: 'Reads this page aloud' },
     next: { label: 'Continue', hint: 'Next step' },
@@ -218,31 +219,31 @@ export const en = {
     lessons: [
       {
         title: 'Camera controls',
-        text: 'Tap the preview for status. Flip camera switches views. Mode changes guidance. My face opens shot planning and settings. Tap Record to start and again to stop.',
+        text: 'Tap the preview for status. Flip camera switches views. Mode changes guidance. Tools opens shot planning and settings. Earphones help keep screen reader speech out of videos. Tap Record to start and again to stop.',
         actions: ['Try Record', 'Stop practice recording'],
         responses: ['Practice recording. Tap again to stop.', 'Stopped. Nothing was saved.'],
       },
       {
         title: 'Framing mode',
-        text: 'Slide the phone towards the tone. Keep your head still. High means up, low means down. A chime and one vibration confirm your shot. In My face, choose Plan my shot to frame yourself off centre.',
+        text: 'In Tone and voice, beeps help after four seconds of the same correction. In Tone only, they start immediately. Keep your head still. Slide the phone towards the beep. Right ear means slide right, left ear means slide left. High means tilt up, low means tilt down. A chime and vibration confirm your shot.',
         actions: ['Try a framing cue', 'Practise moving left'],
         responses: ['Move phone left.', 'Face in frame.'],
       },
       {
         title: 'Lighting mode',
-        text: 'Lumi checks the light on your face. Light scan helps you find a brighter direction as you turn.',
+        text: 'Lighting checks your face automatically. For a guided turn towards brighter light, choose Light scan in Tools.',
         actions: ['Try a light check', 'Practise facing the light'],
         responses: ['Light behind you. Turn to face the light.', 'Lighting good.'],
       },
       {
         title: 'Feedback mode',
-        text: 'Choose tips for head direction, expression and posture in Live feedback. Turn off any you don’t want.',
+        text: 'Feedback reads changes in your smile and eyes. Choose which tips to hear in Live feedback.',
         actions: ['Try a posture tip', 'Practise turning off posture tips'],
         responses: ['Sit up straight.', 'Practice tip off. Your settings are unchanged.'],
       },
       {
         title: 'Background mode',
-        text: 'Hear a list of nearby objects. Describe adds detail after an optional model download.',
+        text: 'Lumi reads nearby objects automatically. Tap the preview to hear them again. Tools offers a more detailed estimate with an optional download.',
         actions: ['Try an object list', 'Try Describe'],
         responses: [
           'Example. Chair and window.',
@@ -270,6 +271,9 @@ export const en = {
         `${button ? 'Screen button tried.' : 'Screen button not tried yet.'} ${volume ? 'Volume key tried.' : 'Volume key not tried yet.'}`,
     },
     practiceLink: { label: 'Practise the controls', hint: 'Nothing is recorded' },
+    accessIntro:
+      'Camera access is needed to film. The rest is optional. Choose each permission separately.',
+    needCamera: 'Allow the camera above to start filming.',
     accessTitle: 'Set up access',
     accessStep: (step: number, total: number) => `Access ${step} of ${total}`,
     finish: { label: 'Open camera', hint: 'Finishes setup' },
@@ -287,6 +291,14 @@ export const en = {
     starting: 'Starting camera',
     retry: 'Camera did not start. Tap here to retry.',
     settings: { label: 'Settings', hint: 'Opens settings' },
+    tools: {
+      label: 'Tools',
+      hint: 'Shot planning, settings and extra mode controls',
+      close: 'Close tools',
+      back: 'Returns to the camera controls',
+    },
+    flipShort: 'Flip',
+    shotSettings: 'Shot and settings',
     flip: { label: 'Flip camera', hint: 'Front or back camera' },
     facing: { front: 'Front camera', back: 'Back camera' },
     recordingStarted: 'Recording',
@@ -316,7 +328,7 @@ export const en = {
     modeChanged: (mode: string) => `${mode} mode`,
     subject: {
       label: (subject: string) => `Subject: ${subject}`,
-      hint: 'Subject and settings',
+      hint: 'Plan your shot or change settings',
     },
     modes: {
       framing: 'Framing',
@@ -327,8 +339,8 @@ export const en = {
   },
 
   subject: {
-    title: 'Subject setup',
-    screenAnnouncement: 'Subject setup. What should I keep in frame?',
+    title: 'Shot and settings',
+    screenAnnouncement: 'Shot and settings.',
     prompt: 'What should I keep in frame?',
     options: {
       face: 'My face',
@@ -338,7 +350,7 @@ export const en = {
     selected: (name: string) => `${name} selected`,
     faceOnly: 'Only face tracking is available for now.',
     guidanceHelp:
-      'Keep your head still. Slide the phone towards the beep. Right ear means slide right, left ear means slide left. High means tilt up. Low means tilt down. Faster beeps mean you’re closer. A chime and vibration confirm your shot.',
+      'In Tone and voice, beeps help after four seconds of the same correction. In Tone only, they start immediately. Keep your head still. Slide the phone towards the beep. Right ear means slide right, left ear means slide left. High means tilt up. Low means tilt down. Faster beeps mean you’re closer. A chime and vibration confirm your shot.',
   },
 
   shot: {
@@ -372,7 +384,7 @@ export const en = {
 
   framing: {
     states: {
-      searching: 'Face not found. Slowly move the phone.',
+      searching: 'Face not found. Hold the phone at eye level and slowly sweep sideways.',
       unavailable: 'Face guidance is unavailable. You can still record.',
       good: 'Face in frame.',
       left: 'Move phone left.',
@@ -392,11 +404,20 @@ export const en = {
     on: 'Live feedback started.',
     off: 'Live feedback is off. Turn it on in Settings, Live feedback.',
     poseUnavailable: 'Posture check is limited on this phone. Head tilt still works.',
+    expression: (value: FeedbackObservation) => {
+      if (value.eyesClosed) return null; // The sustained closure cue handles this separately.
+      if (value.oneEyeClosed) return 'One eye appears closed.';
+      return value.smiling === null ? null : value.smiling ? 'Smiling.' : 'No smile detected.';
+    },
     status: (value: FeedbackObservation, _pose?: string) => {
       if (!value || typeof value !== 'object') return 'Looking for your face.';
       const parts = [
         value.eyeContact === null ? '' : value.eyeContact ? 'Facing camera.' : 'Look at camera.',
-        value.eyesClosed ? 'Eyes appear closed.' : '',
+        value.eyesClosed
+          ? 'Eyes appear closed.'
+          : value.oneEyeClosed
+            ? 'One eye appears closed.'
+            : '',
         value.smiling === null ? '' : value.smiling ? 'Smiling.' : 'No smile detected.',
         value.posture === 'good'
           ? 'Upright.'
@@ -583,6 +604,9 @@ export const en = {
     },
     item: (name: string, status: string) => `${name}: ${status}`,
     detailHint: 'Explains this access',
+    allowAccess: (name: string) =>
+      name === 'Add videos to Photos' ? 'Allow saving to Photos' : 'Allow ' + name.toLowerCase(),
+    manageAccess: (name: string) => name + ' in phone settings',
     allow: { label: 'Allow access', hint: 'Asks your phone for permission' },
     skip: { label: 'Skip', hint: 'Continues without this access' },
     granted: 'Access allowed',
@@ -665,6 +689,8 @@ export const en = {
     expression: { label: 'Facial expression' },
     posture: { label: 'Posture' },
     voice: { label: 'Voice' },
+    recordingAudioHelp:
+      'Vibration keeps Lumi quiet. To hear guidance while filming, choose Earphones only and connect your earphones. Your microphone can pick up VoiceOver or TalkBack from the speaker.',
     recordingCues: {
       label: 'Cues during recording',
       values: {

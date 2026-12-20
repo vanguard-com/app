@@ -16,10 +16,10 @@ const INTERACTIVE_ROLES = ['button', 'switch', 'adjustable', 'link'] as const;
 // The camera screen has 6 zones defined by the product spec. Every other screen: max 4 controls,
 // not counting the Back button.
 const SCREENS: { url: string; maxControls: number; minControls?: number }[] = [
-  { url: '/welcome', maxControls: 4 },
+  { url: '/welcome', maxControls: 2, minControls: 2 },
   { url: '/tutorial', maxControls: 4 },
   { url: '/practice', maxControls: 4 },
-  { url: '/permissions', maxControls: 4 },
+  { url: '/permissions', maxControls: 5 },
   { url: '/camera', maxControls: 6 },
   { url: '/composition', maxControls: 4 },
   { url: '/subject', maxControls: 4 },
@@ -126,10 +126,10 @@ describe('first launch', () => {
     await act(async () => {});
   });
 
-  it('opens the camera once onboarding is complete', async () => {
+  it('keeps instructions available after onboarding', async () => {
     useSettings.getState().reset();
     useSettings.getState().update({ onboardingComplete: true });
-    expect(renderRouter('./app', { initialUrl: '/' }).getPathname()).toBe('/camera');
+    expect(renderRouter('./app', { initialUrl: '/' }).getPathname()).toBe('/welcome');
     await act(async () => {});
   });
 });
@@ -157,12 +157,15 @@ describe('camera guidance mode controls', () => {
       screen.getByTestId('vision-camera', { includeHiddenElements: true }).props.outputs,
     ).toHaveLength(2);
     fireEvent.press(screen.getByTestId('camera-mode'));
+    expect(screen.queryByTestId('camera-scan')).toBeNull();
+    fireEvent.press(screen.getByTestId('camera-subject'));
     expect(screen.getByTestId('camera-scan').props.accessibilityLabel).toBe('Light scan');
     const outputs = screen.getByTestId('vision-camera', { includeHiddenElements: true }).props
       .outputs;
     expect(outputs).toHaveLength(2);
     expect(outputs).toContain(jest.mocked(useFrameOutput).mock.results.at(-1)!.value);
-    expect(interactiveElements()).toHaveLength(6);
+    expect(interactiveElements()).toHaveLength(5);
+    fireEvent.press(screen.getByTestId('camera-close-tools'));
     expect(cues.say).toHaveBeenLastCalledWith(
       expect.objectContaining({ id: 'sys.mode', text: 'Lighting mode', force: true }),
     );
@@ -177,11 +180,14 @@ describe('camera guidance mode controls', () => {
     ).toHaveLength(2);
     fireEvent.press(screen.getByTestId('camera-mode'));
     expect(screen.getByTestId('camera-mode').props.accessibilityLabel).toBe('Mode: Background');
+    expect(screen.queryByTestId('camera-describe')).toBeNull();
+    fireEvent.press(screen.getByTestId('camera-subject'));
     expect(screen.getByTestId('camera-describe')).toBeTruthy();
     expect(
       screen.getByTestId('vision-camera', { includeHiddenElements: true }).props.outputs,
     ).toHaveLength(2);
-    expect(interactiveElements()).toHaveLength(6);
+    expect(interactiveElements()).toHaveLength(5);
+    fireEvent.press(screen.getByTestId('camera-close-tools'));
     fireEvent.press(screen.getByTestId('camera-mode'));
     expect(screen.getByTestId('camera-mode').props.accessibilityLabel).toBe('Mode: Framing');
     expect(

@@ -60,6 +60,7 @@ export function useFraming(
       debug,
     };
   });
+  const correctionSince = useRef(0);
   const lastTone = useRef(-Infinity);
   const metrics = useRef({ start: 0, count: 0 });
   const latest = useRef(result);
@@ -70,6 +71,10 @@ export function useFraming(
     const previous = latest.current;
     latest.current = next;
     const now = Date.now();
+    if (next.state !== previous.state) {
+      correctionSince.current = now;
+      lastTone.current = -Infinity;
+    }
     // All frames still drive tones, zoom and recording statistics; React only needs visible
     // state changes, with bounding-box drawing capped at 4 Hz when debug is enabled.
     if (
@@ -208,6 +213,7 @@ export function useFraming(
       )
         return;
       if (
+        (useSettings.getState().cueType === 'tone' || now - correctionSince.current >= 4000) &&
         now - lastTone.current >= current.intervalMs &&
         cues.guideTone({ frequency: current.frequency, pan: current.pan, durationS: 0.12 })
       )

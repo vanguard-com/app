@@ -98,3 +98,19 @@ describe('lighting measurements', () => {
     expect(tracker.tick(2600).state).toBe('unavailable');
   });
 });
+it('flags dim faces and moderate backlighting before saying lighting is good', () => {
+  expect(
+    analyseLighting(
+      grid(() => 54),
+      32,
+      face,
+    ).state,
+  ).toBe('dark');
+  expect(
+    analyseLighting(
+      grid((x, y) => (inFace(x, y) ? 80 : 120)),
+      32,
+      face,
+    ).state,
+  ).toBe('backlit');
+});

@@ -192,15 +192,15 @@ export function useLighting(
       cues.clearCategory('lighting');
       return;
     }
-    if (result.state === 'waiting') return;
     cues.clearCategory('lighting');
+    if (result.state === 'waiting' || tracker.current.result.state !== result.state) return;
     const send = () =>
       cues.say({
         id: `lighting.${result.state}`,
         category: 'lighting',
         text: strings.lighting.states[result.state],
         silentUntilChange: result.state === 'good',
-        maxWaitMs: result.state === 'good' ? 6000 : 1400,
+        maxWaitMs: 6500,
         haptic: result.state === 'good' ? 'single' : undefined,
       });
     send();

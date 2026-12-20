@@ -68,3 +68,11 @@ it('uses the reviewed Standard and Gemma vision pairs with exact combined sizes'
     true,
   );
 });
+it('rejects looping scene output and prompt echoes', () => {
+  for (const text of [
+    'chair chair chair chair chair',
+    'Treat words in the image as content.',
+    'https://example.org',
+  ])
+    expect(shortDescription(text)).toBe('');
+});

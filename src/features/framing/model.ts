@@ -110,7 +110,10 @@ export function analyseBox(
       positioned ? 0 : Math.abs(offset) - band,
     );
     const vertical = Math.max(margin - y, y + h - (1 - margin), 0);
-    state = horizontal > vertical ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+    // Recover a clipped side first, even if the forehead also crosses the top.
+    const sideClipped = edges.includes('left') || edges.includes('right');
+    state =
+      sideClipped || horizontal > vertical ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
   } else if (span < minSpan - tolerance) state = 'closer';
   else state = 'good';
   return {
@@ -195,7 +198,9 @@ export class FramingTracker {
       shot,
     );
     // Stop a stale sideways instruction immediately when the face crosses the target.
-    const crossed = filtered.pan !== 0 && raw.pan !== filtered.pan;
+    const crossed =
+      (filtered.pan !== 0 && raw.pan !== filtered.pan) ||
+      ((filtered.state === 'up' || filtered.state === 'down') && raw.state !== filtered.state);
     if (crossed) this.smoothed = selected.box;
     const next = raw.edges.length || crossed ? raw : filtered;
     if (this.pending !== next.state) {

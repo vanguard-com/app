@@ -22,6 +22,7 @@ import { FEEDBACK } from './config';
 import {
   analysePosture,
   bothEyesClosed,
+  oneEyeClosed,
   FeedbackTracker,
   observeFace,
   type FaceSample,
@@ -192,6 +193,7 @@ export function useFeedbackCamera(
       const next = {
         ...observeFace(face),
         posture,
+        oneEyeClosed: current.settings.expression ? oneEyeClosed(face) : undefined,
         eyesClosed: current.settings.expression ? bothEyesClosed(face) : undefined,
       };
       if (!current.settings.eyeContact) next.eyeContact = null;
@@ -200,6 +202,7 @@ export function useFeedbackCamera(
         previous.eyeContact === next.eyeContact &&
         previous.smiling === next.smiling &&
         previous.eyesClosed === next.eyesClosed &&
+        previous.oneEyeClosed === next.oneEyeClosed &&
         previous.posture === next.posture
           ? previous
           : next,
