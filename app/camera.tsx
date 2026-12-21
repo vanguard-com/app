@@ -221,7 +221,10 @@ export default function CameraScreen() {
         : mode === 'feedback'
           ? !liveFeedback
             ? strings.feedback.off
-            : strings.feedback.status(feedback.observation, feedback.poseStatus)
+            : feedback.calibrating
+              ? strings.feedback.relax
+              : strings.feedback.status(feedback.observation, feedback.poseStatus) +
+                (feedback.limited ? ' ' + strings.feedback.basic : '')
           : framing.statusText;
   // Speak stable results automatically. Tap the preview for immediate status.
   const previewActive =
@@ -234,7 +237,7 @@ export default function CameraScreen() {
   );
   useSpokenObservation(
     'feedback',
-    previewActive && mode === 'feedback' && liveFeedback
+    previewActive && mode === 'feedback' && liveFeedback && !feedback.calibrating
       ? strings.feedback.expression(feedback.observation)
       : null,
   );
@@ -723,6 +726,18 @@ export default function CameraScreen() {
         disabled={locked}
         testID="camera-shot"
       />
+      {mode === 'feedback' && feedback.canCalibrate ? (
+        <CameraAction
+          icon="happy-outline"
+          {...strings.feedback.calibrate}
+          testID="camera-calibrate"
+          disabled={feedback.calibrating || locked}
+          onPress={() => {
+            setToolsOpen(false);
+            feedback.calibrate();
+          }}
+        />
+      ) : null}
       {mode === 'lighting' ? (
         <CameraAction
           icon="compass-outline"

@@ -1,5 +1,7 @@
 """Check the merged release manifest and all shipped arm64 ELF load alignments."""
 
+import hashlib
+import json
 import pathlib
 import struct
 import sys
@@ -26,8 +28,15 @@ sdk = manifest.find('uses-sdk')
 assert sdk is not None
 assert int(sdk.attrib[android + 'minSdkVersion']) == 29
 assert int(sdk.attrib[android + 'targetSdkVersion']) >= 35
+models = json.loads(pathlib.Path('assets/models/mediapipe.json').read_text())
 for archive in [apk_path, aab_path]:
     with zipfile.ZipFile(archive) as bundle:
+        # Android resource names can be rewritten during packaging.
+        for model in models['files']:
+            assert any(hashlib.sha256(bundle.read(entry)).hexdigest() == model['sha256']
+                       for entry in bundle.infolist() if entry.file_size == model['bytes']), (
+                f"Missing or corrupt {model['name']} in {archive}")
+        print(f'Both MediaPipe models verified in {archive}.')
         libraries = [n for n in bundle.namelist() if '/arm64-v8a/' in n and n.endswith('.so')]
         assert libraries, f'No arm64 libraries in {archive}'
         for name in libraries:
