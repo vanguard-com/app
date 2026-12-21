@@ -1,6 +1,22 @@
 import type { FeedbackObservation } from '@/features/feedback/model';
 import type { VoiceSummary } from '@/features/feedback/recordedVoice';
 
+const movements = {
+  wide: 'Eyes wide open.',
+  squint: 'Eyes narrowed.',
+  browsDown: 'Brows drawn down.',
+  browsUp: 'Eyebrows raised.',
+  frown: 'Mouth corners turned down.',
+  jaw: 'Mouth open.',
+  smile: 'Smiling.',
+};
+function expressionText(value: FeedbackObservation) {
+  if (value.eyesClosed) return 'Eyes appear closed.';
+  if (value.oneEyeClosed) return 'One eye appears closed.';
+  if (value.movement) return movements[value.movement];
+  return value.smiling === null ? null : value.smiling ? 'Smiling.' : 'No smile detected.';
+}
+
 // All user facing text lives here so more languages can be added later.
 // Functions are used where a string needs numbers or names inserted.
 
@@ -238,7 +254,7 @@ export const en = {
       },
       {
         title: 'Feedback mode',
-        text: 'Feedback reads changes in your smile and eyes. Choose which tips to hear in Live feedback.',
+        text: 'Feedback describes eye, brow and mouth movements. Face the camera on your own. For a personal baseline, choose Tools, then Calibrate face.',
         actions: ['Try a posture tip', 'Practise turning off posture tips'],
         responses: ['Sit up straight.', 'Practice tip off. Your settings are unchanged.'],
       },
@@ -404,21 +420,17 @@ export const en = {
     on: 'Live feedback started.',
     off: 'Live feedback is off. Turn it on in Settings, Live feedback.',
     poseUnavailable: 'Posture check is limited on this phone. Head tilt still works.',
-    expression: (value: FeedbackObservation) => {
-      if (value.eyesClosed) return null; // The sustained closure cue handles this separately.
-      if (value.oneEyeClosed) return 'One eye appears closed.';
-      return value.smiling === null ? null : value.smiling ? 'Smiling.' : 'No smile detected.';
-    },
+    calibrate: { label: 'Calibrate face', hint: 'Learns your resting expression for this session' },
+    relax: 'Look at the camera. Relax your face and hold still.',
+    calibrated: 'Face calibrated.',
+    retryCalibration: 'Could not calibrate. Face the camera on your own and try again.',
+    basic: 'Detailed facial movements unavailable. Basic cues still work.',
+    expression: (value: FeedbackObservation) => (value.eyesClosed ? null : expressionText(value)),
     status: (value: FeedbackObservation, _pose?: string) => {
       if (!value || typeof value !== 'object') return 'Looking for your face.';
       const parts = [
         value.eyeContact === null ? '' : value.eyeContact ? 'Facing camera.' : 'Look at camera.',
-        value.eyesClosed
-          ? 'Eyes appear closed.'
-          : value.oneEyeClosed
-            ? 'One eye appears closed.'
-            : '',
-        value.smiling === null ? '' : value.smiling ? 'Smiling.' : 'No smile detected.',
+        expressionText(value),
         value.posture === 'good'
           ? 'Upright.'
           : value.posture === 'tilted'
@@ -466,7 +478,7 @@ export const en = {
       return `${level} ${pace} ${pitch}`;
     },
     voiceFallback:
-      'Head, smile and posture tips are live in Feedback mode. Voice is checked after filming, from Review. Audio stays on this phone.',
+      'Feedback mode checks head position, facial movements and posture. For more detailed cues, face the camera on your own. Voice is checked after filming, from Review. Audio stays on this phone.',
   },
 
   lighting: {
@@ -683,7 +695,7 @@ export const en = {
     liveFeedback: { label: 'Live feedback' },
     feedbackTypes: {
       label: 'Choose feedback types',
-      hint: 'Eye contact, smile, posture, voice',
+      hint: 'Eye contact, facial movements, posture, voice',
     },
     eyeContact: { label: 'Eye contact' },
     expression: { label: 'Facial expression' },

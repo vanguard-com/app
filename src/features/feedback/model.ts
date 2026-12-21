@@ -1,3 +1,4 @@
+import type { Expression } from './movements';
 import { FEEDBACK } from './config';
 
 export interface FaceSample {
@@ -18,6 +19,7 @@ export type Posture = 'good' | 'tilted' | 'slouching' | 'unknown';
 export interface FeedbackObservation {
   eyeContact: boolean | null;
   smiling: boolean | null;
+  movement?: Expression;
   eyesClosed?: boolean;
   oneEyeClosed?: boolean;
   posture: Posture;
@@ -125,7 +127,7 @@ export class FeedbackTracker {
       ['lookAtCamera', toggles.eyeContact && observation.eyeContact === false, FEEDBACK.lookAwayMs],
       [
         'trySmiling',
-        toggles.expression && detailed && observation.smiling === false,
+        toggles.expression && detailed && !observation.movement && observation.smiling === false,
         FEEDBACK.neutralMs,
       ],
       ['sitUp', toggles.posture && observation.posture === 'slouching', FEEDBACK.postureMs],

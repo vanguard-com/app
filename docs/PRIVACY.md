@@ -1,6 +1,6 @@
 # Lumi Privacy Policy
 
-Last updated: 24 October 2026
+Last updated: 21 December 2026
 
 Contact: projectvanguard.sg@gmail.com
 
@@ -11,7 +11,11 @@ including services supplied by Apple, Google and Hugging Face.
 
 Framing, lighting, posture, object detection and optional scene descriptions run on your phone.
 Lumi does not send camera images, videos, face landmarks or scene prompts to an AI server.
-Face tracking is used to guide framing, not to identify people. Estimates can be wrong.
+Face tracking guides framing. In Feedback mode, Lumi can use MediaPipe to describe visible
+eye, brow and mouth movements. It does not identify people or infer emotions. Estimates can
+be wrong. The face crop, landmark coordinates, movement scores and optional resting-face
+calibration stay in memory on your phone. Lumi discards calibration when you leave Feedback.
+Only summary statistics such as time smiling can be saved with a recording.
 
 Recordings are stored in Lumi's app storage. With permission, Lumi also adds finished videos to
 Photos. Photos access is add-only; Lumi does not need broad access to your photo library.
