@@ -108,15 +108,11 @@ Screenshots and the feature graphic have not been fabricated in this cloud envir
 
 ## App review / tester notes
 
-No login, account, purchase or special test credentials. Use a physical phone with a face
-visible to the front camera. In Welcome choose Learn controls, or Use camera now. Guided setup
-explains each access type; Allow is optional. Complete safe practice to reach Camera.
+No account, login or purchase is needed. Use a physical phone with a face visible to the front camera. Choose Tutorial for practice and permissions or Camera for the quick path. Camera access is required to film. Microphone, speech and Photos access are optional.
 
-Use Record to start/stop. Directional tones are easiest with earphones. During recording,
-guidance defaults to vibration only and command listening pauses. At large text sizes or in
-landscape, scroll the camera actions. Mode switches Framing/Lighting/Feedback/Background.
-Subject opens Settings. Face-only framing is intentional; disabled body/object targets are
-not required to test this release.
+The right-hand bar includes Home, Framing, Lighting, Feedback, Background, Flip camera, Tools and Record. Scroll the bar as needed. Home returns to the two start buttons. Record starts and stops filming. Guidance defaults to vibration and command listening pauses while filming. Earphones help keep screen reader speech out of recordings.
+
+Lighting and Background start checking automatically. In those modes, Tools offers Light scan or Describe scene. Choose Tools, then Shot and settings to plan a face-framing shot or open Settings.
 
 - Camera: preview, recording and local analysis. No camera image upload.
 - Microphone: recording sound and live commands. Voice measurements use the saved clip.

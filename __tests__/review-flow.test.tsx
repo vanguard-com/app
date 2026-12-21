@@ -194,7 +194,7 @@ it('opens playback with four Review actions and gives contextual voice help', as
 it('remounts a stalled camera once and lets the user retry without leaving', async () => {
   jest.useFakeTimers();
   try {
-    renderRouter('./app', { initialUrl: '/camera' });
+    const view = renderRouter('./app', { initialUrl: '/camera' });
     await act(async () => {});
     const camera = () => screen.getByTestId('vision-camera', { includeHiddenElements: true });
     const original = camera();
@@ -207,6 +207,8 @@ it('remounts a stalled camera once and lets the user retry without leaving', asy
     act(() => camera().props.onPreviewStarted());
     act(() => jest.advanceTimersByTime(18000));
     expect(screen.queryByText(/Starting camera|Camera did not start/)).toBeNull();
+    // Tear down camera intervals on the same fake clock that created them.
+    view.unmount();
   } finally {
     jest.useRealTimers();
   }

@@ -1,6 +1,6 @@
 # Plan a shot in Lumi
 
-From Camera, choose **My face → Plan my shot**. Try **Describe my shot**, wait for the vibration, then say one of these examples.
+From Camera, choose **Tools → Shot and settings → Plan my shot**. Try **Describe my shot**, wait for the vibration, then say one of these examples.
 
 - “A wide shot with room on the right for captions” puts your face in the left third.
 - “A close-up in the centre” keeps your face near the centre.
