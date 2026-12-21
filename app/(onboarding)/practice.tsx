@@ -12,6 +12,7 @@ import { cues } from '@/cues';
 import { finishOnboarding } from '@/features/onboarding/navigation';
 import { getPermissionStatus } from '@/features/permissions/permissions';
 import { useSession } from '@/store/sessionStore';
+import { HomeButton } from '@/features/onboarding/HomeButton';
 import { useNarration } from '@/features/onboarding/useNarration';
 import { useAppActive } from '@/hooks/useAppActive';
 import { useHardwareButton } from '@/hooks/useHardwareButton';
@@ -84,6 +85,7 @@ export default function Practice() {
   return (
     <Screen>
       <ScreenHeader title={t.title} announce={false} />
+      <HomeButton />
       {cameraAllowed && device ? (
         <View
           accessible={false}

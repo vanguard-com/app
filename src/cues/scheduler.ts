@@ -51,7 +51,7 @@ export class CueScheduler {
 
   /**
    * Request a cue. Returns false when the repeat rule drops it straight away.
-   * Guidance replaces any older cue still waiting in the same category (only the latest matters);
+   * Keep the latest reading and the latest correction separately so warnings cannot erase a reading.
    * system cues queue in order.
    */
   enqueue(cue: Cue, now: number): boolean {
@@ -63,7 +63,11 @@ export class CueScheduler {
     if (!cue.force && this.isRepeat(cue, now)) return false;
 
     if (cue.force || cue.category !== 'system') {
-      this.pending = this.pending.filter((p) => p.cue.category !== cue.category);
+      this.pending = this.pending.filter(
+        (p) =>
+          p.cue.category !== cue.category ||
+          (!cue.force && p.cue.id.endsWith('.observation') !== cue.id.endsWith('.observation')),
+      );
     }
     this.pending.push({ cue, enqueuedAt: now, seq: this.seq++ });
     return true;

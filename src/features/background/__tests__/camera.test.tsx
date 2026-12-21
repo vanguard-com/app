@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { useFrameOutput, type CameraRef, type Frame } from 'react-native-vision-camera';
+import { createFaceDetector } from 'react-native-vision-camera-face-detector';
 import { loadObjectResources } from '../resources';
 import { objectList, useBackgroundCamera } from '../useBackgroundCamera';
 jest.mock('../resources', () => ({ loadObjectResources: jest.fn() }));
@@ -159,4 +160,40 @@ it('qualifies a tentative phone detection instead of confidently mistaking a rem
     seen: 2,
   };
   expect(objectList([device], null)).toContain('possible phone or remote');
+});
+
+it('announces a second visible face when the object detector misses the person', async () => {
+  const native = resources();
+  jest
+    .mocked(loadObjectResources)
+    .mockResolvedValue(native as unknown as Awaited<ReturnType<typeof loadObjectResources>>);
+  const { result, unmount } = renderHook(() =>
+    useBackgroundCamera(camera, true, 'front', { width: 300, height: 300 }, jest.fn(), false),
+  );
+  await act(async () => {
+    jest.advanceTimersByTime(0);
+  });
+  const detector = jest.mocked(createFaceDetector).mock.results.at(-1)!.value;
+  const presenter = { trackingId: 1, bounds: { x: 0.35, y: 0.2, width: 0.32, height: 0.42 } };
+  detector.detectFaces.mockReturnValue([
+    presenter,
+    { trackingId: 2, bounds: { x: 0.82, y: 0.2, width: 0.12, height: 0.16 } },
+  ]);
+  act(() => {
+    process();
+  });
+  expect(result.current.summary()).not.toContain('person');
+  act(() => {
+    jest.advanceTimersByTime(1000);
+    process();
+  });
+  expect(result.current.summary()).toContain('person on the right');
+  expect(result.current.summary()).not.toContain('person in the centre');
+  detector.detectFaces.mockReturnValue([presenter]);
+  act(() => {
+    jest.advanceTimersByTime(3000);
+    process();
+  });
+  expect(result.current.summary()).not.toContain('person');
+  unmount();
 });

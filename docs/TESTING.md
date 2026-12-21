@@ -35,43 +35,29 @@ this script.
 2. Expected: amber ring icon on dark background in the launcher. Splash shows the same mark on dark
    background, then the Welcome screen.
 
-### 0.2 First launch goes to Welcome
+### 0.2 Home and setup in iOS 1.3
 
-1. Fresh install (or delete app data), open Lumi.
-2. Expected: Welcome screen. With screen reader on you hear "Welcome to Lumi".
-3. Choose Use camera now for the quick path (screen reader: double tap), or Learn the controls for the guided Phase 7 flow below.
-4. Expected: Camera screen, dark. Screen reader says "Camera. Record button at bottom centre."
-5. Close Lumi fully and open again. Expected: opens straight on Camera, not Welcome.
+1. Open Lumi after an update and after a fresh install. The start screen must show Tutorial, Camera and Lumi 1.3.
+2. Tap Camera with access denied. Check that camera, microphone, speech and Photos have separate explanations and choices on one page. Only camera access is required to film.
+3. Return Home. Open Tutorial and try an example. Return Home from a later lesson, the access screen and practice. Verify both start buttons every time.
+4. Open Camera with permission, return Home and open Camera again. Check that no recording starts and no permission dialog repeats.
 
-### 0.3 Camera screen zones (screen reader on)
+### 0.3 Camera with a screen reader
 
-Swipe right through the screen. Expected order and speech:
+Swipe through the preview and the single right-hand bar. Check Home, Framing, Lighting, Feedback, Background, Flip camera, Tools and Record in that order. Check that each label is spoken once and the selected mode is identified. Repeat at the largest text size and in landscape. Scroll the bar while keeping Record reachable.
 
-| Zone          | Speech                                                        |
-| ------------- | ------------------------------------------------------------- |
-| Top left      | "Settings, button. Opens settings"                            |
-| Top right     | "Flip camera, button. Switches between front and back camera" |
-| Centre        | "Camera view, button. Double tap to hear current status"      |
-| Bottom left   | "Mode: Framing, button. Double tap to switch guidance mode"   |
-| Bottom centre | "Start recording, button. You can also press a volume button" |
-| Bottom right  | "Subject: My face, button. Opens subject setup"               |
+### 0.4 Camera controls
 
-Note any zone read out of order, read twice, or missing.
-
-### 0.4 Camera controls (Phase 0 has no live camera yet)
-
-1. Double tap Flip camera. Expected: hears "Back camera". Again: "Front camera".
-2. Double tap Mode 4 times. Expected: "Lighting", "Feedback", "Background", "Framing".
-3. Double tap Record. Expected: "Recording", a timer appears at top centre, record button inner
-   shape changes from circle to square.
-4. Wait 5 seconds, double tap Stop recording. Expected: "Recording stopped", Review screen opens.
-5. On Review, double tap Retake. Expected: back on Camera.
-6. Double tap Subject, pick "My whole body". Expected: "My whole body selected", back on Camera,
-   bottom right button now says "My whole body".
+1. Select Lighting in even light. Wait for the initial reading without tapping again. Repeat in a dim room and with the light behind your face. Light scan belongs inside Tools.
+2. Select Background. Check for one Background control, automatic object speech and another person entering the shot. Compare a remote and a phone. Describe scene belongs inside Tools.
+3. Select Feedback. Check smile, wink and sustained eye closure. Do not treat these cues as emotion recognition.
+4. Switch rapidly back to Framing. Listen for face alignment alone. Move the phone in the indicated direction and verify improvement with both cameras. With the default sound setting, hold an error for four seconds to hear a beep between spoken directions.
+5. Record and stop. Check the timer, Review and Retake. Listen to the saved recording with and without earphones. Check separately for speaker leakage from VoiceOver or TalkBack.
+6. Verify the Home button also works inside Tools. Check that Home is disabled while recording.
 
 ### 0.5 Settings
 
-1. Camera > Settings. Expected: 4 buttons: Sound and speech, Live feedback, Camera and recording, More.
+1. Camera > Tools > Shot and settings > Settings. Expected: 4 buttons: Sound and speech, Live feedback, Camera and recording, More.
 2. Sound and speech > Verbosity. With VoiceOver: swipe up / down changes value (Minimal, Standard,
    Detailed). With TalkBack: double tap steps forward. Expected value spoken each time.
 3. Change Voice speed and Cue volume. Expected: percentage spoken.
@@ -80,7 +66,7 @@ Note any zone read out of order, read twice, or missing.
 6. Fully close Lumi, reopen, return to Settings. Expected: all changes kept.
 7. More > About. Tap the version text 5 times quickly. Expected: "Debug overlay on". 5 more times:
    "Debug overlay off".
-8. More > Replay tutorial. Expected: Welcome with Back; lessons lead through access review and practice. Finish tutorial returns to More without resetting preferences or the previous clip.
+8. More > Replay tutorial. Lessons lead through access review and practice. Finish tutorial returns to More without resetting preferences or the previous clip.
 9. More > Privacy policy. Expected: browser opens the policy page.
 
 ### 0.6 Visual checks (screen reader off)
@@ -90,7 +76,7 @@ Note any zone read out of order, read twice, or missing.
 2. Set phone text size to the largest (iOS: Accessibility > Display & Text Size > Larger Text;
    Android: Display > Font size). Expected: all text grows, nothing is cut off, screens scroll.
 3. Every button is at least a fingertip wide (60 pt). Nothing flashes or pulses.
-4. Rotate phone to landscape on Camera. Expected: buttons stay in the 4 corners and bottom centre.
+4. Rotate phone to landscape on Camera. Expected: the right bar scrolls and Record stays at its base.
 
 ## Phase 1: cues, camera, recording, saving
 

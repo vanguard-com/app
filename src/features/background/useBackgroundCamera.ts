@@ -167,6 +167,19 @@ export function useBackgroundCamera(
           /* Drop invalid maps. */
         }
       }
+      // A partly hidden bystander may have a visible face but no full-body detection.
+      // Use the same two-sample filter as the object detector, excluding the presenter.
+      const presenter = selected.current;
+      for (const target of targets) {
+        if (!presenter || target === presenter || containsFace(target.box, presenter.box)) continue;
+        const covered = mapped.some(
+          (d) =>
+            d.label === 'person' &&
+            !containsFace(d.box, presenter.box) &&
+            containsFace(d.box, target.box),
+        );
+        if (!covered) mapped.push({ label: 'person', box: target.box, score: 0 });
+      }
       const next = tracker.current.update(mapped, at);
       setObjects(next);
       lastPacket.current = at;

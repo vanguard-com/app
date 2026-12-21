@@ -1,7 +1,6 @@
+import { APP_VERSION } from '@/config/app';
 import { Text } from 'react-native';
-import { VisionCamera } from 'react-native-vision-camera';
 import { useSettings } from '@/store/settingsStore';
-import { router, useLocalSearchParams } from 'expo-router';
 import { AccessibleButton, Screen, ScreenHeader } from '@/components';
 import { finishOnboarding, nextOnboarding } from '@/features/onboarding/navigation';
 import { useNarration } from '@/features/onboarding/useNarration';
@@ -10,13 +9,12 @@ import { useTheme } from '@/theme';
 
 export default function Welcome() {
   const { colors, typography, spacing } = useTheme();
-  const { replay } = useLocalSearchParams<{ replay?: string }>();
   const t = strings.onboarding;
   useNarration('tutorial.welcome', `${t.title}. ${t.intro}`);
-  const skip = replay === '1' ? t.replayFinish : t.skip;
+  const skip = t.skip;
   return (
     <Screen>
-      <ScreenHeader title={t.title} hideBack={replay !== '1'} announce={false} />
+      <ScreenHeader title={t.title} hideBack announce={false} />
       <Text style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.xl }]}>
         {t.intro}
       </Text>
@@ -24,7 +22,7 @@ export default function Welcome() {
         icon="school-outline"
         label={t.start.label}
         hint={t.start.hint}
-        onPress={() => nextOnboarding('/tutorial', replay === '1')}
+        onPress={() => nextOnboarding('/tutorial', false)}
         testID="welcome-start"
       />
       <AccessibleButton
@@ -33,16 +31,15 @@ export default function Welcome() {
         label={skip.label}
         hint={skip.hint}
         onPress={() => {
-          if (replay === '1') return finishOnboarding(true);
-          if (VisionCamera.cameraPermissionStatus !== 'authorized') {
-            router.push({ pathname: '/permissions', params: { quick: '1' } });
-            return;
-          }
           useSettings.getState().update({ permissionsReviewed: true });
           finishOnboarding(false);
         }}
         testID="welcome-skip"
       />
+      <Text
+        style={[typography.body, { color: colors.textSecondary }]}
+        testID="welcome-version"
+      >{`Lumi ${APP_VERSION}`}</Text>
     </Screen>
   );
 }

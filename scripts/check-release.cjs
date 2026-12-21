@@ -28,7 +28,7 @@ for (const profile of ['development', 'preview', 'production']) {
   const plist = native.ios.infoPlist;
   const manifest = native.android.manifest.manifest;
   assert.equal(app.ios.bundleIdentifier, 'com.vanguard.lumi');
-  assert.equal(plist.CFBundleShortVersionString, '1.2');
+  assert.equal(plist.CFBundleShortVersionString, '1.3');
   assert.equal(app.android.package, 'com.vanguard.lumi');
   assert.equal(native.ios.podfileProperties['ios.deploymentTarget'], '16.4');
   assert(

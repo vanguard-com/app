@@ -222,7 +222,7 @@ export function useFeedbackCamera(
         currentCue.current &&
         !requests.includes(currentCue.current as (typeof requests)[number])
       ) {
-        cues.clearCategory('feedback');
+        cues.clearIds(['feedback.' + currentCue.current]);
         currentCue.current = null;
       }
       // Give independent, sustained problems a turn without replacing the queue on every frame.

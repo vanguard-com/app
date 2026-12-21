@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { cues } from '@/cues';
 import { AccessibleButton, InfoCard, Screen, ScreenHeader } from '@/components';
 import { nextOnboarding } from '@/features/onboarding/navigation';
+import { HomeButton } from '@/features/onboarding/HomeButton';
 import { useNarration } from '@/features/onboarding/useNarration';
 import { strings } from '@/i18n';
 import { useTheme } from '@/theme';
@@ -45,6 +46,7 @@ export default function Tutorial() {
         announce={false}
         onBack={() => (step ? go(step - 1) : router.back())}
       />
+      <HomeButton />
       <Text style={[typography.label, { color: colors.textSecondary, marginBottom: spacing.md }]}>
         {progress}
       </Text>

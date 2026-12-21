@@ -209,9 +209,10 @@ export const en = {
   onboarding: {
     title: 'Welcome to Lumi',
     screenAnnouncement: 'Welcome to Lumi',
-    intro: 'Record with spoken guidance, tones and vibration.',
-    start: { label: 'Instructions and access', hint: 'Practise each mode or skip to permissions' },
-    skip: { label: 'Use camera now', hint: 'Skips the lessons' },
+    intro: 'Choose Tutorial for practice and permissions, or Camera to start filming.',
+    home: { label: 'Home', hint: 'Returns to Tutorial and Camera' },
+    start: { label: 'Tutorial', hint: 'Practise each mode or skip to permissions' },
+    skip: { label: 'Camera', hint: 'Opens the camera or helps you allow camera access' },
     again: { label: 'Listen again', hint: 'Reads this page aloud' },
     next: { label: 'Continue', hint: 'Next step' },
     skipLessons: { label: 'Set up access', hint: 'Skips the remaining lessons' },
@@ -219,7 +220,7 @@ export const en = {
     lessons: [
       {
         title: 'Camera controls',
-        text: 'Tap the preview for status. Flip camera switches views. Mode changes guidance. Tools opens shot planning and settings. Earphones help keep screen reader speech out of videos. Tap Record to start and again to stop.',
+        text: 'Home returns to Tutorial and Camera. Swipe through the right-hand bar to choose a mode, flip the camera or open Tools. Record is at the bottom. Tap again to stop. Tap the preview for status. Earphones help keep screen reader speech out of videos.',
         actions: ['Try Record', 'Stop practice recording'],
         responses: ['Practice recording. Tap again to stop.', 'Stopped. Nothing was saved.'],
       },
@@ -231,7 +232,7 @@ export const en = {
       },
       {
         title: 'Lighting mode',
-        text: 'Lighting checks your face automatically. For a guided turn towards brighter light, choose Light scan in Tools.',
+        text: 'Lighting checks your face automatically. A dim face can look dark even in a bright room. For a guided turn towards brighter light, choose Light scan in Tools.',
         actions: ['Try a light check', 'Practise facing the light'],
         responses: ['Light behind you. Turn to face the light.', 'Lighting good.'],
       },
@@ -281,8 +282,8 @@ export const en = {
   },
 
   camera: {
-    screenAnnouncement: 'Camera. Record button at bottom centre.',
-    compactControls: 'Controls are in a scrolling list.',
+    screenAnnouncement: 'Camera. Home at the top of the right bar. Record at the bottom.',
+    retryHint: 'Restarts the camera',
     debugFramingOnly: 'Debug details are shown in Framing mode.',
     preview: {
       label: 'Camera view',
@@ -297,7 +298,6 @@ export const en = {
       close: 'Close tools',
       back: 'Returns to the camera controls',
     },
-    flipShort: 'Flip',
     shotSettings: 'Shot and settings',
     flip: { label: 'Flip camera', hint: 'Front or back camera' },
     facing: { front: 'Front camera', back: 'Back camera' },
@@ -323,7 +323,7 @@ export const en = {
     interrupted: 'Recording stopped. Another app needed the camera.',
     mode: {
       label: (mode: string) => `Mode: ${mode}`,
-      hint: 'Switches to the next mode',
+      hint: 'Starts automatic guidance for this mode',
     },
     modeChanged: (mode: string) => `${mode} mode`,
     subject: {

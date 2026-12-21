@@ -5,6 +5,7 @@ import { VisionCamera } from 'react-native-vision-camera';
 import { AccessibleButton, Screen, ScreenHeader } from '@/components';
 import { cues } from '@/cues';
 import { finishOnboarding, nextOnboarding } from '@/features/onboarding/navigation';
+import { HomeButton } from '@/features/onboarding/HomeButton';
 import { useNarration } from '@/features/onboarding/useNarration';
 import { useSettings } from '@/store/settingsStore';
 import { PermissionDetails } from '@/features/permissions/PermissionDetails';
@@ -22,6 +23,7 @@ export default function PermissionSetup() {
   return (
     <Screen>
       <ScreenHeader title={t.accessTitle} announce={false} />
+      <HomeButton />
       <Text style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.lg }]}>
         {t.accessIntro}
       </Text>
