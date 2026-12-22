@@ -44,7 +44,8 @@ import { useHardwareButton } from '@/hooks/useHardwareButton';
 import { strings } from '@/i18n';
 import { GUIDANCE_MODES, useSession, type GuidanceMode } from '@/store/sessionStore';
 import { useSettings } from '@/store/settingsStore';
-import { useTheme } from '@/theme';
+import { Viewfinder } from '@/components/Sapphire';
+import { sapphire, useTheme } from '@/theme';
 import { useScreenAnnouncement } from '@/utils/accessibility';
 import { formatClock, splitDuration } from '@/utils/time';
 
@@ -213,9 +214,7 @@ export default function CameraScreen() {
         : strings.lighting.states[lighting.result.state];
   const guidanceText =
     mode === 'background'
-      ? background.status === 'unavailable'
-        ? strings.background.unavailable
-        : background.summary()
+      ? background.summary()
       : mode === 'lighting'
         ? lightingText
         : mode === 'feedback'
@@ -674,9 +673,39 @@ export default function CameraScreen() {
         ? strings.framing.debug(framing.fps, framing.result.box)
         : t.debugFramingOnly;
 
+  // The shutter stays visible even if the rail needs to scroll. On compact
+  // layouts it docks below the rail so it never obscures enlarged guidance.
+  const floating =
+    viewport.height >= 680 &&
+    viewport.width >= 360 &&
+    viewport.fontScale <= 1.3 &&
+    viewport.height > viewport.width;
+  const railWidth = Math.min(viewport.width * 0.44, 126 * Math.max(1, viewport.fontScale), 220);
+  const usableHeight = Math.max(160, viewport.height - edge.top - edge.bottom);
+  const locked = phase !== 'idle';
+  const calibration =
+    mode === 'feedback' && feedback.canCalibrate ? (
+      <CameraAction
+        icon="happy-outline"
+        {...strings.feedback.calibrate}
+        testID="camera-calibrate"
+        disabled={feedback.calibrating || locked}
+        onPress={() => {
+          setToolsOpen(false);
+          feedback.calibrate();
+        }}
+      />
+    ) : null;
   const previewControl = (
     <Pressable
-      style={{ flexGrow: 1, minHeight: layout.minTouchTarget, minWidth: layout.minTouchTarget }}
+      style={{
+        flexGrow: 1,
+        justifyContent: floating ? 'flex-end' : 'center',
+        alignItems: 'center',
+        paddingBottom: floating ? 36 : 0,
+        minHeight: layout.minTouchTarget,
+        minWidth: layout.minTouchTarget,
+      }}
       accessible
       accessibilityRole="button"
       accessibilityLabel={stalled ? t.retry : t.preview.label}
@@ -687,10 +716,18 @@ export default function CameraScreen() {
       {cameraReady || centreMessage ? (
         <View
           pointerEvents="none"
-          style={[styles.guidance, { backgroundColor: colors.surfaceOverlay }]}
+          style={[
+            styles.guidance,
+            { backgroundColor: colors.surfaceOverlay, borderColor: colors.secondaryButton.border },
+          ]}
         >
+          {cameraReady && mode === 'feedback' && liveFeedback ? (
+            <View style={{ marginBottom: 4 }}>
+              <Icon name="pulse-outline" color={colors.accent} size={36} />
+            </View>
+          ) : null}
           {cameraReady ? (
-            <Text style={[typography.status, { color: colors.textPrimary }]}>
+            <Text style={[typography.status, { textAlign: 'center', color: colors.textPrimary }]}>
               {guidanceStatus === 'good' ? '✓ ' : guidanceStatus === 'problem' ? '! ' : ''}
               {guidanceText}
             </Text>
@@ -705,7 +742,6 @@ export default function CameraScreen() {
       ) : null}
     </Pressable>
   );
-  const locked = phase !== 'idle';
   const controls = toolsOpen ? (
     <>
       <CameraAction
@@ -726,18 +762,7 @@ export default function CameraScreen() {
         disabled={locked}
         testID="camera-shot"
       />
-      {mode === 'feedback' && feedback.canCalibrate ? (
-        <CameraAction
-          icon="happy-outline"
-          {...strings.feedback.calibrate}
-          testID="camera-calibrate"
-          disabled={feedback.calibrating || locked}
-          onPress={() => {
-            setToolsOpen(false);
-            feedback.calibrate();
-          }}
-        />
-      ) : null}
+      {calibration}
       {mode === 'lighting' ? (
         <CameraAction
           icon="compass-outline"
@@ -848,30 +873,52 @@ export default function CameraScreen() {
         styles.center,
         {
           minWidth: layout.minTouchTarget,
-          minHeight: 84,
-          paddingVertical: 6,
-          borderRadius: layout.cornerRadius,
-          backgroundColor: colors.primaryButton.background,
-          borderWidth: layout.focusRingWidth,
-          borderColor: recordFocused
-            ? colors.primaryButton.text
-            : recordPressed
-              ? colors.textPrimary
-              : colors.primaryButton.border,
+          minHeight: 88,
+          paddingVertical: 4,
+          alignSelf: 'center',
+          borderRadius: 24,
+          backgroundColor: floating ? 'transparent' : colors.surface,
+          borderWidth: 2,
+          borderColor: recordFocused || recordPressed ? colors.textPrimary : 'transparent',
           transform: recordMotion.transform,
         },
       ]}
     >
       {/* Shape, not only colour, shows state: circle = ready, square = recording. */}
       <View
-        style={{
-          width: isRecording ? 28 : 36,
-          height: isRecording ? 28 : 36,
-          borderRadius: isRecording ? 6 : 20,
-          backgroundColor: colors.primaryButton.text,
-        }}
-      />
-      <Text style={[styles.actionText, { color: colors.primaryButton.text }]}>
+        style={[
+          styles.center,
+          {
+            width: 68,
+            height: 68,
+            borderRadius: 34,
+            borderWidth: 3,
+            borderColor: colors.textPrimary,
+            backgroundColor: colors.background,
+          },
+        ]}
+      >
+        <View
+          style={{
+            width: isRecording ? 30 : 54,
+            height: isRecording ? 30 : 54,
+            borderRadius: isRecording ? 7 : 27,
+            backgroundColor: isRecording ? colors.problem : colors.textPrimary,
+          }}
+        />
+      </View>
+      <Text
+        style={[
+          styles.actionText,
+          {
+            color: colors.textPrimary,
+            backgroundColor: colors.surfaceOverlay,
+            borderRadius: 12,
+            overflow: 'hidden',
+            paddingHorizontal: 6,
+          },
+        ]}
+      >
         {stopAction ? t.record.stopLabel : t.record.idleLabel}
       </Text>
     </AnimatedPressable>
@@ -947,7 +994,16 @@ export default function CameraScreen() {
         </View>
       ) : null}
 
-      <StatusBorder status={screenLive && cameraReady ? guidanceStatus : null} />
+      <StatusBorder
+        status={
+          screenLive && cameraReady && (mode === 'framing' || mode === 'lighting')
+            ? guidanceStatus
+            : null
+        }
+      />
+      {screenLive && cameraReady && mode === 'framing' && !debugOverlay && framing.result.box ? (
+        <FaceCorners box={framing.result.box} size={previewSize} />
+      ) : null}
       {debugOverlay && framing.result.box ? (
         <View
           pointerEvents="none"
@@ -980,7 +1036,13 @@ export default function CameraScreen() {
           },
         ]}
       >
-        <ScrollView style={styles.fill} contentContainerStyle={{ flexGrow: 1 }}>
+        <ScrollView
+          style={[
+            styles.fill,
+            { marginRight: railWidth + spacing.sm, marginBottom: floating ? 124 : 0 },
+          ]}
+          contentContainerStyle={{ flexGrow: 1 }}
+        >
           {isRecording ? (
             <Text
               style={[
@@ -991,42 +1053,100 @@ export default function CameraScreen() {
             >{`● ${formatClock(elapsed)}`}</Text>
           ) : null}
           {previewControl}
+          {floating && !toolsOpen && calibration ? (
+            <View
+              style={{
+                alignSelf: 'center',
+                backgroundColor: colors.surfaceOverlay,
+                borderRadius: 24,
+                marginBottom: 8,
+              }}
+            >
+              {calibration}
+            </View>
+          ) : null}
         </ScrollView>
         {/* Keep Record reachable even when the mode list needs to scroll. */}
         <View
           testID="camera-toolbar"
-          style={[
-            styles.toolbar,
-            {
-              maxHeight: Math.max(160, viewport.height - edge.top - edge.bottom),
-              width: Math.min(viewport.width * 0.44, 126 * Math.max(1, viewport.fontScale), 220),
-              backgroundColor: colors.surfaceOverlay,
-              borderColor: colors.secondaryButton.border,
-            },
-          ]}
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            left: edge.left,
+            right: edge.right,
+            top: edge.top,
+            bottom: edge.bottom,
+            justifyContent: 'center',
+          }}
         >
-          <ScrollView
-            key={toolsOpen ? 'tools' : 'modes'}
-            testID="camera-scroll-controls"
-            style={{ flexShrink: 1, flexGrow: 0 }}
-            contentContainerStyle={{ gap: 6 }}
+          <View
+            style={[
+              styles.toolbar,
+              {
+                maxHeight: floating ? usableHeight - 120 : usableHeight,
+                marginBottom: floating ? 120 : 0,
+                width: railWidth,
+                backgroundColor: colors.surfaceOverlay,
+                borderColor: colors.secondaryButton.border,
+              },
+            ]}
           >
-            <CameraAction
-              icon="home-outline"
-              {...strings.onboarding.home}
-              testID="camera-home"
-              disabled={locked}
-              onPress={() => {
-                if (useSession.getState().recordingPhase !== 'idle') return;
-                cues.clear();
-                router.replace('/welcome');
-              }}
-            />
-            {controls}
-          </ScrollView>
-          {recordControl}
+            <ScrollView
+              key={toolsOpen ? 'tools' : 'modes'}
+              testID="camera-scroll-controls"
+              style={{ flexShrink: 1, flexGrow: 0 }}
+              contentContainerStyle={{ gap: 6 }}
+            >
+              <CameraAction
+                icon="home-outline"
+                {...strings.onboarding.home}
+                testID="camera-home"
+                disabled={locked}
+                onPress={() => {
+                  if (useSession.getState().recordingPhase !== 'idle') return;
+                  cues.clear();
+                  router.replace('/welcome');
+                }}
+              />
+              {controls}
+            </ScrollView>
+            {!floating ? recordControl : null}
+          </View>
+          {floating ? (
+            <View
+              testID="floating-shutter"
+              style={{ position: 'absolute', bottom: 0, alignSelf: 'center' }}
+            >
+              {recordControl}
+            </View>
+          ) : null}
         </View>
       </View>
+    </View>
+  );
+}
+
+function FaceCorners({ box, size }: { box: Box; size: { width: number; height: number } }) {
+  const width = box.width * size.width,
+    height = box.height * size.height;
+  if (width < 32 || height < 32) return null;
+  const side = Math.min(34, width / 3, height / 3);
+  return (
+    <View
+      pointerEvents="none"
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      testID="face-corners"
+      style={{
+        position: 'absolute',
+        left: box.x * size.width,
+        top: box.y * size.height,
+        width,
+        height,
+      }}
+    >
+      <Viewfinder side={side} />
     </View>
   );
 }
@@ -1073,14 +1193,20 @@ function CameraAction({
           borderRadius: layout.cornerRadius,
           paddingVertical: 4,
           paddingHorizontal: 2,
-          backgroundColor: palette.background,
-          borderColor: focused || pressed ? colors.textPrimary : palette.border,
+          backgroundColor: selected ? palette.background : 'transparent',
+          experimental_backgroundImage: selected ? sapphire.selected : undefined,
+          borderColor:
+            focused || pressed
+              ? colors.textPrimary
+              : selected || disabled
+                ? palette.border
+                : 'transparent',
           borderWidth: focused || pressed ? layout.focusRingWidth : layout.buttonBorderWidth,
           borderStyle: disabled ? 'dashed' : 'solid',
         },
       ]}
     >
-      <Icon name={icon} color={selected ? palette.text : colors.accent} size={27} />
+      <Icon name={icon} color={palette.text} size={27} />
       {selected ? (
         <View style={{ position: 'absolute', top: 5, right: 5 }}>
           <Icon name="checkmark-circle" color={palette.text} size={18} />
@@ -1105,7 +1231,7 @@ function useElapsed(startedAt: number | null): number {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  actionText: { fontWeight: '700', fontSize: 17, textAlign: 'center', marginTop: 3 },
+  actionText: { fontWeight: '600', fontSize: 17, textAlign: 'center', marginTop: 3 },
   toolbar: {
     alignSelf: 'flex-end',
     minWidth: 100,
@@ -1115,5 +1241,12 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   layerControls: { zIndex: 2, flexDirection: 'row' },
-  guidance: { padding: 16, borderRadius: 16 },
+  guidance: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 24,
+    borderWidth: 1,
+    alignItems: 'center',
+    maxWidth: '100%',
+  },
 });

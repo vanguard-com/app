@@ -17,15 +17,20 @@ export async function loadObjectResources() {
     throw new Error('Unexpected COCO SSD tensor contract');
   }
   // Phones without the Vulkan extensions get `resizer: null` and use the CPU fallback.
-  const resizer = isResizerAvailable()
-    ? await createResizer({
-        width: 300,
-        height: 300,
-        channelOrder: 'rgb',
-        dataType: 'uint8',
-        scaleMode: 'contain',
-        pixelLayout: 'interleaved',
-      }).catch(() => null)
-    : null;
+  let resizer = null;
+  try {
+    resizer = isResizerAvailable()
+      ? await createResizer({
+          width: 300,
+          height: 300,
+          channelOrder: 'rgb',
+          dataType: 'uint8',
+          scaleMode: 'contain',
+          pixelLayout: 'interleaved',
+        })
+      : null;
+  } catch {
+    // A native capability probe or resizer creation can also throw synchronously.
+  }
   return { model, resizer };
 }

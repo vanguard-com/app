@@ -1,5 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { useRef } from 'react';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useRef, type ReactNode } from 'react';
 import { router } from 'expo-router';
 
 import { strings } from '@/i18n';
@@ -10,6 +10,7 @@ import { AccessibleButton } from './AccessibleButton';
 
 export interface ScreenHeaderProps {
   title: string;
+  action?: ReactNode;
   /** Hide the back button (e.g. first onboarding screen). */
   hideBack?: boolean;
   onBack?: () => void;
@@ -18,8 +19,16 @@ export interface ScreenHeaderProps {
 }
 
 /** Title plus a large back button in the top left corner. */
-export function ScreenHeader({ title, hideBack, onBack, announce = true }: ScreenHeaderProps) {
+export function ScreenHeader({
+  title,
+  hideBack,
+  onBack,
+  announce = true,
+  action,
+}: ScreenHeaderProps) {
   const { colors, typography, spacing } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = !hideBack && (fontScale > 1.4 || width < 360);
   const heading = useRef<Text>(null);
   useScreenAnnouncement(title, announce, heading);
 
@@ -30,11 +39,18 @@ export function ScreenHeader({ title, hideBack, onBack, announce = true }: Scree
   };
 
   return (
-    <View style={[styles.row, { marginBottom: spacing.lg }]}>
+    <View
+      style={[
+        styles.row,
+        { minHeight: 72, marginBottom: spacing.md },
+        stacked && { flexWrap: 'wrap', justifyContent: 'space-between' },
+      ]}
+    >
       {hideBack ? null : (
         <AccessibleButton
           label={strings.common.back.label}
           hint={strings.common.back.hint}
+          variant="plain"
           icon="chevron-back"
           text=""
           onPress={goBack}
@@ -42,18 +58,20 @@ export function ScreenHeader({ title, hideBack, onBack, announce = true }: Scree
           testID="header-back"
         />
       )}
+      {stacked ? action : null}
       <Text
         ref={heading}
         accessible
         accessibilityRole="header"
         style={[
-          typography.title,
-          styles.title,
-          { color: colors.textPrimary, marginLeft: hideBack ? 0 : spacing.md },
+          typography.heading,
+          stacked ? { width: '100%' } : styles.title,
+          { color: colors.textPrimary, textAlign: 'center', paddingHorizontal: 4 },
         ]}
       >
         {title}
       </Text>
+      {!stacked && (action ?? (!hideBack ? <View style={{ width: 72 }} /> : null))}
     </View>
   );
 }

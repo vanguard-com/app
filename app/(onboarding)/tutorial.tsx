@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Image, Text, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { cues } from '@/cues';
-import { AccessibleButton, InfoCard, Screen, ScreenHeader } from '@/components';
+import { AccessibleButton, Icon, Screen, ScreenHeader } from '@/components';
 import { nextOnboarding } from '@/features/onboarding/navigation';
 import { HomeButton } from '@/features/onboarding/HomeButton';
 import { useNarration } from '@/features/onboarding/useNarration';
@@ -19,6 +19,7 @@ export default function Tutorial() {
   const { replay } = useLocalSearchParams<{ replay?: string }>();
   const t = strings.onboarding,
     lesson = t.lessons[step];
+  const { width, height } = useWindowDimensions();
   const { colors, typography, spacing } = useTheme();
   const progress = t.lesson(step + 1, t.lessons.length);
   const narration = useNarration(
@@ -42,26 +43,97 @@ export default function Tutorial() {
   return (
     <Screen key={step}>
       <ScreenHeader
-        title={lesson.title}
+        title={t.tutorialTitle}
+        action={<HomeButton compact />}
         announce={false}
         onBack={() => (step ? go(step - 1) : router.back())}
       />
-      <HomeButton />
-      <Text style={[typography.label, { color: colors.textSecondary, marginBottom: spacing.md }]}>
+      <View style={{ flexDirection: 'row', alignSelf: 'center', width: '78%', gap: 7 }}>
+        {t.lessons.map((item, index) => (
+          <View
+            key={item.title}
+            style={{
+              height: 6,
+              borderRadius: 3,
+              flex: 1,
+              backgroundColor: index <= step ? colors.accent : colors.divider,
+            }}
+          />
+        ))}
+      </View>
+      <Text
+        style={[
+          typography.caption,
+          { color: colors.textSecondary, textAlign: 'center', marginTop: spacing.sm },
+        ]}
+      >
         {progress}
       </Text>
-      <Text style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.xl }]}>
+      <View style={{ alignItems: 'center', justifyContent: 'center', marginVertical: spacing.md }}>
+        {step <= 1 ? (
+          <Image
+            accessible={false}
+            resizeMode="contain"
+            source={require('../../assets/midnight/headphones.png')}
+            style={{ width: '100%', height: Math.min(260, (width - 48) * 0.66, height * 0.23) }}
+          />
+        ) : (
+          <View
+            style={{
+              padding: spacing.xl,
+              borderRadius: 110,
+              backgroundColor: colors.surface,
+              borderColor: colors.divider,
+              borderWidth: 1,
+            }}
+          >
+            <Icon
+              name={step === 2 ? 'sunny-outline' : step === 3 ? 'pulse-outline' : 'image-outline'}
+              size={80}
+              color={colors.accent}
+            />
+          </View>
+        )}
+      </View>
+      <Text
+        accessibilityRole="header"
+        style={[
+          typography.title,
+          { textAlign: 'center', color: colors.textPrimary, marginBottom: spacing.sm },
+        ]}
+      >
+        {lesson.title}
+      </Text>
+      <Text style={[typography.body, { textAlign: 'center', color: colors.textPrimary }]}>
         {lesson.text}
       </Text>
-      <InfoCard title={t.example} testID="tutorial-example">
+      <Text
+        testID="tutorial-example"
+        style={[
+          typography.label,
+          {
+            textAlign: 'center',
+            color: attempt ? colors.accent : colors.textSecondary,
+            marginVertical: spacing.md,
+          },
+        ]}
+      >
         {attempt ? lesson.responses[attempt - 1] : t.simulation}
-      </InfoCard>
+      </Text>
       <AccessibleButton
-        icon="hand-left-outline"
+        variant="primary"
+        icon="volume-high-outline"
         label={lesson.actions[attempt % 2]}
         hint={t.simulation}
         onPress={tryExample}
         testID="tutorial-try"
+      />
+      <AccessibleButton
+        variant="plain"
+        label={step === t.lessons.length - 1 ? t.skipLessons.label : t.nextStep}
+        hint={t.next.hint}
+        onPress={() => (step === t.lessons.length - 1 ? practice() : go(step + 1))}
+        testID="tutorial-next"
       />
       <AccessibleButton
         icon="play-outline"
@@ -69,14 +141,6 @@ export default function Tutorial() {
         hint={t.again.hint}
         onPress={narration.replay}
         testID="tutorial-repeat"
-      />
-      <AccessibleButton
-        variant="primary"
-        navigation
-        label={step === t.lessons.length - 1 ? t.skipLessons.label : t.next.label}
-        hint={t.next.hint}
-        onPress={() => (step === t.lessons.length - 1 ? practice() : go(step + 1))}
-        testID="tutorial-next"
       />
       {step < t.lessons.length - 1 ? (
         <AccessibleButton

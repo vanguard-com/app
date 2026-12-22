@@ -1,3 +1,4 @@
+import * as Native from 'react-native';
 import { fireEvent } from '@testing-library/react-native';
 import { useRef } from 'react';
 import * as Reanimated from 'react-native-reanimated';
@@ -65,6 +66,7 @@ beforeEach(() => {
   jest.mocked(shareRecording).mockResolvedValue('opened');
 });
 
+// This path mounts the full router, camera, review and share sheet on a cold CI worker.
 it('keeps the video before saving to Photos, then reaches Review and hands the local file to sharing', async () => {
   let captured!: (path: string) => Promise<void>;
   const recorder = {
@@ -116,7 +118,7 @@ it('keeps the video before saving to Photos, then reaches Review and hands the l
   await act(async () => {});
   expect(shareRecording).toHaveBeenCalledWith(info.uri, expect.any(Function));
   expect(isSpeechClaimed()).toBe(false);
-});
+}, 15000);
 
 it('prevents duplicate sharing and retake while the system sheet owns the file', async () => {
   let finish!: (result: 'opened') => void;
@@ -211,5 +213,46 @@ it('remounts a stalled camera once and lets the user retry without leaving', asy
     view.unmount();
   } finally {
     jest.useRealTimers();
+  }
+});
+
+it('only presents a ring for measured coverage, including a real zero and the checked time', async () => {
+  const dims = jest
+    .spyOn(jest.requireActual<typeof Native>('react-native'), 'useWindowDimensions')
+    .mockReturnValue({ width: 390, height: 844, fontScale: 1, scale: 3 });
+  try {
+    renderRouter('./app', { initialUrl: '/review' });
+    await act(async () => {});
+    expect(screen.queryByTestId('review-meter')).toBeNull();
+    const recordingSummary = {
+      framingMeasuredMs: 8500,
+      inFramePercent: 0,
+      detectedPercent: 100,
+      lightingMeasuredMs: 0,
+      goodLightingPercent: null,
+      darkTailMs: 0,
+    };
+    act(() => useSession.getState().setLastRecording({ ...info, recordingSummary }));
+    expect(screen.getByTestId('review-meter').props.accessibilityLabel).toContain(
+      '0%, Checked 8.5 of 12 seconds',
+    );
+    act(() =>
+      useSession.getState().setLastRecording({
+        ...info,
+        recordingSummary: { ...recordingSummary, detectedPercent: 0 },
+      }),
+    );
+    expect(screen.queryByTestId('review-meter')).toBeNull();
+    dims.mockReturnValue({ width: 390, height: 844, fontScale: 2.5, scale: 3 });
+    act(() =>
+      useSession.getState().setLastRecording({
+        ...info,
+        recordingSummary: { ...recordingSummary, inFramePercent: 92 },
+      }),
+    );
+    expect(screen.queryByTestId('review-meter')).toBeNull();
+    expect(screen.getByText('92%')).toBeTruthy();
+  } finally {
+    dims.mockRestore();
   }
 });

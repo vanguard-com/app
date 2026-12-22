@@ -3,6 +3,7 @@ import {
   compositeOver,
   contrastRatio,
   darkPalette,
+  sapphire,
   lightPalette,
   parseColor,
   type Palette,
@@ -85,4 +86,18 @@ describe.each(cases)('$scheme palette', ({ palette, cameraOverlay }) => {
       });
     }
   }
+});
+
+it.each([
+  [sapphire.glass, darkPalette.textPrimary],
+  [sapphire.glass, darkPalette.textSecondary],
+  [sapphire.selected, darkPalette.textPrimary],
+  [sapphire.primary, darkPalette.textPrimary],
+  [sapphire.light, lightPalette.textPrimary],
+  [sapphire.light, lightPalette.textSecondary],
+])('keeps %s readable at each colour stop', (gradient, foreground) => {
+  const stops = gradient.match(/#[a-f0-9]{6}/gi)!;
+  expect(stops.length).toBeGreaterThan(1);
+  for (const colour of stops)
+    expect(contrastRatio(foreground, colour)).toBeGreaterThanOrEqual(TEXT_MIN);
 });

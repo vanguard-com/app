@@ -127,7 +127,7 @@ export const en = {
       person: 'Another person may be in frame.',
       clutter: 'Several objects are close to your face in the picture. Check for distractions.',
     },
-    unavailable: 'Background objects are unavailable on this phone. You can still record.',
+    unavailable: 'Live object check paused. Switch modes and back to retry. You can still record.',
     describe: {
       label: 'Describe scene',
       text: 'Describe',
@@ -224,6 +224,15 @@ export const en = {
 
   onboarding: {
     title: 'Welcome to Lumi',
+    appearance: {
+      label: 'Appearance',
+      hint: 'Switch between Midnight, light and device colours',
+      dark: 'Midnight',
+      light: 'Light',
+      system: 'Device colours',
+    },
+    tutorialTitle: 'Tutorial',
+    nextStep: 'Next',
     screenAnnouncement: 'Welcome to Lumi',
     intro: 'Choose Tutorial for practice and permissions, or Camera to start filming.',
     home: { label: 'Home', hint: 'Returns to Tutorial and Camera' },
@@ -534,6 +543,7 @@ export const en = {
       sound: 'Sound',
       noSound: 'None recorded',
       inFrame: 'Time fully in frame',
+      inFrameShort: 'In frame',
       lighting: 'Time well lit',
       darkEnd: 'Dark at end',
       facing: 'Facing camera',

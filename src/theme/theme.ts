@@ -1,4 +1,4 @@
-// Blue + Ink design tokens. This is the only file allowed to contain colour literals
+// Midnight Sapphire design tokens. This is the only file allowed to contain colour literals
 // (enforced by src/theme/__tests__/noHardcodedColors.test.ts).
 
 export type ColorScheme = 'light' | 'dark';
@@ -32,18 +32,18 @@ export interface Palette {
 // Dark surfaces are deliberately deeper than the reference's blue-gray cards.
 // Blue actions are shared across schemes; status colors keep their own meaning.
 export const darkPalette: Palette = {
-  background: '#050B14',
-  surface: '#101C2E',
-  surfaceOverlay: 'rgba(5,11,20,0.94)',
-  divider: '#25354D',
-  textPrimary: '#F7FAFF',
-  textSecondary: '#C0CDDF',
-  accent: '#568BFF',
+  background: '#000000',
+  surface: '#0A0D13',
+  surfaceOverlay: 'rgba(3,6,12,0.92)',
+  divider: '#303845',
+  textPrimary: '#FFFFFF',
+  textSecondary: '#CCD5E3',
+  accent: '#72B4FF',
   good: '#34D399',
   adjust: '#FFC83D',
   problem: '#FF808B',
-  primaryButton: { background: '#1747C9', text: '#FFFFFF', border: '#568BFF' },
-  secondaryButton: { background: '#101C2E', text: '#F7FAFF', border: '#647995' },
+  primaryButton: { background: '#09265A', text: '#FFFFFF', border: '#72B4FF' },
+  secondaryButton: { background: '#0A0D13', text: '#FFFFFF', border: '#65758A' },
   shadow: '#000000',
   knob: '#FFFFFF',
 };
@@ -52,7 +52,7 @@ export const darkPalette: Palette = {
 export const lightPalette: Palette = {
   background: '#F3F6FB',
   surface: '#FFFFFF',
-  surfaceOverlay: 'rgba(5,11,20,0.94)',
+  surfaceOverlay: 'rgba(3,6,12,0.92)',
   divider: '#DCE3EF',
   textPrimary: '#101D35',
   textSecondary: '#3D4D65',
@@ -67,6 +67,19 @@ export const lightPalette: Palette = {
   knob: '#FFFFFF',
 };
 
+// Decorative light never carries state. Interactive labels use the tested palettes.
+export const sapphire = {
+  ice: '#BAEBFF',
+  sky: '#4CBAFF',
+  blue: '#187CFF',
+  cobalt: '#0648CC',
+  midnight: '#02102B',
+  glass: 'linear-gradient(176deg, #242B36 0%, #10141B 38%, #05070A 86%, #101722 100%)',
+  primary: 'linear-gradient(176deg, #28426A 0%, #101E34 38%, #050C18 79%, #0B3472 100%)',
+  selected: 'linear-gradient(160deg, #164388 0%, #061631 55%, #0F3E8A 100%)',
+  light: 'linear-gradient(175deg, #FFFFFF 35%, #EAF2FF 100%)',
+} as const;
+
 export const palettes: Record<ColorScheme, Palette> = {
   dark: darkPalette,
   light: lightPalette,
@@ -78,7 +91,7 @@ export const cameraWorstCaseBackdrop = '#FFFFFF';
 export const typography = {
   // Minimum 17 pt everywhere. Text scales with the phone's text size setting (no max multiplier).
   body: { fontSize: 17, lineHeight: 24, fontWeight: '400' as const },
-  label: { fontSize: 17, lineHeight: 24, fontWeight: '600' as const },
+  label: { fontSize: 18, lineHeight: 25, fontWeight: '600' as const },
   status: { fontSize: 20, lineHeight: 28, fontWeight: '600' as const },
   // Large type is tracked slightly tighter, as on iOS, so titles read as one shape.
   heading: { fontSize: 22, lineHeight: 30, fontWeight: '600' as const, letterSpacing: -0.2 },
@@ -101,9 +114,9 @@ export const layout = {
   /** Minimum touch target, in points. */
   minTouchTarget: 72,
   recordButtonSize: 104,
-  cornerRadius: 12,
+  cornerRadius: 22,
   focusRingWidth: 4,
-  buttonBorderWidth: 1.5,
+  buttonBorderWidth: 1,
   iconSize: 28,
 } as const;
 

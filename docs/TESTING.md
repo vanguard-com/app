@@ -35,16 +35,16 @@ this script.
 2. Expected: amber ring icon on dark background in the launcher. Splash shows the same mark on dark
    background, then the Welcome screen.
 
-### 0.2 Home and setup in iOS 1.3
+### 0.2 Home and setup in Lumi 2.0
 
-1. Open Lumi after an update and after a fresh install. The start screen must show Tutorial, Camera and Lumi 1.3.
+1. Open Lumi after an update and after a fresh install. The start screen must show Camera, Tutorial, Settings and the installed version. Cycle Appearance through Midnight, Light and Device colours. Relaunch and verify the choice persists.
 2. Tap Camera with access denied. Check that camera, microphone, speech and Photos have separate explanations and choices on one page. Only camera access is required to film.
 3. Return Home. Open Tutorial and try an example. Return Home from a later lesson, the access screen and practice. Verify both start buttons every time.
 4. Open Camera with permission, return Home and open Camera again. Check that no recording starts and no permission dialog repeats.
 
 ### 0.3 Camera with a screen reader
 
-Swipe through the preview and the single right-hand bar. Check Home, Framing, Lighting, Feedback, Background, Flip camera, Tools and Record in that order. Check that each label is spoken once and the selected mode is identified. Repeat at the largest text size and in landscape. Scroll the bar while keeping Record reachable.
+Swipe through the preview and the right-hand bar. The shutter floats at the bottom centre on tall phones and docks below the bar on compact screens or with enlarged text. Check Home, Framing, Lighting, Feedback, Background, Flip camera, Tools and Record in that order. Check that each label is spoken once and the selected mode is identified. Repeat at the largest text size and in landscape. Scroll the bar while keeping Record reachable.
 
 ### 0.4 Camera controls
 
@@ -54,7 +54,7 @@ Swipe through the preview and the single right-hand bar. Check Home, Framing, Li
    - Open Tools, choose Calibrate face and relax until confirmation. Check that a resting face no longer triggers the same movement and a deliberate change still registers. Repeat with the lens covered and listen for the retry prompt. Ensure a camera change or leaving Feedback clears calibration.
    - Check that two people in frame or turning sideways pauses detailed movements. Disable Facial expression and check that these cues and calibration disappear. Return to Framing and check for alignment guidance only. Record and play back a clip to check for guidance leakage, preview stalls and dropped frames on an older phone.
 4. Switch rapidly back to Framing. Listen for face alignment alone. Move the phone in the indicated direction and verify improvement with both cameras. With the default sound setting, hold an error for four seconds to hear a beep between spoken directions.
-5. Record and stop. Check the timer, Review and Retake. Listen to the saved recording with and without earphones. Check separately for speaker leakage from VoiceOver or TalkBack.
+5. Record and stop. Check the timer, Review and Retake. Verify that the in-frame meter agrees with the spoken value and measured duration. Large text should show the same information in a row. Missing data should never appear as zero. Listen to the saved recording with and without earphones. Check separately for speaker leakage from VoiceOver or TalkBack.
 6. Verify the Home button also works inside Tools. Check that Home is disabled while recording.
 
 ### 0.5 Settings

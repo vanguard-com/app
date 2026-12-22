@@ -11,7 +11,7 @@ app = archive / 'Products/Applications/Lumi.app'
 with (app / 'Info.plist').open('rb') as file:
     plist = plistlib.load(file)
 assert plist['CFBundleIdentifier'] == 'com.vanguard.lumi'
-assert plist['CFBundleShortVersionString'] == '1.4'
+assert plist['CFBundleShortVersionString'] == '2.0'
 assert tuple(map(int, plist['MinimumOSVersion'].split('.'))) >= (16, 4)
 assert not plist.get('NSLocalNetworkUsageDescription')
 assert not plist.get('NSBonjourServices')

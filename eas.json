@@ -41,7 +41,8 @@
       },
       "node": "22.23.4",
       "ios": {
-        "buildConfiguration": "Release"
+        "buildConfiguration": "Release",
+        "image": "macos-tahoe-26.6-xcode-27.1"
       },
       "distribution": "store"
     }

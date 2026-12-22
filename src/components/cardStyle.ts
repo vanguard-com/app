@@ -1,6 +1,6 @@
 import type { ViewStyle } from 'react-native';
 
-import type { Theme } from '@/theme';
+import { sapphire, type Theme } from '@/theme';
 
 /**
  * Raised card look shared by buttons, rows and info panels: a visible 3:1 border (so the edge is
@@ -9,6 +9,7 @@ import type { Theme } from '@/theme';
 export function cardStyle({ colors, layout, scheme }: Theme): ViewStyle {
   return {
     backgroundColor: colors.surface,
+    experimental_backgroundImage: scheme === 'dark' ? sapphire.glass : sapphire.light,
     borderColor: colors.secondaryButton.border,
     borderWidth: layout.buttonBorderWidth,
     borderRadius: layout.cornerRadius,
