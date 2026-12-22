@@ -120,7 +120,8 @@ it('releases frames on inference errors and stops analysis when inactive', async
   });
   expect(frame.dispose).toHaveBeenCalledTimes(1);
   expect(native.resized.dispose).toHaveBeenCalledTimes(1);
-  expect(result.current.status).toBe('unavailable');
+  expect(result.current.status).toBe('ready');
+  expect(result.current.summary()).toContain('Checking');
   const resolution = jest.mocked(useFrameOutput).mock.calls.at(-1)![0]!.targetResolution;
   rerender({ active: false });
   expect(jest.mocked(useFrameOutput).mock.calls.at(-1)![0]!.targetResolution).toBe(resolution);
@@ -195,5 +196,88 @@ it('announces a second visible face when the object detector misses the person',
     process();
   });
   expect(result.current.summary()).not.toContain('person');
+  unmount();
+});
+
+async function startBackground(native: ReturnType<typeof resources>, failLoad = false) {
+  const loader = jest.mocked(loadObjectResources);
+  if (failLoad) loader.mockRejectedValueOnce(new Error('temporary load failure'));
+  loader.mockResolvedValue(native as unknown as Awaited<ReturnType<typeof loadObjectResources>>);
+  const hook = renderHook(() =>
+    useBackgroundCamera(camera, true, 'front', { width: 300, height: 300 }, jest.fn(), false),
+  );
+  await act(async () => {
+    jest.advanceTimersByTime(0);
+  });
+  return hook;
+}
+function nextFrame(extra: object = {}) {
+  act(() => {
+    jest.advanceTimersByTime(1000);
+    process(extra);
+  });
+}
+it('recovers the displayed and spoken list after repeated failures, without publishing an empty reading', async () => {
+  const native = resources();
+  const { result, unmount } = await startBackground(native);
+  nextFrame();
+  nextFrame();
+  expect(result.current.summary()).toContain('bottle');
+  const fail = () => {
+    throw new Error('temporary frame error');
+  };
+  native.model.runSync
+    .mockImplementationOnce(fail)
+    .mockImplementationOnce(fail)
+    .mockImplementationOnce(fail);
+  nextFrame();
+  expect(result.current.summary()).toContain('bottle');
+  nextFrame();
+  nextFrame();
+  expect(result.current.status).toBe('unavailable');
+  expect(result.current.summary()).toContain('Live object check paused');
+  nextFrame();
+  nextFrame();
+  expect(result.current.status).toBe('ready');
+  expect(result.current.summary()).toContain('bottle');
+  unmount();
+});
+it('uses the CPU when a GPU frame fails and keeps objects when the light map fails', async () => {
+  const native = resources();
+  const { result, unmount } = await startBackground(native);
+  native.resizer.resize.mockImplementation(() => {
+    throw new Error('GPU busy');
+  });
+  const yuv = {
+    isPlanar: true,
+    pixelFormat: 'yuv-420-8-bit-full',
+    getPlanes: () => [
+      {
+        width: 300,
+        height: 300,
+        bytesPerRow: 300,
+        getPixelBuffer: () => new Uint8Array(90000).fill(64).buffer,
+      },
+    ],
+  };
+  // No convertCameraPointToFramePoint on this frame, so light sampling fails.
+  nextFrame(yuv);
+  nextFrame(yuv);
+  expect(native.model.runSync).toHaveBeenCalledTimes(2);
+  expect(result.current.summary()).toContain('bottle');
+  expect(result.current.status).toBe('ready');
+  unmount();
+});
+it('retries transient model loading errors and does not mistake them for an empty scene', async () => {
+  const native = resources();
+  const { result, unmount } = await startBackground(native, true);
+  expect(result.current.status).toBe('loading');
+  await act(async () => {
+    jest.advanceTimersByTime(1500);
+  });
+  expect(loadObjectResources).toHaveBeenCalledTimes(2);
+  nextFrame();
+  nextFrame();
+  expect(result.current.summary()).toContain('bottle');
   unmount();
 });

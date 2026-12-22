@@ -127,7 +127,7 @@ export const en = {
       person: 'Another person may be in frame.',
       clutter: 'Several objects are close to your face in the picture. Check for distractions.',
     },
-    unavailable: 'Background objects are unavailable on this phone. You can still record.',
+    unavailable: 'Live object check paused. Switch modes and back to retry. You can still record.',
     describe: {
       label: 'Describe scene',
       text: 'Describe',

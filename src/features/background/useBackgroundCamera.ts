@@ -21,6 +21,7 @@ import { analyseLighting, type LightingResult } from '@/features/lighting/model'
 import { strings } from '@/i18n';
 import {
   ObjectTracker,
+  STALE_MS,
   backgroundWarnings,
   containsFace,
   parseDetections,
@@ -83,6 +84,7 @@ export function useBackgroundCamera(
   const expected = useRef(0),
     lastPacket = useRef(0),
     lastCue = useRef(new Map<string, number>());
+  const consecutiveFailures = useRef(0);
   const invalidate = useCallback(() => ++expected.current, []);
   const analyseScene = active && !framing;
   const model = analyseScene ? resources?.model : undefined,
@@ -102,7 +104,8 @@ export function useBackgroundCamera(
   useEffect(() => {
     if (!analyseScene) return;
     let abandoned = false;
-    const timer = setTimeout(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const load = (retry: boolean) => {
       setResources(null);
       setStatus('loading');
       loadObjectResources()
@@ -116,9 +119,12 @@ export function useBackgroundCamera(
           }
         })
         .catch(() => {
-          if (!abandoned) setStatus('unavailable');
+          if (abandoned) return;
+          if (retry) timer = setTimeout(() => load(false), 1500);
+          else setStatus('unavailable');
         });
-    }, 0);
+    };
+    timer = setTimeout(() => load(true), 0);
     return () => {
       abandoned = true;
       clearTimeout(timer);
@@ -156,6 +162,9 @@ export function useBackgroundCamera(
       const light = analyseLighting(grid, 16, selected.current?.box ?? null);
       latest.current.onLighting?.(light, at);
       if (detections === null) return;
+      // Only a completed object inference may clear a failure or publish an empty list.
+      consecutiveFailures.current = 0;
+      setStatus('ready');
       const mapped: Detection[] = [];
       for (const d of detections) {
         try {
@@ -206,17 +215,29 @@ export function useBackgroundCamera(
     },
     [camera],
   );
-  const failed = useCallback((generation: number) => {
-    if (latest.current.active && generation === expected.current) setStatus('unavailable');
+  const failed = useCallback((generation: number, at: number) => {
+    const view = latest.current;
+    if (
+      !view.active ||
+      view.framing ||
+      generation !== expected.current ||
+      at <= lastPacket.current ||
+      Date.now() - at > 1500
+    )
+      return;
+    // Background inference runs at 1 Hz. Don't interrupt a fresh result for a single dropped frame.
+    if (++consecutiveFailures.current >= 3) setStatus('unavailable');
   }, []);
   const onFrame = useCallback(
     (frame: Frame) => {
       'worklet';
       const generation = token.value;
+      const now = Date.now();
+      const checking = !framing && now - lastObject.value >= 1000;
       try {
-        const now = Date.now();
         if (!enabled.value || now - lastFace.value < 83) return;
         lastFace.set(now);
+        if (checking) lastObject.set(now);
         const faces = detector.detectFaces(frame).map((face) => ({
           bounds: {
             x: face.bounds.x,
@@ -228,74 +249,86 @@ export function useBackgroundCamera(
         }));
         let detections: Detection[] | null = null,
           grid: number[] = [];
-        if (!framing && now - lastObject.value >= 1000) {
-          lastObject.set(now);
+        if (checking) {
           if (model) {
             try {
-              const resized = resizer ? resizer.resize(frame) : null;
-              try {
-                const input = resized ? resized.getPixelBuffer() : cpuModelInput(frame, 300);
-                detections = parseDetections(model.runSync([input])).map((d) => {
-                  const b = d.box;
-                  const corners = [
-                    { x: b.x, y: b.y },
-                    { x: b.x + b.width, y: b.y },
-                    { x: b.x, y: b.y + b.height },
-                    { x: b.x + b.width, y: b.y + b.height },
-                  ].map((p) =>
-                    frame.convertFramePointToCameraPoint(
-                      posePointToFrame(
-                        p,
-                        frame.width,
-                        frame.height,
-                        frame.orientation,
-                        frame.isMirrored,
-                        300,
-                      ),
-                    ),
-                  );
-                  const xs = corners.map((p) => p.x),
-                    ys = corners.map((p) => p.y),
-                    x = Math.min(...xs),
-                    y = Math.min(...ys);
-                  return {
-                    ...d,
-                    box: { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y },
-                  };
-                });
-              } finally {
-                resized?.dispose();
+              let outputs: ArrayBuffer[] | undefined;
+              if (resizer) {
+                try {
+                  const resized = resizer.resize(frame);
+                  try {
+                    const input = resized.getPixelBuffer();
+                    if (input.byteLength === 300 * 300 * 3) outputs = model.runSync([input]);
+                  } finally {
+                    resized.dispose();
+                  }
+                } catch {
+                  // Some phones can create a GPU resizer but cannot read a particular frame.
+                }
               }
+              if (!outputs) outputs = model.runSync([cpuModelInput(frame, 300)]);
+              detections = parseDetections(outputs).map((d) => {
+                const b = d.box;
+                const corners = [
+                  { x: b.x, y: b.y },
+                  { x: b.x + b.width, y: b.y },
+                  { x: b.x, y: b.y + b.height },
+                  { x: b.x + b.width, y: b.y + b.height },
+                ].map((p) =>
+                  frame.convertFramePointToCameraPoint(
+                    posePointToFrame(
+                      p,
+                      frame.width,
+                      frame.height,
+                      frame.orientation,
+                      frame.isMirrored,
+                      300,
+                    ),
+                  ),
+                );
+                const xs = corners.map((p) => p.x),
+                  ys = corners.map((p) => p.y),
+                  x = Math.min(...xs),
+                  y = Math.min(...ys);
+                return {
+                  ...d,
+                  box: { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y },
+                };
+              });
             } catch {
-              scheduleOnRN(failed, generation);
-              detections = [];
+              scheduleOnRN(failed, generation, now);
             }
           }
-          const points = mapping.value,
-            format = frame.pixelFormat;
-          if (
-            points &&
-            frame.isPlanar &&
-            (format === 'yuv-420-8-bit-full' || format === 'yuv-420-8-bit-video')
-          ) {
-            const plane = frame.getPlanes()[0];
-            if (plane)
-              grid = sampleLuma(
-                new Uint8Array(plane.getPixelBuffer()),
-                plane.width,
-                plane.height,
-                plane.bytesPerRow,
-                frame.convertCameraPointToFramePoint(points[0]),
-                frame.convertCameraPointToFramePoint(points[1]),
-                frame.convertCameraPointToFramePoint(points[2]),
-                16,
-                format === 'yuv-420-8-bit-video',
-              );
+          try {
+            const points = mapping.value,
+              format = frame.pixelFormat;
+            if (
+              points &&
+              frame.isPlanar &&
+              (format === 'yuv-420-8-bit-full' || format === 'yuv-420-8-bit-video')
+            ) {
+              const plane = frame.getPlanes()[0];
+              if (plane)
+                grid = sampleLuma(
+                  new Uint8Array(plane.getPixelBuffer()),
+                  plane.width,
+                  plane.height,
+                  plane.bytesPerRow,
+                  frame.convertCameraPointToFramePoint(points[0]),
+                  frame.convertCameraPointToFramePoint(points[1]),
+                  frame.convertCameraPointToFramePoint(points[2]),
+                  16,
+                  format === 'yuv-420-8-bit-video',
+                );
+            }
+          } catch {
+            // A stale light-meter transform must not discard a valid object reading.
+            grid = [];
           }
         }
         scheduleOnRN(receive, faces, detections, grid, now, generation);
       } catch {
-        scheduleOnRN(failed, generation);
+        if (checking && model) scheduleOnRN(failed, generation, now);
       } finally {
         frame.dispose();
       }
@@ -330,6 +363,7 @@ export function useBackgroundCamera(
     tracker.current = new ObjectTracker();
     selected.current = null;
     lastPacket.current = 0;
+    consecutiveFailures.current = 0;
     lastCue.current.clear();
     mapping.set(null);
     const reset = setTimeout(() => setObjects([]), 0);
@@ -348,7 +382,7 @@ export function useBackgroundCamera(
       } catch {
         mapping.set(null);
       }
-      if (lastPacket.current !== 0 && Date.now() - lastPacket.current > 2500) {
+      if (lastPacket.current !== 0 && Date.now() - lastPacket.current > STALE_MS) {
         lastPacket.current = 0;
         setObjects([]);
         selected.current = null;
@@ -381,7 +415,7 @@ export function useBackgroundCamera(
   ]);
   const summary = useCallback(
     () =>
-      lastPacket.current === 0 || Date.now() - lastPacket.current > 2500
+      lastPacket.current === 0 || Date.now() - lastPacket.current > STALE_MS
         ? status === 'unavailable'
           ? strings.background.unavailable
           : strings.background.waiting

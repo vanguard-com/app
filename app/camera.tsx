@@ -214,9 +214,7 @@ export default function CameraScreen() {
         : strings.lighting.states[lighting.result.state];
   const guidanceText =
     mode === 'background'
-      ? background.status === 'unavailable'
-        ? strings.background.unavailable
-        : background.summary()
+      ? background.summary()
       : mode === 'lighting'
         ? lightingText
         : mode === 'feedback'
