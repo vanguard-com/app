@@ -66,6 +66,7 @@ beforeEach(() => {
   jest.mocked(shareRecording).mockResolvedValue('opened');
 });
 
+// This path mounts the full router, camera, review and share sheet on a cold CI worker.
 it('keeps the video before saving to Photos, then reaches Review and hands the local file to sharing', async () => {
   let captured!: (path: string) => Promise<void>;
   const recorder = {
@@ -117,7 +118,7 @@ it('keeps the video before saving to Photos, then reaches Review and hands the l
   await act(async () => {});
   expect(shareRecording).toHaveBeenCalledWith(info.uri, expect.any(Function));
   expect(isSpeechClaimed()).toBe(false);
-});
+}, 15000);
 
 it('prevents duplicate sharing and retake while the system sheet owns the file', async () => {
   let finish!: (result: 'opened') => void;
