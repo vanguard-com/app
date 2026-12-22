@@ -1,0 +1,122 @@
+name: Lumi sapphire simulator comparison
+on:
+  push:
+    branches: [tools/lumi-compare-sapphire]
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: macos-latest
+    timeout-minutes: 70
+    env:
+      LUMI_BUILD_PROFILE: production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Prepare simulator target without device-only ML Kit
+        run: |
+          echo "module.exports = {dependencies:{'react-native-vision-camera-face-detector':{platforms:{ios:null}}}}" > react-native.config.js
+          # No camera or ML Kit in Simulator. Leave the real controls in place with no frames.
+          # Never use the simulator camera view for store marketing.
+          sed -i '' "s|from 'react-native-vision-camera-face-detector'|from '@/simulator-detector'|" src/features/{framing/useFraming,lighting/useLighting,background/useBackgroundCamera,feedback/useFeedbackCamera}.ts
+          printf '%s\n' 'export function createFaceDetector(){return {detectFaces(){return []}}}' 'export const createFaceDetectorOutput=createFaceDetector;' > src/simulator-detector.ts
+          curl -fsSL 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=960&q=86' -o assets/sample.jpg
+          echo 'b98069f609dbaca1fe6f319602d6eeb6e2c388379140c9e3991e2a49c59f5a25  assets/sample.jpg' | shasum -a 256 -c -
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('app/_layout.tsx')
+          source="""import {File, Paths} from 'expo-file-system';
+          import {useSession as session} from '@/store/sessionStore';
+          import {useSettings as settings} from '@/store/settingsStore';
+          """+p.read_text().replace("import { Stack }","import { Stack, router }")
+          hook="""
+           useEffect(()=>{
+            settings.getState().update({permissionsReviewed:true,liveFeedback:true});
+
+            const pages=['welcome','tutorial','practice','permissions','settings','settings/sound','settings/feedback','settings/framing','settings/models','settings/recording','settings/feedback-types','settings/more','settings/permissions','settings/permission','settings/downloads','settings/information','settings/about','settings/scene-model','subject','composition','playback','review','camera','feedback','lighting','background','end'];
+            let page=0; let marker=null; let waiting=false;
+            const timer=setInterval(()=>{
+              if(waiting || (marker && marker.exists))return;
+              waiting=true;
+              const target=pages[page++];
+              if(target==='review')session.setState({lastRecording:{uri:'file:///example.mp4',durationMs:24000,hasAudio:true,savedToPhotos:true,recordingSummary:{inFramePercent:92,detectedPercent:100,framingMeasuredMs:24000,darkTailMs:0,lightingMeasuredMs:0}}});
+              if(target==='end') {clearInterval(timer);return}
+              if(['feedback','lighting','background'].includes(target))session.getState().setMode(target);
+              else if(target!=='welcome')router.push('/'+target);
+              setTimeout(()=>{marker=new File(Paths.document,'capture-'+target.replace('/','-'));marker.create({overwrite:true});waiting=false;},3100);
+            },1600);
+            return ()=>clearInterval(timer);
+           },[]);
+          """
+          p.write_text(source.replace("export default function RootLayout() {","export default function RootLayout() {"+hook))
+          # Simulator has no camera. Inject the same test inputs on both branches.
+          p=Path('app/camera.tsx')
+          s="import {Image as Sample} from 'react-native';\n"+p.read_text()
+          s=s.replace("VisionCamera.cameraPermissionStatus === 'authorized'","true").replace("useState(hasMicrophonePermission)","useState(true)").replace("setMicAllowed(hasMicrophonePermission())","setMicAllowed(true)").replace("[cameraReady, setCameraReady] = useState(false)","[cameraReady, setCameraReady] = useState(true)")
+          s=s.replace("const framing = useFraming(","const actual = useFraming(")
+          i=s.index(';',s.index('const actual = useFraming('))+1
+          s=s[:i]+"""
+            const fixtureWidth=Math.max(viewport.width*1.41,viewport.height*960/1438);
+            const fixtureHeight=fixtureWidth*1438/960;
+            const fixtureLeft=Math.min(0,Math.max(viewport.width-fixtureWidth,viewport.width*.405-fixtureWidth*.545));
+            const fixtureTop=0;
+            const framing={...actual,statusText:'In frame',result:{...actual.result,status:'good',box:{x:(fixtureLeft+.425*fixtureWidth)/viewport.width,y:(fixtureTop+.155*fixtureHeight)/viewport.height,width:.24*fixtureWidth/viewport.width,height:.22*fixtureHeight/viewport.height}}};
+          """+s[i:]
+          s=s.replace("const feedback = useFeedbackCamera(","const feedbackResult = useFeedbackCamera(")
+          i=s.index(';',s.index('const feedbackResult = useFeedbackCamera('))+1
+          s=s[:i]+"""
+            const feedback={...feedbackResult,observation:{posture:'unknown',eyeContact:true,smiling:true},canCalibrate:true,limited:false};
+          """+s[i:]
+          s=s.replace('{cameraAllowed && device ? (',"""<Sample source={require('../assets/sample.jpg')} style={{position:"absolute",width:fixtureWidth,height:fixtureHeight,left:fixtureLeft,top:fixtureTop}} onLayout={()=>setPreviewSize({width:viewport.width,height:viewport.height})} />
+                {false && device ? (""")
+          p.write_text(s)
+          PY
+          npx expo prebuild --platform ios --no-install
+          cd ios
+          pod install
+      - name: Build simulator release
+        working-directory: ios
+        run: |
+          xcodebuild -workspace Lumi.xcworkspace -scheme Lumi -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ../Derived ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO build > build.log 2>&1 || {
+            grep -E 'error:|BUILD FAILED|Undefined symbols' build.log | head -60
+            tail -30 build.log
+            exit 1
+          }
+      - name: Capture screens using simulator inputs
+        run: |
+          mkdir shots
+          xcrun simctl list devices available
+          for kind in iPhone iPad; do
+            id=$(xcrun simctl list devices available -j | python3 -c 'import sys,json,re; m="iPhone (16|17|18) Pro Max" if sys.argv[1]=="iPhone" else "iPad Pro 13-inch"; print([d["udid"] for a in json.load(sys.stdin)["devices"].values() for d in a if re.match(m,d["name"])][-1])' "$kind")
+            xcrun simctl bootstatus "$id" -b
+            xcrun simctl install "$id" Derived/Build/Products/Release-iphonesimulator/Lumi.app
+            xcrun simctl status_bar "$id" override --time 09:41 --batteryState charged --batteryLevel 100 || true
+            xcrun simctl ui "$id" appearance dark
+            xcrun simctl launch "$id" com.vanguard.lumi
+            data=$(xcrun simctl get_app_container "$id" com.vanguard.lumi data)
+            for n in $(seq 1 240); do
+              for file in "$data"/Documents/capture-*; do
+                if [[ -f "$file" ]]; then
+                  label=${file##*capture-}
+                  sleep 1
+                  xcrun simctl io "$id" screenshot "shots/$kind-$label.png"
+                  rm "$file"
+                fi
+              done
+              if [[ -f "shots/$kind-background.png" ]]; then break; fi
+              sleep 1
+            done
+            xcrun simctl shutdown "$id"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lumi-sapphire-simulator
+          path: shots/
+          retention-days: 7
