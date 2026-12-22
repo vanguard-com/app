@@ -245,7 +245,7 @@ export const en = {
     lessons: [
       {
         title: 'Camera controls',
-        text: 'Home returns to Tutorial and Camera. Swipe through the right-hand bar to choose a mode, flip the camera or open Tools. Record is at the bottom. Tap again to stop. Tap the preview for status. Earphones help keep screen reader speech out of videos.',
+        text: 'Home returns to Tutorial and Camera. Swipe through the modes to choose guidance. Flip camera is separate and works while filming. Record is at the bottom. Tap again to stop. Tap the preview for status. Earphones help keep screen reader speech out of videos.',
         actions: ['Try Record', 'Stop practice recording'],
         responses: ['Practice recording. Tap again to stop.', 'Stopped. Nothing was saved.'],
       },
@@ -307,7 +307,7 @@ export const en = {
   },
 
   camera: {
-    screenAnnouncement: 'Camera. Home at the top of the right bar. Record at the bottom.',
+    screenAnnouncement: 'Camera. Choose a mode. Record at the bottom. Flip camera on the right.',
     retryHint: 'Restarts the camera',
     debugFramingOnly: 'Debug details are shown in Framing mode.',
     preview: {
@@ -342,7 +342,16 @@ export const en = {
       stopHint: 'Stops filming',
       volumeHint: 'Volume keys also work',
     },
-    micOff: 'Microphone is off, no sound.',
+    micOff: 'Video only. No sound will be saved.',
+    audioChoice: {
+      title: 'Record sound?',
+      message:
+        'The microphone can pick up TalkBack or VoiceOver from the speaker. Use earphones to keep your voice, or choose video only to leave all sound out of the clip.',
+      silent: 'Video only',
+      microphone: 'Use microphone',
+      cancel: 'Cancel',
+    },
+    flipFailed: 'Camera switch failed. Recording stopped to keep your clip.',
     notWhileRecording: 'Not while recording.',
     recordFailed: 'Recording failed. Please try again.',
     interrupted: 'Recording stopped. Another app needed the camera.',
@@ -577,7 +586,7 @@ export const en = {
           : `No reading for ${[names].flat().join(', ')}.`,
     },
     save: { label: 'Save', hint: 'Saves to your photos' },
-    savedLabel: 'Saved',
+    savedLabel: 'Saved to Photos',
     retake: {
       label: 'Retake',
       hint: 'Deletes this take and films again',
@@ -712,11 +721,12 @@ export const en = {
     posture: { label: 'Posture' },
     voice: { label: 'Voice' },
     recordingAudioHelp:
-      'Vibration keeps Lumi quiet. To hear guidance while filming, choose Earphones only and connect your earphones. Your microphone can pick up VoiceOver or TalkBack from the speaker.',
+      'Use earphones for spoken guidance while recording your voice. Without earphones, the microphone can pick up TalkBack or VoiceOver. Video only keeps guidance on and saves no audio. Vibration and Pause cues still record your microphone.',
     recordingCues: {
-      label: 'Cues during recording',
+      label: 'Recording sound',
       values: {
-        earphonesOnly: 'Earphones only',
+        earphonesOnly: 'Earphone cues',
+        videoOnly: 'Video only with cues',
         pause: 'Pause cues',
         vibration: 'Vibration only',
       },

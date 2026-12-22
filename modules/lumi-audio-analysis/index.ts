@@ -6,6 +6,8 @@ export interface AudioChunk {
   sampleRate: number;
 }
 interface AudioAnalysisNative {
+  privateMediaRoute?(): Promise<boolean>;
+  addListener?(name: 'onAudioBecomingNoisy', callback: () => void): { remove: () => void };
   extract(uri: string, job: string): Promise<AudioChunk[]>;
   cancel(job: string): void;
   cleanup(job: string): Promise<void>;
@@ -20,4 +22,12 @@ export function cancelExtraction(job: string) {
 }
 export async function cleanupAudio(job: string) {
   await native?.cleanup(job);
+}
+
+export async function privateAndroidRoute(): Promise<boolean> {
+  return (await native?.privateMediaRoute?.()) === true;
+}
+
+export function onHeadsetDisconnected(callback: () => void) {
+  return native?.addListener?.('onAudioBecomingNoisy', callback);
 }

@@ -13,7 +13,7 @@ jest.mock('@/features/voice/useVoiceCommands', () => ({ useVoiceCommands: jest.f
 
 const INTERACTIVE_ROLES = ['button', 'switch', 'adjustable', 'link'] as const;
 
-// The camera has one status preview and eight controls in one bar.
+// The camera has one status preview and eight controls.
 const SCREENS: { url: string; maxControls: number; minControls?: number }[] = [
   { url: '/welcome', maxControls: 4, minControls: 4 },
   { url: '/tutorial', maxControls: 5 },
@@ -116,13 +116,17 @@ describe('large text and short camera layouts', () => {
     for (const name of ['background', 'lighting', 'framing', 'feedback']) {
       fireEvent.press(rail.getByTestId('camera-mode-' + name));
       expect(useSession.getState().mode).toBe(name);
-      expect(rail.getAllByRole('button').map((b) => b.props.testID)).toEqual([
-        'camera-home',
-        ...modes.map((m) => 'camera-mode-' + m),
-        'camera-flip',
-        'camera-tools',
-        'camera-record',
-      ]);
+      const strip = screen.getByTestId('camera-scroll-controls');
+      expect(Boolean(strip.props.horizontal)).toBe(size.width === 390);
+      const actions = within(strip)
+        .getAllByRole('button')
+        .map((item) => item.props.testID);
+      const expectedModes = modes.map((m) => 'camera-mode-' + m);
+      expect(actions).toEqual(
+        size.width === 390 ? expectedModes : ['camera-home', ...expectedModes, 'camera-tools'],
+      );
+      expect(within(strip).queryByTestId('camera-flip')).toBeNull();
+      expect(screen.getAllByTestId('camera-flip')).toHaveLength(1);
       expect(interactiveElements()).toHaveLength(9);
       for (const m of modes) {
         expect(rail.getByTestId('camera-mode-' + m).props.accessibilityState.selected).toBe(
@@ -139,7 +143,7 @@ describe('large text and short camera layouts', () => {
         'Tools',
         'Record',
       ]) {
-        expect(rail.getAllByText(label)).toHaveLength(1);
+        expect(screen.getAllByText(label)).toHaveLength(1);
       }
       for (const icon of [
         'image-outline',
@@ -149,7 +153,7 @@ describe('large text and short camera layouts', () => {
         'pulse-outline',
         'construct-outline',
       ]) {
-        expect(rail.getAllByTestId('icon-' + icon, { includeHiddenElements: true })).toHaveLength(
+        expect(screen.getAllByTestId('icon-' + icon, { includeHiddenElements: true })).toHaveLength(
           1,
         );
       }
@@ -229,7 +233,8 @@ describe('camera guidance mode controls', () => {
       .outputs;
     expect(outputs).toHaveLength(2);
     expect(outputs).toContain(jest.mocked(useFrameOutput).mock.results.at(-1)!.value);
-    expect(interactiveElements()).toHaveLength(6);
+    expect(screen.getAllByTestId('camera-flip')).toHaveLength(1);
+    expect(interactiveElements()).toHaveLength(7);
     fireEvent.press(screen.getByTestId('camera-close-tools'));
     expect(cues.say).toHaveBeenLastCalledWith(
       expect.objectContaining({ id: 'sys.mode', text: 'Lighting mode', force: true }),
@@ -255,7 +260,8 @@ describe('camera guidance mode controls', () => {
     expect(
       screen.getByTestId('vision-camera', { includeHiddenElements: true }).props.outputs,
     ).toHaveLength(2);
-    expect(interactiveElements()).toHaveLength(6);
+    expect(screen.getAllByTestId('camera-flip')).toHaveLength(1);
+    expect(interactiveElements()).toHaveLength(7);
     fireEvent.press(screen.getByTestId('camera-close-tools'));
     fireEvent.press(screen.getByTestId('camera-mode-framing'));
     expect(screen.getByTestId('camera-mode-framing').props.accessibilityLabel).toBe(

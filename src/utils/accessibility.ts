@@ -38,16 +38,20 @@ export function useScreenAnnouncement(
 }
 
 /** True while VoiceOver (iOS) or TalkBack (Android) is on. Updates live. */
-export function useScreenReaderEnabled(): boolean {
-  const [enabled, setEnabled] = useState(false);
+export function useScreenReaderEnabled(initial = false): boolean {
+  const [enabled, setEnabled] = useState(initial);
   useEffect(() => {
     let mounted = true;
+    let changed = false;
     AccessibilityInfo.isScreenReaderEnabled()
       .then((value) => {
-        if (mounted) setEnabled(value);
+        if (mounted && !changed) setEnabled(value);
       })
       .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setEnabled);
+    const sub = AccessibilityInfo.addEventListener('screenReaderChanged', (value) => {
+      changed = true;
+      setEnabled(value);
+    });
     return () => {
       mounted = false;
       sub.remove();

@@ -235,14 +235,26 @@ export default function ReviewScreen() {
             disabled={busy}
             testID="review-retake"
           />
-          <AccessibleButton
-            icon={recording.savedToPhotos ? 'checkmark-circle-outline' : 'download-outline'}
-            label={recording.savedToPhotos ? t.savedLabel : t.save.label}
-            hint={t.save.hint}
-            onPress={() => void save()}
-            disabled={busy}
-            testID="review-save"
-          />
+          {recording.savedToPhotos ? (
+            <Text
+              testID="review-saved"
+              style={[
+                typography.body,
+                { color: colors.textPrimary, textAlign: 'center', marginVertical: spacing.md },
+              ]}
+            >
+              {t.savedLabel}
+            </Text>
+          ) : (
+            <AccessibleButton
+              icon="download-outline"
+              label={t.save.label}
+              hint={t.save.hint}
+              onPress={() => void save()}
+              disabled={busy}
+              testID="review-save"
+            />
+          )}
           <AccessibleButton
             icon="share-outline"
             label={t.share.label}
