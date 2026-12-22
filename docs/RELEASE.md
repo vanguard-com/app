@@ -17,8 +17,8 @@ building the wrong app. EAS profiles explicitly set the same environment variabl
 | preview     | No launcher/menu or development discovery  | Internal standalone APK | Internal Release, registered-device signing |
 | production  | Same release hardening as preview          | Store AAB               | Store Release archive/IPA                   |
 
-All keep `com.vanguard.lumi`, Expo version 1.0.0, iOS 16.4+ and Android API 29+.
-The iOS marketing version is 1.4 for the next Lumi AI App update. Development builds
+All keep `com.vanguard.lumi`, Expo version 2.0.0, iOS 16.4+ and Android API 29+.
+The iOS marketing version is 2.0 for the next Lumi AI App update. Development builds
 64-bit ARM plus x86_64 for emulators. Preview/production explicitly build arm64-v8a, matching
 the supported phones and CI; unsupported 32-bit ABIs are excluded because llama.rn is 64-bit.
 Preview and production

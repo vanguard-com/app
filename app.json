@@ -3,16 +3,16 @@
     "name": "Lumi",
     "slug": "lumi",
     "scheme": "lumi",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "platforms": ["ios", "android"],
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#050B14",
+    "backgroundColor": "#000000",
     "primaryColor": "#568BFF",
     "ios": {
       "bundleIdentifier": "com.vanguard.lumi",
-      "version": "1.4",
+      "version": "2.0",
       "supportsTablet": true,
       "deploymentTarget": "16.4",
       "infoPlist": {
@@ -50,7 +50,7 @@
       "versionCode": 1,
       "allowBackup": false,
       "adaptiveIcon": {
-        "backgroundColor": "#050B14",
+        "backgroundColor": "#000000",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -75,7 +75,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#050B14"
+          "backgroundColor": "#000000"
         }
       ],
       [

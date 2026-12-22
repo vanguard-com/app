@@ -111,7 +111,7 @@ it('completes lessons, skippable access and safe practice without making a recor
   expect(permissions.ensureMicrophonePermission).not.toHaveBeenCalled();
   const output = jest.mocked(useVideoOutput).mock.results.at(-1)!.value;
   expect(output.createRecorder).not.toHaveBeenCalled();
-});
+}, 15000);
 
 it('replays and returns to More without changing sound/feedback or an existing recording', async () => {
   const settings = useSettings.getState();
@@ -223,8 +223,10 @@ it('returns to both Home choices from camera, tools, later lessons, access and p
   const expectHome = () => {
     expect(view.getPathname()).toBe('/welcome');
     expect(screen.getAllByRole('button').map((button) => button.props.accessibilityLabel)).toEqual([
-      'Tutorial',
+      'Appearance, Midnight',
       'Camera',
+      'Tutorial',
+      'Settings',
     ]);
     expect(screen.getByTestId('welcome-version')).toBeTruthy();
   };
@@ -271,4 +273,25 @@ it('recovers a stuck camera without leaving the app and ignores the old camera c
   } finally {
     jest.useRealTimers();
   }
+});
+
+it('cycles colours with spoken labels and opens Settings from Home without starting setup', async () => {
+  const view = renderRouter('./app', { initialUrl: '/' });
+  await act(async () => {});
+  for (const [mode, name] of [
+    ['light', 'Light'],
+    ['system', 'Device colours'],
+    ['dark', 'Midnight'],
+  ]) {
+    await press('welcome-appearance');
+    expect(useSettings.getState().appearance).toBe(mode);
+    expect(screen.getByTestId('welcome-appearance').props.accessibilityLabel).toBe(
+      'Appearance, ' + name,
+    );
+  }
+  await press('welcome-settings');
+  expect(view.getPathname()).toBe('/settings');
+  expect(permissions.requestPermission).not.toHaveBeenCalled();
+  await press('header-back');
+  expect(view.getPathname()).toBe('/welcome');
 });

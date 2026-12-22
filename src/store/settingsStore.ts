@@ -16,7 +16,9 @@ export interface FeedbackToggles {
   voice: boolean;
 }
 
+export type Appearance = 'dark' | 'light' | 'system';
 export interface Settings {
+  appearance: Appearance;
   verbosity: Verbosity;
   liveFeedback: boolean;
   feedback: FeedbackToggles;
@@ -45,6 +47,7 @@ export const VOICE_RATE_RANGE = { min: 0.5, max: 2, step: 0.25 } as const;
 export const CUE_VOLUME_RANGE = { min: 0.1, max: 1, step: 0.1 } as const;
 
 export const defaultSettings: Settings = {
+  appearance: 'dark',
   verbosity: 'standard',
   liveFeedback: false,
   feedback: { eyeContact: true, expression: true, posture: true, voice: true },

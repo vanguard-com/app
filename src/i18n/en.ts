@@ -224,6 +224,15 @@ export const en = {
 
   onboarding: {
     title: 'Welcome to Lumi',
+    appearance: {
+      label: 'Appearance',
+      hint: 'Switch between Midnight, light and device colours',
+      dark: 'Midnight',
+      light: 'Light',
+      system: 'Device colours',
+    },
+    tutorialTitle: 'Tutorial',
+    nextStep: 'Next',
     screenAnnouncement: 'Welcome to Lumi',
     intro: 'Choose Tutorial for practice and permissions, or Camera to start filming.',
     home: { label: 'Home', hint: 'Returns to Tutorial and Camera' },
@@ -534,6 +543,7 @@ export const en = {
       sound: 'Sound',
       noSound: 'None recorded',
       inFrame: 'Time fully in frame',
+      inFrameShort: 'In frame',
       lighting: 'Time well lit',
       darkEnd: 'Dark at end',
       facing: 'Facing camera',

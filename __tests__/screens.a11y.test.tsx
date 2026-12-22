@@ -15,7 +15,7 @@ const INTERACTIVE_ROLES = ['button', 'switch', 'adjustable', 'link'] as const;
 
 // The camera has one status preview and eight controls in one bar.
 const SCREENS: { url: string; maxControls: number; minControls?: number }[] = [
-  { url: '/welcome', maxControls: 2, minControls: 2 },
+  { url: '/welcome', maxControls: 4, minControls: 4 },
   { url: '/tutorial', maxControls: 5 },
   { url: '/practice', maxControls: 4 },
   { url: '/permissions', maxControls: 6 },
@@ -103,12 +103,15 @@ describe('large text and short camera layouts', () => {
     { width: 375, height: 667, scale: 2, fontScale: 2.5 },
     { width: 812, height: 375, scale: 2, fontScale: 1 },
   ])('keeps all controls scrollable without adding an analysis output: %j', async (size) => {
-    jest.spyOn(Native, 'useWindowDimensions').mockReturnValue(size);
+    jest
+      .spyOn(jest.requireActual<typeof Native>('react-native'), 'useWindowDimensions')
+      .mockReturnValue(size);
     useSettings.getState().update({ onboardingComplete: true });
     renderRouter('./app', { initialUrl: '/camera' });
     await act(async () => {});
     expect(screen.getByTestId('camera-scroll-controls')).toBeTruthy();
     const rail = within(screen.getByTestId('camera-toolbar'));
+    expect(Boolean(screen.queryByTestId('floating-shutter'))).toBe(size.width === 390);
     const modes = ['framing', 'lighting', 'feedback', 'background'];
     for (const name of ['background', 'lighting', 'framing', 'feedback']) {
       fireEvent.press(rail.getByTestId('camera-mode-' + name));

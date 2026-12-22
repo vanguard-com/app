@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
+import { Underlight } from './Sapphire';
 import { useTheme } from '@/theme';
 
 /** Standard non-camera screen: safe area, themed background, scrolls when text is large. */
@@ -11,6 +12,7 @@ export function Screen({ children }: { children: ReactNode }) {
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: colors.background }]}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {scheme === 'dark' ? <Underlight /> : null}
       <ScrollView
         style={styles.fill}
         contentContainerStyle={{
@@ -18,7 +20,8 @@ export function Screen({ children }: { children: ReactNode }) {
           width: '100%',
           maxWidth: 640,
           alignSelf: 'center',
-          padding: spacing.lg,
+          paddingHorizontal: spacing.lg,
+          paddingTop: spacing.sm,
           paddingBottom: spacing.xl,
         }}
       >

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 
 import { applyAudioSession } from '@/audio/audioSession';
-import { AccessibleButton, EmptyState, Screen, ScreenHeader } from '@/components';
+import { AccessibleButton, EmptyState, Icon, Screen, ScreenHeader } from '@/components';
+import { Meter } from '@/components/Sapphire';
 import { cardStyle } from '@/components/cardStyle';
 import { cues } from '@/cues';
 import { hasMicrophonePermission, hasSpeechPermission } from '@/features/permissions/permissions';
@@ -224,7 +225,6 @@ export default function ReviewScreen() {
             hint={t.play.hint}
             onPress={() => play()}
             disabled={busy}
-            style={{ minHeight: 96 }}
             testID="review-play"
           />
           <AccessibleButton
@@ -272,61 +272,112 @@ export default function ReviewScreen() {
 function ResultsList({ recording, detailed }: { recording: RecordingInfo; detailed: boolean }) {
   const theme = useTheme();
   const { colors, typography, spacing } = theme;
+  const { width, height, fontScale } = useWindowDimensions();
   const { rows, missing } = recordingResults(recording, detailed);
+  const metric = rows.find((row) => row.label === t.results.inFrame);
+  const percent = recording.recordingSummary?.inFramePercent;
+  const size = Math.min(272, width - 64, height * 0.31);
+  const showMeter = metric && percent != null && size >= 192 * fontScale;
+  const remaining = showMeter ? rows.filter((row) => row !== metric) : rows;
   return (
-    <View
-      style={[cardStyle(theme), { marginBottom: spacing.lg, borderColor: colors.divider }]}
-      testID="review-results"
-    >
-      {rows.map((row, index) => (
+    <>
+      {showMeter ? (
         <View
-          key={row.label}
+          testID="review-meter"
           accessible
-          accessibilityLabel={`${row.label}, ${row.value}${row.tip ? `. ${row.tip}` : ''}`}
-          style={[
-            styles.row,
-            {
-              paddingHorizontal: spacing.md,
-              paddingVertical: spacing.sm + 4,
-              borderTopWidth: index ? StyleSheet.hairlineWidth : 0,
-              borderTopColor: colors.divider,
-            },
-          ]}
+          accessibilityLabel={[metric.label, metric.value, metric.tip].filter(Boolean).join(', ')}
+          style={{ alignItems: 'center', marginBottom: spacing.md }}
         >
-          <Text style={[typography.body, styles.label, { color: colors.textPrimary }]}>
-            {row.label}
-          </Text>
-          <View style={styles.value}>
-            <Text style={[typography.label, { color: colors.textPrimary, textAlign: 'right' }]}>
-              {row.value}
+          <View
+            style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Meter value={percent} light={theme.scheme === 'light'} />
+            <Text
+              style={{
+                color: colors.textPrimary,
+                fontWeight: '700',
+                fontSize: 44,
+                letterSpacing: -1,
+              }}
+            >
+              {metric.value}
             </Text>
-            {row.tip ? (
-              <Text style={[typography.body, { color: colors.accent, textAlign: 'right' }]}>
-                {row.tip}
-              </Text>
-            ) : null}
+            <Text style={[typography.label, { color: colors.textPrimary }]}>
+              {t.results.inFrameShort}
+            </Text>
           </View>
-        </View>
-      ))}
-      {missing.length ? (
-        <View
-          accessible
-          accessibilityLabel={strings.review.results.spokenMissing(
-            missing.map((name) => name.toLowerCase()),
-          )}
-          style={{
-            paddingHorizontal: spacing.md,
-            paddingVertical: spacing.sm + 4,
-            borderTopWidth: StyleSheet.hairlineWidth,
-            borderTopColor: colors.divider,
-          }}
-        >
-          <Text style={[typography.body, { color: colors.textSecondary }]}>
-            {strings.review.results.spokenMissing(missing.map((name) => name.toLowerCase()))}
-          </Text>
+          {metric.tip ? (
+            <Text
+              style={[typography.caption, { textAlign: 'center', color: colors.textSecondary }]}
+            >
+              {metric.tip}
+            </Text>
+          ) : null}
         </View>
       ) : null}
-    </View>
+      <View
+        style={[cardStyle(theme), { marginBottom: spacing.lg, borderColor: colors.divider }]}
+        testID="review-results"
+      >
+        {remaining.map((row, index) => (
+          <View
+            key={row.label}
+            accessible
+            accessibilityLabel={`${row.label}, ${row.value}${row.tip ? `. ${row.tip}` : ''}`}
+            style={[
+              styles.row,
+              {
+                paddingHorizontal: spacing.md,
+                paddingVertical: spacing.sm + 4,
+                borderTopWidth: index ? StyleSheet.hairlineWidth : 0,
+                borderTopColor: colors.divider,
+              },
+            ]}
+          >
+            {row.label === t.results.length || row.label === t.results.smiling ? (
+              <View style={{ marginRight: spacing.sm }}>
+                <Icon
+                  name={row.label === t.results.length ? 'film-outline' : 'happy-outline'}
+                  size={23}
+                  color={colors.textPrimary}
+                />
+              </View>
+            ) : null}
+            <Text style={[typography.body, styles.label, { color: colors.textPrimary }]}>
+              {row.label}
+            </Text>
+            <View style={styles.value}>
+              <Text style={[typography.label, { color: colors.textPrimary, textAlign: 'right' }]}>
+                {row.value}
+              </Text>
+              {row.tip ? (
+                <Text style={[typography.body, { color: colors.accent, textAlign: 'right' }]}>
+                  {row.tip}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        ))}
+        {missing.length ? (
+          <View
+            accessible
+            accessibilityLabel={strings.review.results.spokenMissing(
+              missing.map((name) => name.toLowerCase()),
+            )}
+            style={{
+              paddingHorizontal: spacing.md,
+              paddingVertical: spacing.sm + 4,
+              borderTopWidth: StyleSheet.hairlineWidth,
+              borderTopColor: colors.divider,
+            }}
+          >
+            <Text style={[typography.body, { color: colors.textSecondary }]}>
+              {strings.review.results.spokenMissing(missing.map((name) => name.toLowerCase()))}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    </>
   );
 }
 

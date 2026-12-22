@@ -22,8 +22,7 @@ export default function PermissionSetup() {
   const narration = useNarration('access.intro', t.accessIntro);
   return (
     <Screen>
-      <ScreenHeader title={t.accessTitle} announce={false} />
-      <HomeButton />
+      <ScreenHeader title={t.accessTitle} announce={false} action={<HomeButton compact />} />
       <Text style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.lg }]}>
         {t.accessIntro}
       </Text>
