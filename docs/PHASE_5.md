@@ -4,13 +4,13 @@ Implementation is on `phase-5-background`. Keep the PR unmerged until the phone 
 
 ## Background objects and warnings
 
-Framing and Background share one VisionCamera frame output. ML Kit faces run at most 12 times per second; bundled COCO SSD MobileNet runs once per second through fast-tflite and the GPU resizer. Lighting and Feedback continue to replace that output, rather than adding a second Android ImageAnalysis use case. Automatic zoom remains in Framing only.
+Framing and Background share one VisionCamera frame output. ML Kit faces run at most 12 times per second; bundled EfficientDet-Lite2 (which replaced COCO SSD MobileNet after 2.0) runs once per second through fast-tflite and the GPU resizer. Lighting and Feedback continue to replace that output, rather than adding a second Android ImageAnalysis use case. Automatic zoom remains in Framing only.
 
 The detector requires confidence 0.55 and two matching observations. Tracks expire after 2.5 seconds. Model letterboxing, rotation and mirroring are inverted before native camera-to-preview conversion. Positions refer to the visible preview. The tracked presenter's person box is omitted from the spoken list. The list is limited to six distinct object/position pairs. Missing or uncertain detections never imply that a background is clear.
 
 Priority 3 warnings cover a newly observed moving person outside the presenter, three nearby objects around the face, and strong backlight. COCO does **not** contain a window or bookshelf category. A backlight warning therefore says “Bright area behind you, possibly a window”; the app does not invent those object labels. This is a practical limit of the requested COCO detector. Thresholds and the moving-person heuristic need phone calibration.
 
-The model is `assets/models/coco-ssd-mobilenet.tflite`, 4,183,312 bytes, Apache 2.0. Its official TensorFlow archive URL, SHA-256, tensor contract and licence are included beside it. Linux LiteRT 2.3.0 verified uint8 RGB `[1,300,300,3]` and all four output shapes. An actual inference on TensorFlow's Grace Hopper photograph identified a person with confidence 0.71875. This is a model smoke check, not an accuracy benchmark or phone timing result. No test photograph is committed.
+The original model, replaced after 2.0 (see the end of DECISIONS.md), was `assets/models/coco-ssd-mobilenet.tflite`, 4,183,312 bytes, Apache 2.0. Its official TensorFlow archive URL, SHA-256, tensor contract and licence are included beside it. Linux LiteRT 2.3.0 verified uint8 RGB `[1,300,300,3]` and all four output shapes. An actual inference on TensorFlow's Grace Hopper photograph identified a person with confidence 0.71875. This is a model smoke check, not an accuracy benchmark or phone timing result. No test photograph is committed.
 
 ## Model availability and compatibility
 

@@ -747,8 +747,8 @@ export default function CameraScreen() {
     viewport.width >= 360 &&
     viewport.fontScale <= 1.3 &&
     viewport.height > viewport.width;
-  const stripWidth = Math.min(520, viewport.width - insets.left - insets.right - 16);
-  const railWidth = Math.min(viewport.width * 0.44, 126 * Math.max(1, viewport.fontScale), 220);
+  const stripWidth = Math.min(460, viewport.width - insets.left - insets.right - 16);
+  const railWidth = Math.min(viewport.width * 0.4, 104 * Math.max(1, viewport.fontScale), 200);
   const usableHeight = Math.max(160, viewport.height - edge.top - edge.bottom);
   const locked = phase !== 'idle';
   const calibration =
@@ -1193,7 +1193,7 @@ export default function CameraScreen() {
                   backgroundColor: sapphire.backplate,
                   alignSelf: 'flex-end',
                   borderColor: outline,
-                  width: Math.min(210, 106 * Math.max(1, viewport.fontScale)),
+                  width: Math.min(200, 96 * Math.max(1, viewport.fontScale)),
                   maxWidth: '100%',
                 },
               ]}
@@ -1265,7 +1265,7 @@ export default function CameraScreen() {
                   width: floating ? stripWidth : railWidth,
                   backgroundColor: sapphire.backplate,
                   borderColor: outline,
-                  padding: floating ? 4 : 6,
+                  padding: floating ? 2 : 4,
                 },
               ]}
             >
@@ -1275,7 +1275,7 @@ export default function CameraScreen() {
                 testID="camera-scroll-controls"
                 style={{ flexShrink: 1, flexGrow: 0 }}
                 contentContainerStyle={{
-                  gap: floating ? 2 : 6,
+                  gap: 2,
                   flexGrow: 1,
                   justifyContent: 'space-evenly',
                 }}
@@ -1394,10 +1394,10 @@ function CameraAction({
         },
       ]}
     >
-      <Icon name={icon} color={palette.text} size={stripWidth ? 24 : 26} />
+      <Icon name={icon} color={palette.text} size={stripWidth ? 20 : 22} />
       {selected ? (
-        <View style={{ position: 'absolute', top: 5, right: 5 }}>
-          <Icon name="checkmark-circle" color={palette.text} size={18} />
+        <View style={{ position: 'absolute', top: 4, right: 4 }}>
+          <Icon name="checkmark-circle" color={palette.text} size={16} />
         </View>
       ) : null}
       <Text
@@ -1430,14 +1430,14 @@ const styles = StyleSheet.create({
   actionText: { ...captureFont, fontWeight: '600', textAlign: 'center', marginTop: 3 },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   shutterRow: { alignItems: 'center', justifyContent: 'center', minHeight: 104 },
-  pill: { width: 106, borderRadius: 24, borderWidth: 1 },
+  pill: { width: 96, borderRadius: 22, borderWidth: 1 },
   toolbar: {
     alignSelf: 'flex-end',
-    minWidth: 100,
-    borderRadius: 24,
+    minWidth: 88,
+    borderRadius: 22,
     borderWidth: 1,
-    padding: 6,
-    gap: 6,
+    padding: 4,
+    gap: 4,
   },
   layerControls: { zIndex: 2, flexDirection: 'row' },
   guidance: {

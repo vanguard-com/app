@@ -1,7 +1,7 @@
 import type { Movements } from './faceLandmarker';
 import { FEEDBACK } from './config';
 
-export type Expression = keyof Movements;
+export type Expression = keyof Movements | 'angry' | 'surprised';
 const thresholds: Movements = {
   wide: 0.35,
   squint: 0.62,
@@ -11,7 +11,7 @@ const thresholds: Movements = {
   jaw: 0.4,
   smile: 0.6,
 };
-const keys = Object.keys(thresholds) as Expression[];
+const keys = Object.keys(thresholds) as (keyof Movements)[];
 
 // Scores measure visible movement. Several can be high for the same gesture.
 export function strongestMovement(
@@ -19,8 +19,13 @@ export function strongestMovement(
   neutral: Movements | null,
   smiling: boolean | null,
 ): Expression | undefined {
-  const strong = (key: Expression) =>
+  const strong = (key: keyof Movements) =>
     values[key] >= Math.max(thresholds[key], neutral ? neutral[key] + 0.16 : 0);
+  // Looks need two matching movements. They describe appearance, never how someone feels.
+  if (!strong('smile') && !smiling) {
+    if (strong('browsDown') && (strong('frown') || strong('wide'))) return 'angry';
+    if (strong('browsUp') && (strong('wide') || strong('jaw'))) return 'surprised';
+  }
   if (strong('wide')) return 'wide';
   // A broad smile also lifts cheeks, narrows eyes and can pull brows down.
   if (strong('smile') || smiling) return 'smile';

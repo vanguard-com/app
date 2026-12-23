@@ -34,14 +34,14 @@ function process(extra: object = {}) {
   return frame;
 }
 function resources() {
-  const boxes = new Float32Array(40);
+  const boxes = new Float32Array(100);
   boxes.set([0.1, 0.1, 0.5, 0.3]);
-  const classes = new Float32Array(10);
+  const classes = new Float32Array(25);
   classes[0] = 43;
-  const scores = new Float32Array(10);
+  const scores = new Float32Array(25);
   scores[0] = 0.9;
   const resized = {
-    getPixelBuffer: () => new Uint8Array(300 * 300 * 3).buffer,
+    getPixelBuffer: () => new Uint8Array(448 * 448 * 3).buffer,
     dispose: jest.fn(),
   };
   return {

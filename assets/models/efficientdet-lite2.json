@@ -1,0 +1,13 @@
+{
+  "source": "https://storage.googleapis.com/download.tensorflow.org/models/tflite/task_library/object_detection/android/lite-model_efficientdet_lite2_detection_metadata_1.tflite",
+  "sha256": "6fd32c84ab1eb0f7e7f3a7a20a20d7df1530daa8378728f7c79571096286bd52",
+  "bytes": 7557887,
+  "license": "Apache-2.0",
+  "input": "uint8 [1,448,448,3] RGB, contain letterbox",
+  "outputs": [
+    "float32 [1,25,4] ymin,xmin,ymax,xmax",
+    "float32 [1,25] zero-based sparse COCO classes",
+    "float32 [1,25] confidence",
+    "float32 [1] count"
+  ]
+}

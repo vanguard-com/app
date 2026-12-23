@@ -16,8 +16,10 @@ llumi does not send camera images, videos, face landmarks or scene prompts to an
 
 llumi uses face position, head angle and eye and mouth measurements to help you stay
 in frame and look toward the lens. In Feedback mode, MediaPipe can describe visible
-movements of your eyes, brows and mouth. These estimates can be wrong. The app does
-not identify people, infer emotions, build identity profiles or use face data for advertising.
+movements of your eyes, brows and mouth. When 2 of these movements happen together, it can say how
+your face may look to a viewer, such as angry or surprised. This describes appearance on camera. It
+does not measure how you feel. These estimates can be wrong. The app does not identify people, detect
+your emotional state, build identity profiles or use face data for advertising.
 
 Face analysis runs on your device. Face crops, landmark coordinates and movement scores
 are processed in memory and are not written to the recording history. Optional resting-face

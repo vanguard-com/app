@@ -9,6 +9,8 @@ const movements = {
   frown: 'Mouth corners turned down.',
   jaw: 'Mouth open.',
   smile: 'Smiling.',
+  angry: 'You may look angry.',
+  surprised: 'You may look surprised.',
 };
 function expressionText(value: FeedbackObservation) {
   if (value.eyesClosed) return 'Eyes appear closed.';
@@ -234,42 +236,45 @@ export const en = {
     tutorialTitle: 'Tutorial',
     nextStep: 'Next',
     screenAnnouncement: 'Welcome to llumi',
-    intro: 'Choose Tutorial for practice and permissions, or Camera to start filming.',
+    intro:
+      'Choose Camera to start filming, Tutorial to practise, or Approvals to choose what llumi can use.',
     home: { label: 'Home', hint: 'Returns to Tutorial and Camera' },
-    start: { label: 'Tutorial', hint: 'Practise each mode or skip to permissions' },
+    start: { label: 'Tutorial', hint: 'Short lessons, one per mode' },
+    approvals: { label: 'Approvals', hint: 'Explains and allows camera, microphone and Photos' },
+    needsApproval: 'Needs approval',
     skip: { label: 'Camera', hint: 'Opens the camera or helps you allow camera access' },
     again: { label: 'Listen again', hint: 'Reads this page aloud' },
     next: { label: 'Continue', hint: 'Next step' },
-    skipLessons: { label: 'Set up access', hint: 'Skips the remaining lessons' },
+    skipLessons: { label: 'Approvals', hint: 'Skips the remaining lessons' },
     lesson: (step: number, total: number) => `Lesson ${step} of ${total}`,
     lessons: [
       {
         title: 'Camera controls',
-        text: 'Home returns to Tutorial and Camera. Swipe through the modes to choose guidance. Flip camera is separate and works while filming. Record is at the bottom. Tap again to stop. Tap the preview for status. Earphones help keep screen reader speech out of videos.',
+        text: 'Swipe the bar to choose a mode. Tap Record to start and again to stop. Tap the preview to hear what to do.',
         actions: ['Try Record', 'Stop practice recording'],
         responses: ['Practice recording. Tap again to stop.', 'Stopped. Nothing was saved.'],
       },
       {
         title: 'Framing mode',
-        text: 'In Tone and voice, beeps help after four seconds of the same correction. In Tone only, they start immediately. Keep your head still. Slide the phone towards the beep. Right ear means slide right, left ear means slide left. High means tilt up, low means tilt down. A chime and vibration confirm your shot.',
+        text: 'Beeps start if you stay off target for four seconds. Move the phone towards the beep: high means raise, low means lower. A chime means your face is in frame.',
         actions: ['Try a framing cue', 'Practise moving left'],
         responses: ['Move phone left.', 'Face in frame.'],
       },
       {
         title: 'Lighting mode',
-        text: 'Lighting checks your face automatically. A dim face can look dark even in a bright room. For a guided turn towards brighter light, choose Light scan in Tools.',
+        text: 'llumi checks the light on your face and in the room. To find brighter light, choose Light scan in Tools.',
         actions: ['Try a light check', 'Practise facing the light'],
         responses: ['Light behind you. Turn to face the light.', 'Lighting good.'],
       },
       {
         title: 'Feedback mode',
-        text: 'Feedback describes eye, brow and mouth movements. Face the camera on your own. For a personal baseline, choose Tools, then Calibrate face.',
+        text: 'llumi describes how your face and posture look. Face the camera on your own. Calibrate face learns your resting face.',
         actions: ['Try a posture tip', 'Practise turning off posture tips'],
         responses: ['Sit up straight.', 'Practice tip off. Your settings are unchanged.'],
       },
       {
         title: 'Background mode',
-        text: 'llumi reads nearby objects automatically. Tap the preview to hear them again. Tools offers a more detailed estimate with an optional download.',
+        text: 'llumi reads out objects around you. Tap the preview to hear them again. For more detail, choose Describe scene in Tools.',
         actions: ['Try an object list', 'Try Describe'],
         responses: [
           'Example. Chair and window.',
@@ -300,7 +305,7 @@ export const en = {
     accessIntro:
       'Camera access is needed to film. The rest is optional. Choose each permission separately.',
     needCamera: 'Allow the camera above to start filming.',
-    accessTitle: 'Set up access',
+    accessTitle: 'Approvals',
     accessStep: (step: number, total: number) => `Access ${step} of ${total}`,
     finish: { label: 'Open camera', hint: 'Finishes setup' },
     replayFinish: { label: 'Finish tutorial', hint: 'Returns to settings' },
@@ -384,7 +389,7 @@ export const en = {
     selected: (name: string) => `${name} selected`,
     faceOnly: 'Only face tracking is available for now.',
     guidanceHelp:
-      'In Tone and voice, beeps help after four seconds of the same correction. In Tone only, they start immediately. Keep your head still. Slide the phone towards the beep. Right ear means slide right, left ear means slide left. High means tilt up. Low means tilt down. Faster beeps mean you’re closer. A chime and vibration confirm your shot.',
+      'In Tone and voice, beeps help after four seconds of the same correction. In Tone only, they start immediately. Keep your head still. Slide the phone towards the beep. Right ear means slide right, left ear means slide left. A high beep means raise the phone. A low beep means lower it. Faster beeps mean you’re closer. A chime and vibration confirm your shot.',
   },
 
   shot: {
@@ -423,10 +428,16 @@ export const en = {
       good: 'Face in frame.',
       left: 'Move phone left.',
       right: 'Move phone right.',
-      up: 'Tilt phone up.',
-      down: 'Tilt phone down.',
+      up: 'Raise phone.',
+      down: 'Lower phone.',
       back: 'Move phone back.',
       closer: 'Move phone closer.',
+    },
+    lastSeen: {
+      left: 'Face last seen on the left. Move phone left.',
+      right: 'Face last seen on the right. Move phone right.',
+      up: 'Face last seen at the top. Raise phone.',
+      down: 'Face last seen at the bottom. Lower phone.',
     },
     widening: 'Widening the shot.',
     zooming: 'Zooming in slightly.',
@@ -613,7 +624,7 @@ export const en = {
   },
 
   permissions: {
-    title: 'App access',
+    title: 'Approvals',
     names: {
       camera: 'Camera',
       microphone: 'Microphone',
@@ -642,7 +653,7 @@ export const en = {
     allow: { label: 'Allow access', hint: 'Asks your phone for permission' },
     skip: { label: 'Skip', hint: 'Continues without this access' },
     granted: 'Access allowed',
-    failed: 'Access could not be requested. Try again in Settings, More, App access.',
+    failed: 'Access could not be requested. Try again in Approvals on Home.',
     speechRequiresMic: 'Spoken commands need the microphone first.',
     optional: 'Optional.',
     manageIntro: 'Choose an access type. Your phone settings have the final say.',
@@ -763,7 +774,7 @@ export const en = {
     aboutBody:
       'llumi analyses video on your phone. Face detection by Google ML Kit may send usage data to Google. Spoken commands may use Apple or Google speech services. Optional model downloads come from Hugging Face. See the Privacy policy for details.',
     licences:
-      'Licences: MoveNet Lightning, COCO SSD MobileNet and SmolVLM2 under Apache 2.0. Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use at ai.google.dev/gemma/terms. Google does not endorse llumi.',
+      'Licences: MoveNet Lightning, EfficientDet-Lite2 and SmolVLM2 under Apache 2.0. Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use at ai.google.dev/gemma/terms. Google does not endorse llumi.',
     debugEnabled: 'Debug overlay on',
     debugDisabled: 'Debug overlay off',
   },

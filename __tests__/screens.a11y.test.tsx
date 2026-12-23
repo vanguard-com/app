@@ -15,7 +15,7 @@ const INTERACTIVE_ROLES = ['button', 'switch', 'adjustable', 'link'] as const;
 
 // The camera has one status preview and eight controls.
 const SCREENS: { url: string; maxControls: number; minControls?: number }[] = [
-  { url: '/welcome', maxControls: 4, minControls: 4 },
+  { url: '/welcome', maxControls: 5, minControls: 5 },
   { url: '/tutorial', maxControls: 5 },
   { url: '/practice', maxControls: 4 },
   { url: '/permissions', maxControls: 6 },

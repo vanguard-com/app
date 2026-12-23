@@ -478,3 +478,32 @@ primary button drops its blue fill so its dashed border shows it is unavailable.
 Subject button stacks its icon above the text so it never overlaps Record. `expo-asset` was
 added because `expo-font` (used by the icons) needs it; neither adds a native permission or a
 network service.
+
+## Tester feedback after 2.0
+
+Owner approved 7 fixes from tester feedback, then a stronger bundled model.
+
+- Lighting judges the face and room together. A face alone no longer reports “too dark”, because skin
+  tone changes its brightness. Backlight needs a near-white source behind the face or a silhouette.
+  Faces under 35/255 are still dark. Thresholds need phone checks across skin tones and rooms.
+- After a face leaves the picture, guidance names the side it left by for up to 8 seconds, then
+  returns to the sweep instruction. A face that vanishes mid-picture never gets a direction.
+- “Raise phone” and “Lower phone” replace “Tilt”, matching the slide used for left and right.
+- Home has a direct Approvals button. Camera says “Needs approval” and still opens approvals.
+- Each lesson has at most 3 short sentences.
+- 2 matching movements can produce “You may look angry” or “You may look surprised”. Smiles take
+  precedence. PRIVACY.md describes this as appearance on camera, never a reading of feelings.
+- Camera icons, padding and side bar are smaller. Touch areas remain at least 72 points.
+
+EfficientDet-Lite2 (Apache 2.0, 7.2 MB) replaces COCO SSD MobileNet (4 MB). Source, SHA-256 and tensor
+contract are in `assets/models/efficientdet-lite2.json`. Both know the same 80 object types. On 160
+indoor COCO val2017 photos, counting 706 objects over 0.5% of the photo and excluding people:
+
+| Model and app threshold    | Objects found | Names something absent |
+| -------------------------- | ------------- | ---------------------- |
+| COCO SSD MobileNet at 0.55 | 25%           | 12%                    |
+| EfficientDet-Lite2 at 0.50 | 46%           | 5%                     |
+
+Lite2 took about 2.5 times longer on a desktop CPU (40 ms against 16 ms). It still runs once per
+second. Speed and heat on phones are unmeasured. A 600-type Open Images SSD found 4% of the same objects and was
+rejected.

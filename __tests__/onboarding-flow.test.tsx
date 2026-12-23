@@ -214,7 +214,26 @@ it('opens the access page for a missing camera without prompting for other permi
   expect(permissions.ensureSpeechPermission).not.toHaveBeenCalled();
 });
 
-it('returns to both Home choices from camera, tools, later lessons, access and practice', async () => {
+it('opens approvals from Home and says when the camera still needs one', async () => {
+  const view = renderRouter('./app', { initialUrl: '/' });
+  await act(async () => {});
+  const camera = () => screen.getByTestId('welcome-skip');
+  expect(camera().props.accessibilityLabel).toBe('Camera, needs approval');
+  expect(screen.getByText('Needs approval')).toBeTruthy();
+  await press('welcome-approvals');
+  expect(view.getPathname()).toBe('/permissions');
+  for (const kind of permissions.PERMISSION_KINDS)
+    expect(screen.getByTestId('permission-' + kind)).toBeTruthy();
+  expect(permissions.requestPermission).not.toHaveBeenCalled();
+  (VisionCamera as unknown as { cameraPermissionStatus: string }).cameraPermissionStatus =
+    'authorized';
+  await press('onboarding-home');
+  expect(view.getPathname()).toBe('/welcome');
+  expect(camera().props.accessibilityLabel).toBe('Camera');
+  expect(screen.queryByText('Needs approval')).toBeNull();
+});
+
+it('returns to every Home choice from camera, tools, later lessons, approvals and practice', async () => {
   useSettings.getState().update({ onboardingComplete: true, permissionsReviewed: true });
   (VisionCamera as unknown as { cameraPermissionStatus: string }).cameraPermissionStatus =
     'authorized';
@@ -226,6 +245,7 @@ it('returns to both Home choices from camera, tools, later lessons, access and p
       'Appearance, Midnight',
       'Camera',
       'Tutorial',
+      'Approvals',
       'Settings',
     ]);
     expect(screen.getByTestId('welcome-version')).toBeTruthy();

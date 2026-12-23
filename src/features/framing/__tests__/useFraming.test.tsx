@@ -79,6 +79,10 @@ describe('preview-to-phone guidance integration', () => {
       jest.advanceTimersByTime(1200);
     });
     expect(cues.guideTone).not.toHaveBeenCalled();
+    expect(result.current.statusText).toBe('Face last seen on the right. Move phone right.');
+    expect(cues.say).toHaveBeenLastCalledWith(
+      expect.objectContaining({ text: 'Face last seen on the right. Move phone right.' }),
+    );
     unmount();
   });
 

@@ -14,6 +14,10 @@ export interface TrackedObject extends Detection {
 }
 export type BackgroundWarning = 'bright' | 'person' | 'clutter';
 export const STALE_MS = 2500;
+/** Tensor contract of the bundled EfficientDet-Lite2 model. */
+export const OBJECT_INPUT_SIZE = 448;
+export const MAX_DETECTIONS = 25;
+export const MIN_OBJECT_SCORE = 0.5;
 
 export function parseDetections(outputs: readonly ArrayBuffer[]): Detection[] {
   'worklet';
@@ -23,21 +27,21 @@ export function parseDetections(outputs: readonly ArrayBuffer[]): Detection[] {
     scores = new Float32Array(outputs[2]),
     count = new Float32Array(outputs[3])[0];
   if (
-    boxes.length !== 40 ||
-    classes.length !== 10 ||
-    scores.length !== 10 ||
+    boxes.length !== MAX_DETECTIONS * 4 ||
+    classes.length !== MAX_DETECTIONS ||
+    scores.length !== MAX_DETECTIONS ||
     !Number.isFinite(count)
   )
     return [];
   const result: Detection[] = [];
-  for (let i = 0; i < Math.min(10, count); i++) {
+  for (let i = 0; i < Math.min(MAX_DETECTIONS, count); i++) {
     const label = COCO_LABELS[Math.round(classes[i])];
     const y = boxes[i * 4],
       x = boxes[i * 4 + 1],
       height = boxes[i * 4 + 2] - y,
       width = boxes[i * 4 + 3] - x;
     if (
-      scores[i] >= 0.55 &&
+      scores[i] >= MIN_OBJECT_SCORE &&
       label &&
       label !== '???' &&
       [x, y, width, height, scores[i]].every(Number.isFinite) &&

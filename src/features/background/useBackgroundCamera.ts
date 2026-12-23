@@ -20,6 +20,7 @@ import { sampleLuma, type Point } from '@/features/lighting/sample';
 import { analyseLighting, type LightingResult } from '@/features/lighting/model';
 import { strings } from '@/i18n';
 import {
+  OBJECT_INPUT_SIZE,
   ObjectTracker,
   STALE_MS,
   backgroundWarnings,
@@ -258,7 +259,8 @@ export function useBackgroundCamera(
                   const resized = resizer.resize(frame);
                   try {
                     const input = resized.getPixelBuffer();
-                    if (input.byteLength === 300 * 300 * 3) outputs = model.runSync([input]);
+                    if (input.byteLength === OBJECT_INPUT_SIZE * OBJECT_INPUT_SIZE * 3)
+                      outputs = model.runSync([input]);
                   } finally {
                     resized.dispose();
                   }
@@ -266,7 +268,7 @@ export function useBackgroundCamera(
                   // Some phones can create a GPU resizer but cannot read a particular frame.
                 }
               }
-              if (!outputs) outputs = model.runSync([cpuModelInput(frame, 300)]);
+              if (!outputs) outputs = model.runSync([cpuModelInput(frame, OBJECT_INPUT_SIZE)]);
               detections = parseDetections(outputs).map((d) => {
                 const b = d.box;
                 const corners = [
@@ -282,7 +284,7 @@ export function useBackgroundCamera(
                       frame.height,
                       frame.orientation,
                       frame.isMirrored,
-                      300,
+                      OBJECT_INPUT_SIZE,
                     ),
                   ),
                 );

@@ -18,6 +18,10 @@ import { useSettings } from '@/store/settingsStore';
 import { AutoZoom, FramingTracker, previewBox, type Box, type Framing, type Target } from './model';
 
 const t = strings.framing;
+const guidanceText = (value: Framing) =>
+  value.state === 'searching' && value.lastSeen
+    ? t.lastSeen[value.lastSeen]
+    : t.states[value.state];
 
 export function useFraming(
   camera: RefObject<CameraRef | null>,
@@ -80,6 +84,7 @@ export function useFraming(
     if (
       next.state !== previous.state ||
       next.status !== previous.status ||
+      next.lastSeen !== previous.lastSeen ||
       (live.current.debug && now - lastDisplay.current >= 250)
     ) {
       lastDisplay.current = now;
@@ -234,9 +239,9 @@ export function useFraming(
     const send = () => {
       const current = latest.current;
       cues.say({
-        id: `framing.${current.state}.${current.status}`,
+        id: `framing.${current.state}.${current.lastSeen ?? current.status}`,
         category: 'framing',
-        text: t.states[current.state],
+        text: guidanceText(current),
         earcon: current.state === 'good' ? 'chime' : undefined,
         haptic:
           current.state === 'good' ? 'single' : current.status === 'problem' ? 'double' : undefined,
@@ -244,18 +249,18 @@ export function useFraming(
         maxWaitMs: 900,
       });
     };
-    const id = setTimeout(send, result.state === 'searching' ? 1000 : 0);
+    const id = setTimeout(send, result.state === 'searching' && !result.lastSeen ? 1000 : 0);
     // Refresh dropped requests; the engine still enforces its ten-second repeat rule.
     const refresh = setInterval(send, 1000);
     return () => {
       clearTimeout(id);
       clearInterval(refresh);
     };
-  }, [active, result.state, result.status]);
+  }, [active, result.state, result.status, result.lastSeen]);
 
   const receiveFaces = useCallback(
     (faces: Pick<Face, 'bounds' | 'trackingId'>[], at?: number) => onFacesRef.current(faces, at),
     [],
   );
-  return { output, result, fps, statusText: t.states[result.state], receiveFaces };
+  return { output, result, fps, statusText: guidanceText(result), receiveFaces };
 }

@@ -126,6 +126,25 @@ it.each([
   expect(strings.feedback.status(observed)).toContain(label);
   expect(strings.feedback.expression({ ...observed, eyesClosed: true })).toBeNull();
 });
+it.each([
+  [{ browsDown: 0.8, frown: 0.7 }, 'angry', 'You may look angry.'],
+  [{ browsDown: 0.8, wide: 0.6 }, 'angry', 'You may look angry.'],
+  [{ browsUp: 0.8, wide: 0.6 }, 'surprised', 'You may look surprised.'],
+  [{ browsUp: 0.8, jaw: 0.6 }, 'surprised', 'You may look surprised.'],
+])('combines %j into a hedged look', (scores, look, label) => {
+  const movement = strongestMovement({ ...neutral, ...scores }, null, false);
+  expect(movement).toBe(look);
+  expect(
+    strings.feedback.expression({ movement, eyeContact: true, posture: 'good', smiling: false }),
+  ).toBe(label);
+  // One movement alone stays a plain description, and a smile always wins.
+  expect(
+    strongestMovement({ ...neutral, browsDown: 0.8, smile: 0.9, frown: 0.7 }, null, false),
+  ).toBe('smile');
+  expect(
+    strongestMovement({ ...neutral, ...scores }, { ...neutral, ...scores }, false),
+  ).toBeUndefined();
+});
 it('avoids misreading broad smiles as lowered brows or squints', () => {
   expect(
     strongestMovement({ ...neutral, smile: 0.94, browsDown: 0.79, squint: 0.65 }, null, false),

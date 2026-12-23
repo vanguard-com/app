@@ -19,7 +19,7 @@ Existing installs may keep your earlier choice.
 
 ## Camera and playback
 
-- To review permissions, open **Settings → More → App access**. Camera access is needed to film.
+- To review permissions, open **Approvals** on Home, or **Settings → More → Approvals**. Camera access is needed to film.
   Turning off microphone access makes videos silent.
 - Review shows **Saved to Photos** when automatic saving succeeds. Otherwise use **Save** to try
   again. **Share** opens your device's share sheet. **Retake** removes the current in-app copy and
