@@ -19,13 +19,15 @@ import { strings } from '@/i18n';
 import { useRecordingHistory } from '@/store/recordingHistory';
 import { useSession } from '@/store/sessionStore';
 import { useSettings } from '@/store/settingsStore';
-import { useTheme } from '@/theme';
+import { captureFont, captureType, sapphire, useSolidControls, useTheme } from '@/theme';
 import type { RecordingInfo } from '@/store/sessionStore';
 
 const t = strings.review;
 
 export default function ReviewScreen() {
-  const { colors, typography, spacing } = useTheme();
+  const { colors, spacing } = useTheme();
+  const solid = useSolidControls();
+  const finish = solid ? 'solid' : 'matte';
   const recording = useSession((s) => s.lastRecording);
   const detailed = useSettings((s) => s.verbosity === 'detailed');
   const isFocused = useIsFocused();
@@ -206,19 +208,24 @@ export default function ReviewScreen() {
   );
 
   return (
-    <Screen>
-      <ScreenHeader announce={false} title={t.title} hideBack />
+    <Screen lighting={solid ? 'off' : 'floor'}>
+      <ScreenHeader titleStyle={captureFont} announce={false} title={t.title} hideBack />
       {recording ? (
         <>
-          <ResultsList recording={recording} detailed={detailed} />
+          <ResultsList solid={solid} recording={recording} detailed={detailed} />
           {!recording.savedToPhotos && recording.autoSaveResult === 'denied' ? (
             <Text
-              style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.md }]}
+              style={[
+                captureType.body,
+                captureFont,
+                { color: colors.textPrimary, marginBottom: spacing.md },
+              ]}
             >
               {t.saveDenied}
             </Text>
           ) : null}
           <AccessibleButton
+            finish={finish}
             variant="primary"
             icon="play"
             label={t.play.label}
@@ -228,6 +235,7 @@ export default function ReviewScreen() {
             testID="review-play"
           />
           <AccessibleButton
+            finish={finish}
             icon="refresh-outline"
             label={t.retake.label}
             hint={t.retake.hint}
@@ -239,7 +247,8 @@ export default function ReviewScreen() {
             <Text
               testID="review-saved"
               style={[
-                typography.body,
+                captureType.secondary,
+                captureFont,
                 { color: colors.textPrimary, textAlign: 'center', marginVertical: spacing.md },
               ]}
             >
@@ -247,6 +256,7 @@ export default function ReviewScreen() {
             </Text>
           ) : (
             <AccessibleButton
+              finish={finish}
               icon="download-outline"
               label={t.save.label}
               hint={t.save.hint}
@@ -256,6 +266,7 @@ export default function ReviewScreen() {
             />
           )}
           <AccessibleButton
+            finish={finish}
             icon="share-outline"
             label={t.share.label}
             hint={t.share.hint}
@@ -268,6 +279,7 @@ export default function ReviewScreen() {
         <>
           <EmptyState icon="film-outline" title={t.empty} />
           <AccessibleButton
+            finish={finish}
             icon="refresh-outline"
             label={t.retake.label}
             hint={t.retake.hint}
@@ -281,9 +293,17 @@ export default function ReviewScreen() {
 }
 
 /** Results as a grouped list: one short row each, unmeasured items in one closing line. */
-function ResultsList({ recording, detailed }: { recording: RecordingInfo; detailed: boolean }) {
+function ResultsList({
+  recording,
+  detailed,
+  solid,
+}: {
+  recording: RecordingInfo;
+  detailed: boolean;
+  solid: boolean;
+}) {
   const theme = useTheme();
-  const { colors, typography, spacing } = theme;
+  const { colors, spacing } = theme;
   const { width, height, fontScale } = useWindowDimensions();
   const { rows, missing } = recordingResults(recording, detailed);
   const metric = rows.find((row) => row.label === t.results.inFrame);
@@ -294,33 +314,34 @@ function ResultsList({ recording, detailed }: { recording: RecordingInfo; detail
   return (
     <>
       {showMeter ? (
-        <View
-          testID="review-meter"
-          accessible
-          accessibilityLabel={[metric.label, metric.value, metric.tip].filter(Boolean).join(', ')}
-          style={{ alignItems: 'center', marginBottom: spacing.md }}
-        >
+        <View style={{ alignItems: 'center', marginBottom: spacing.md }}>
           <View
+            testID="review-meter"
+            accessible
+            accessibilityLabel={[metric.label, metric.value].join(', ')}
             style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Meter value={percent} light={theme.scheme === 'light'} />
+            <Meter value={percent} light={theme.scheme === 'light'} solid={solid} />
             <Text
-              style={{
-                color: colors.textPrimary,
-                fontWeight: '700',
-                fontSize: 44,
-                letterSpacing: -1,
-              }}
+              accessible={false}
+              style={[captureType.score, captureFont, { color: colors.textPrimary }]}
             >
               {metric.value}
             </Text>
-            <Text style={[typography.label, { color: colors.textPrimary }]}>
+            <Text
+              accessible={false}
+              style={[captureType.action, captureFont, { color: colors.textPrimary }]}
+            >
               {t.results.inFrameShort}
             </Text>
           </View>
           {metric.tip ? (
             <Text
-              style={[typography.caption, { textAlign: 'center', color: colors.textSecondary }]}
+              style={[
+                captureType.secondary,
+                captureFont,
+                { textAlign: 'center', color: colors.textSecondary },
+              ]}
             >
               {metric.tip}
             </Text>
@@ -328,46 +349,83 @@ function ResultsList({ recording, detailed }: { recording: RecordingInfo; detail
         </View>
       ) : null}
       <View
-        style={[cardStyle(theme), { marginBottom: spacing.lg, borderColor: colors.divider }]}
+        style={[
+          cardStyle(theme),
+          theme.scheme === 'dark' && {
+            experimental_backgroundImage: solid ? undefined : sapphire.charcoal,
+            borderRadius: 26,
+          },
+          { marginBottom: spacing.lg, borderColor: solid ? colors.textPrimary : colors.divider },
+        ]}
         testID="review-results"
       >
         {remaining.map((row, index) => (
-          <View
-            key={row.label}
-            accessible
-            accessibilityLabel={`${row.label}, ${row.value}${row.tip ? `. ${row.tip}` : ''}`}
-            style={[
-              styles.row,
-              {
-                paddingHorizontal: spacing.md,
-                paddingVertical: spacing.sm + 4,
-                borderTopWidth: index ? StyleSheet.hairlineWidth : 0,
-                borderTopColor: colors.divider,
-              },
-            ]}
-          >
-            {row.label === t.results.length || row.label === t.results.smiling ? (
-              <View style={{ marginRight: spacing.sm }}>
-                <Icon
-                  name={row.label === t.results.length ? 'film-outline' : 'happy-outline'}
-                  size={23}
-                  color={colors.textPrimary}
-                />
-              </View>
-            ) : null}
-            <Text style={[typography.body, styles.label, { color: colors.textPrimary }]}>
-              {row.label}
-            </Text>
-            <View style={styles.value}>
-              <Text style={[typography.label, { color: colors.textPrimary, textAlign: 'right' }]}>
-                {row.value}
-              </Text>
-              {row.tip ? (
-                <Text style={[typography.body, { color: colors.accent, textAlign: 'right' }]}>
-                  {row.tip}
-                </Text>
+          <View key={row.label}>
+            <View
+              accessible
+              accessibilityLabel={`${row.label}, ${row.value}${row.tip && row !== metric ? `. ${row.tip}` : ''}`}
+              style={[
+                styles.row,
+                {
+                  paddingHorizontal: spacing.md,
+                  paddingVertical: spacing.sm + 4,
+                  borderTopWidth: index ? StyleSheet.hairlineWidth : 0,
+                  borderTopColor: colors.divider,
+                },
+              ]}
+            >
+              {row.label === t.results.length || row.label === t.results.smiling ? (
+                <View style={{ marginRight: spacing.sm }}>
+                  <Icon
+                    name={row.label === t.results.length ? 'film-outline' : 'happy-outline'}
+                    size={23}
+                    color={colors.textPrimary}
+                  />
+                </View>
               ) : null}
+              <Text
+                style={[captureType.body, captureFont, styles.label, { color: colors.textPrimary }]}
+              >
+                {row.label}
+              </Text>
+              <View style={styles.value}>
+                <Text
+                  style={[
+                    captureType.action,
+                    captureFont,
+                    { color: colors.textPrimary, textAlign: 'right' },
+                  ]}
+                >
+                  {row.value}
+                </Text>
+                {row.tip && row !== metric ? (
+                  <Text
+                    style={[
+                      captureType.body,
+                      captureFont,
+                      { color: colors.accent, textAlign: 'right' },
+                    ]}
+                  >
+                    {row.tip}
+                  </Text>
+                ) : null}
+              </View>
             </View>
+            {row === metric && row.tip ? (
+              <Text
+                style={[
+                  captureType.secondary,
+                  captureFont,
+                  {
+                    color: colors.textSecondary,
+                    paddingHorizontal: spacing.md,
+                    paddingBottom: spacing.sm,
+                  },
+                ]}
+              >
+                {row.tip}
+              </Text>
+            ) : null}
           </View>
         ))}
         {missing.length ? (
@@ -383,7 +441,7 @@ function ResultsList({ recording, detailed }: { recording: RecordingInfo; detail
               borderTopColor: colors.divider,
             }}
           >
-            <Text style={[typography.body, { color: colors.textSecondary }]}>
+            <Text style={[captureType.body, captureFont, { color: colors.textSecondary }]}>
               {strings.review.results.spokenMissing(missing.map((name) => name.toLowerCase()))}
             </Text>
           </View>

@@ -10,8 +10,8 @@ import {
 } from 'react-native';
 import { useState } from 'react';
 
-import { Underlight } from './Sapphire';
-import { sapphire, useTheme, type ColorScheme } from '@/theme';
+import { Underlight, RimLight } from './Sapphire';
+import { sapphire, captureType, captureFont, useTheme, type ColorScheme } from '@/theme';
 
 import { cardStyle } from './cardStyle';
 import { Icon, type IconName } from './Icon';
@@ -33,6 +33,7 @@ export interface AccessibleButtonProps {
   variant?: 'primary' | 'secondary' | 'link' | 'plain';
   /** Align a destination row to the leading edge and show its navigation affordance. */
   navigation?: boolean;
+  finish?: 'matte' | 'solid';
   /** Icon above the text, for narrow camera corners. */
   stacked?: boolean;
   role?: AccessibilityRole;
@@ -54,6 +55,7 @@ export function AccessibleButton({
   trailing,
   variant = 'secondary',
   navigation = false,
+  finish,
   stacked = false,
   role = 'button',
   selected,
@@ -76,8 +78,12 @@ export function AccessibleButton({
   const plain = variant === 'plain';
   const leading = showText && !stacked && (navigation || !!trailing);
   const iconColor = primary || !navigation ? palette.text : colors.accent;
-  const illuminated = primary && theme.scheme === 'dark';
+  const dark = theme.scheme === 'dark';
+  const illuminated = primary && dark && finish !== 'solid';
   const link = variant === 'link';
+  const edge = finish && dark && primary ? sapphire.edge : palette.border;
+  const focusColor = finish ? colors.textPrimary : colors.accent;
+  const highlight = focused || pressed || selected || finish === 'solid';
 
   if (link)
     return (
@@ -137,6 +143,11 @@ export function AccessibleButton({
         styles.base,
         !scheme && !primary && !plain && cardStyle(theme),
         illuminated && { experimental_backgroundImage: sapphire.primary },
+        finish &&
+          dark && {
+            experimental_backgroundImage:
+              finish === 'solid' ? undefined : primary ? sapphire.play : sapphire.charcoal,
+          },
         !scheme &&
           primary &&
           theme.scheme === 'light' && {
@@ -152,8 +163,7 @@ export function AccessibleButton({
           borderRadius: navigation ? layout.cornerRadius : 36,
           borderWidth: focused ? layout.focusRingWidth : layout.buttonBorderWidth,
           backgroundColor: plain ? 'transparent' : palette.background,
-          borderColor:
-            focused || pressed || selected ? colors.accent : plain ? 'transparent' : palette.border,
+          borderColor: highlight ? focusColor : plain ? 'transparent' : edge,
           borderStyle: disabled ? 'dashed' : 'solid',
           transform: motion.transform,
           paddingHorizontal: spacing.md,
@@ -165,17 +175,19 @@ export function AccessibleButton({
         style,
       ]}
     >
-      {illuminated ? <Underlight small /> : null}
+      {illuminated ? finish ? <RimLight /> : <Underlight small /> : null}
       <View
         style={[styles.row, leading && styles.fullWidth, stacked && styles.stacked]}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        {icon ? <Icon name={icon} color={iconColor} size={layout.iconSize} /> : null}
+        {icon ? <Icon name={icon} color={iconColor} size={finish ? 22 : layout.iconSize} /> : null}
         {showText ? (
           <Text
             style={[
               typography.label,
+              finish && captureType.action,
+              finish && captureFont,
               {
                 color: palette.text,
                 marginLeft: icon && !stacked ? spacing.md : 0,

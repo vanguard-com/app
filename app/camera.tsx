@@ -45,8 +45,8 @@ import { useHardwareButton } from '@/hooks/useHardwareButton';
 import { strings } from '@/i18n';
 import { GUIDANCE_MODES, useSession, type GuidanceMode } from '@/store/sessionStore';
 import { useSettings } from '@/store/settingsStore';
-import { Viewfinder } from '@/components/Sapphire';
-import { sapphire, useTheme } from '@/theme';
+import { FloorLight, Viewfinder } from '@/components/Sapphire';
+import { captureType, captureFont, sapphire, useSolidControls, useTheme } from '@/theme';
 import { useScreenAnnouncement, useScreenReaderEnabled } from '@/utils/accessibility';
 import { formatClock, splitDuration } from '@/utils/time';
 
@@ -63,6 +63,8 @@ const MODE_ICONS: Record<keyof typeof t.modes, IconName> = {
 
 export default function CameraScreen() {
   const { colors, typography, spacing, layout } = useTheme('dark');
+  const solid = useSolidControls();
+  const outline = solid ? colors.textPrimary : colors.secondaryButton.border;
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
   const isFocused = useIsFocused();
@@ -438,7 +440,7 @@ export default function CameraScreen() {
           { text: choice.silent, onPress: () => decide(true) },
           { text: choice.microphone, onPress: () => decide(false) },
         ],
-        { cancelable: true, onDismiss: () => decide() },
+        { cancelable: true, userInterfaceStyle: 'dark', onDismiss: () => decide() },
       );
     }
   }, [cameraReady, recorder, scene, micAllowed, videoOnly, screenReader]);
@@ -752,6 +754,7 @@ export default function CameraScreen() {
   const calibration =
     mode === 'feedback' && feedback.canCalibrate ? (
       <CameraAction
+        solid={solid}
         icon="happy-outline"
         {...strings.feedback.calibrate}
         testID="camera-calibrate"
@@ -782,10 +785,7 @@ export default function CameraScreen() {
       {cameraReady || centreMessage ? (
         <View
           pointerEvents="none"
-          style={[
-            styles.guidance,
-            { backgroundColor: colors.surfaceOverlay, borderColor: colors.secondaryButton.border },
-          ]}
+          style={[styles.guidance, { backgroundColor: sapphire.backplate, borderColor: outline }]}
         >
           {cameraReady && mode === 'feedback' && liveFeedback ? (
             <View style={{ marginBottom: 4 }}>
@@ -793,16 +793,26 @@ export default function CameraScreen() {
             </View>
           ) : null}
           {cameraReady ? (
-            <Text style={[typography.status, { textAlign: 'center', color: colors.textPrimary }]}>
+            <Text
+              style={[
+                captureType.action,
+                captureFont,
+                { textAlign: 'center', color: colors.textPrimary },
+              ]}
+            >
               {guidanceStatus === 'good' ? '✓ ' : guidanceStatus === 'problem' ? '! ' : ''}
               {guidanceText}
             </Text>
           ) : null}
           {centreMessage ? (
-            <Text style={[typography.body, { color: colors.textPrimary }]}>{centreMessage}</Text>
+            <Text style={[captureType.body, captureFont, { color: colors.textPrimary }]}>
+              {centreMessage}
+            </Text>
           ) : null}
           {debugOverlay ? (
-            <Text style={[typography.body, { color: colors.textSecondary }]}>{debugText}</Text>
+            <Text style={[captureType.body, captureFont, { color: colors.textSecondary }]}>
+              {debugText}
+            </Text>
           ) : null}
         </View>
       ) : null}
@@ -811,6 +821,7 @@ export default function CameraScreen() {
   const controls = toolsOpen ? (
     <>
       <CameraAction
+        solid={solid}
         icon="arrow-back"
         label={t.tools.close}
         hint={t.tools.back}
@@ -818,6 +829,7 @@ export default function CameraScreen() {
         testID="camera-close-tools"
       />
       <CameraAction
+        solid={solid}
         icon="options-outline"
         label={t.shotSettings}
         hint={t.subject.hint}
@@ -831,6 +843,7 @@ export default function CameraScreen() {
       {calibration}
       {mode === 'lighting' ? (
         <CameraAction
+          solid={solid}
           icon="compass-outline"
           {...strings.lighting.scan}
           disabled={locked}
@@ -843,6 +856,7 @@ export default function CameraScreen() {
       ) : null}
       {mode === 'background' ? (
         <CameraAction
+          solid={solid}
           icon="document-text-outline"
           {...strings.background.describe}
           disabled={locked}
@@ -858,6 +872,7 @@ export default function CameraScreen() {
     <>
       {GUIDANCE_MODES.map((name) => (
         <CameraAction
+          solid={solid}
           key={name}
           icon={MODE_ICONS[name]}
           label={t.mode.label(t.modes[name])}
@@ -884,6 +899,7 @@ export default function CameraScreen() {
   );
   const flipControl = cameraAllowed ? (
     <CameraAction
+      solid={solid}
       icon="camera-reverse"
       {...t.flip}
       onPress={flip}
@@ -892,6 +908,7 @@ export default function CameraScreen() {
     />
   ) : (
     <CameraAction
+      solid={solid}
       icon="settings-outline"
       {...strings.permissions.openSettings}
       onPress={() => {
@@ -910,6 +927,7 @@ export default function CameraScreen() {
 
   const toolsControl = toolsOpen ? null : (
     <CameraAction
+      solid={solid}
       icon={scan.running || scene.busy ? 'close-outline' : 'construct-outline'}
       {...(scan.running
         ? strings.lighting.cancelScan
@@ -927,6 +945,7 @@ export default function CameraScreen() {
   );
   const homeControl = (
     <CameraAction
+      solid={solid}
       icon="home-outline"
       {...strings.onboarding.home}
       testID="camera-home"
@@ -966,6 +985,7 @@ export default function CameraScreen() {
         styles.center,
         {
           minWidth: layout.minTouchTarget,
+          maxWidth: '100%',
           minHeight: 88,
           paddingVertical: 4,
           alignSelf: 'center',
@@ -1003,12 +1023,13 @@ export default function CameraScreen() {
       <Text
         style={[
           styles.actionText,
+          captureType.action,
           {
             color: colors.textPrimary,
-            backgroundColor: colors.surfaceOverlay,
+            backgroundColor: sapphire.backplate,
             borderRadius: 12,
             overflow: 'hidden',
-            paddingHorizontal: 6,
+            paddingHorizontal: 10,
           },
         ]}
       >
@@ -1095,6 +1116,7 @@ export default function CameraScreen() {
         </View>
       ) : null}
 
+      {!solid && floating ? <FloorLight camera /> : null}
       <StatusBorder
         status={
           screenLive && cameraReady && (mode === 'framing' || mode === 'lighting')
@@ -1150,7 +1172,12 @@ export default function CameraScreen() {
             <View
               style={[
                 styles.pill,
-                { backgroundColor: colors.surfaceOverlay, alignSelf: 'flex-end' },
+                {
+                  backgroundColor: sapphire.backplate,
+                  alignSelf: 'flex-end',
+                  borderColor: outline,
+                  maxWidth: '100%',
+                },
               ]}
             >
               {flipControl}
@@ -1160,7 +1187,7 @@ export default function CameraScreen() {
             <Text
               style={[
                 typography.timer,
-                { color: colors.textPrimary, backgroundColor: colors.surfaceOverlay },
+                { color: colors.textPrimary, backgroundColor: sapphire.backplate },
               ]}
               accessibilityLabel={t.timerLabel(strings.common.duration(minutes * 60 + seconds))}
             >{`● ${formatClock(elapsed)}`}</Text>
@@ -1170,7 +1197,7 @@ export default function CameraScreen() {
             <View
               style={{
                 alignSelf: 'center',
-                backgroundColor: colors.surfaceOverlay,
+                backgroundColor: sapphire.backplate,
                 borderRadius: 24,
                 marginBottom: 8,
               }}
@@ -1193,11 +1220,18 @@ export default function CameraScreen() {
         >
           {floating ? (
             <View pointerEvents="box-none" style={styles.topRow}>
-              <View style={[styles.pill, { backgroundColor: colors.surfaceOverlay }]}>
+              <View
+                style={[styles.pill, { borderColor: outline, backgroundColor: sapphire.backplate }]}
+              >
                 {homeControl}
               </View>
               {toolsControl ? (
-                <View style={[styles.pill, { backgroundColor: colors.surfaceOverlay }]}>
+                <View
+                  style={[
+                    styles.pill,
+                    { borderColor: outline, backgroundColor: sapphire.backplate },
+                  ]}
+                >
                   {toolsControl}
                 </View>
               ) : null}
@@ -1211,8 +1245,8 @@ export default function CameraScreen() {
                   maxHeight: floating ? 106 : usableHeight,
                   alignSelf: floating ? 'center' : 'flex-end',
                   width: floating ? stripWidth : railWidth,
-                  backgroundColor: colors.surfaceOverlay,
-                  borderColor: colors.secondaryButton.border,
+                  backgroundColor: sapphire.backplate,
+                  borderColor: outline,
                   padding: floating ? 4 : 6,
                 },
               ]}
@@ -1240,7 +1274,12 @@ export default function CameraScreen() {
                 <View
                   style={[
                     styles.pill,
-                    { position: 'absolute', right: 0, backgroundColor: colors.surfaceOverlay },
+                    {
+                      position: 'absolute',
+                      right: 0,
+                      borderColor: outline,
+                      backgroundColor: sapphire.backplate,
+                    },
                   ]}
                 >
                   {flipControl}
@@ -1280,6 +1319,7 @@ function FaceCorners({ box, size }: { box: Box; size: { width: number; height: n
 }
 
 function CameraAction({
+  solid,
   icon,
   label,
   text,
@@ -1290,6 +1330,7 @@ function CameraAction({
   disabled,
   testID,
 }: {
+  solid: boolean;
   icon: IconName;
   label: string;
   text?: string;
@@ -1303,6 +1344,7 @@ function CameraAction({
   const { colors, layout } = useTheme('dark');
   const [focused, setFocused] = useState(false);
   const palette = selected ? colors.primaryButton : colors.secondaryButton;
+  const edge = solid ? colors.textPrimary : selected ? sapphire.edge : palette.border;
   return (
     <Pressable
       accessible
@@ -1325,26 +1367,26 @@ function CameraAction({
           paddingVertical: 4,
           paddingHorizontal: 2,
           backgroundColor: selected ? palette.background : 'transparent',
-          experimental_backgroundImage: selected ? sapphire.selected : undefined,
+          experimental_backgroundImage: selected && !solid ? sapphire.selected : undefined,
           borderColor:
-            focused || pressed
-              ? colors.textPrimary
-              : selected || disabled
-                ? palette.border
-                : 'transparent',
+            focused || pressed ? colors.textPrimary : selected || disabled ? edge : 'transparent',
           borderWidth: focused || pressed ? layout.focusRingWidth : layout.buttonBorderWidth,
           borderStyle: disabled ? 'dashed' : 'solid',
         },
       ]}
     >
-      <Icon name={icon} color={palette.text} size={27} />
+      <Icon name={icon} color={palette.text} size={stripWidth ? 24 : 26} />
       {selected ? (
         <View style={{ position: 'absolute', top: 5, right: 5 }}>
           <Icon name="checkmark-circle" color={palette.text} size={18} />
         </View>
       ) : null}
       <Text
-        style={[styles.actionText, stripWidth ? { fontSize: 15 } : null, { color: palette.text }]}
+        style={[
+          styles.actionText,
+          stripWidth ? captureType.navigation : { fontSize: 14, lineHeight: 20 },
+          { color: palette.text },
+        ]}
       >
         {text ?? label}
       </Text>
@@ -1366,10 +1408,10 @@ function useElapsed(startedAt: number | null): number {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  actionText: { fontWeight: '600', fontSize: 17, textAlign: 'center', marginTop: 3 },
+  actionText: { ...captureFont, fontWeight: '600', textAlign: 'center', marginTop: 3 },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   shutterRow: { alignItems: 'center', justifyContent: 'center', minHeight: 104 },
-  pill: { width: 106, borderRadius: 24 },
+  pill: { width: 106, borderRadius: 24, borderWidth: 1 },
   toolbar: {
     alignSelf: 'flex-end',
     minWidth: 100,

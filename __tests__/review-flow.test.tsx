@@ -248,10 +248,17 @@ it('only presents a ring for measured coverage, including a real zero and the ch
       goodLightingPercent: null,
       darkTailMs: 0,
     };
-    act(() => useSession.getState().setLastRecording({ ...info, recordingSummary }));
-    expect(screen.getByTestId('review-meter').props.accessibilityLabel).toContain(
-      '0%, Checked 8.5 of 12 seconds',
-    );
+    for (const inFramePercent of [0, 50, 92, 100]) {
+      act(() =>
+        useSession
+          .getState()
+          .setLastRecording({ ...info, recordingSummary: { ...recordingSummary, inFramePercent } }),
+      );
+      const label = `Time fully in frame, ${inFramePercent}%`;
+      expect(screen.getByTestId('review-meter').props.accessibilityLabel).toBe(label);
+      expect(screen.getAllByLabelText(label)).toHaveLength(1);
+      expect(screen.getByText('Checked 8.5 of 12 seconds')).toBeTruthy();
+    }
     act(() =>
       useSession.getState().setLastRecording({
         ...info,
@@ -268,6 +275,8 @@ it('only presents a ring for measured coverage, including a real zero and the ch
     );
     expect(screen.queryByTestId('review-meter')).toBeNull();
     expect(screen.getByText('92%')).toBeTruthy();
+    expect(screen.getByLabelText('Time fully in frame, 92%')).toBeTruthy();
+    expect(screen.getByText('Checked 8.5 of 12 seconds')).toBeTruthy();
   } finally {
     dims.mockRestore();
   }
@@ -301,9 +310,16 @@ it('asks before capturing screen-reader speech and can start a guided clip with 
     expect(alert).toHaveBeenCalledTimes(1);
     expect(output.createRecorder).not.toHaveBeenCalled();
     const choices = alert.mock.calls[0][2]!;
+    expect(alert.mock.calls[0][3]).toMatchObject({ cancelable: true, userInterfaceStyle: 'dark' });
+    act(() => choices[0].onPress?.());
+    expect(output.createRecorder).not.toHaveBeenCalled();
+    expect(useSession.getState().recordingPhase).toBe('idle');
+    fireEvent.press(screen.getByTestId('camera-record'));
+    expect(alert).toHaveBeenCalledTimes(2);
+    const reopened = alert.mock.calls[1][2]!;
     expect(choices.map((c) => c.text)).toEqual(['Cancel', 'Video only', 'Use microphone']);
     await act(async () => {
-      choices[1].onPress?.();
+      reopened[1].onPress?.();
     });
     expect(native.startRecording).toHaveBeenCalledTimes(1);
     expect(useVideoOutput).toHaveBeenLastCalledWith(
