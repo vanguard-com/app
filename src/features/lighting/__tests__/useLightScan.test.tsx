@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 import { DeviceMotion } from 'expo-sensors';
 
 import { cues, speakAndWait } from '@/cues';
@@ -15,7 +16,24 @@ describe('scan lifecycle', () => {
     jest.useFakeTimers();
     jest.clearAllMocks();
   });
-  afterEach(() => jest.useRealTimers());
+  const originalOS = Platform.OS;
+  afterEach(() => {
+    Object.defineProperty(Platform, 'OS', { value: originalOS, configurable: true });
+    jest.useRealTimers();
+  });
+  it('starts Android orientation sensing without asking for physical activity access', async () => {
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+    const { result, unmount } = renderHook(() => useLightScan(true, true));
+    await act(async () => {
+      await result.current.start();
+    });
+    expect(DeviceMotion.getPermissionsAsync).not.toHaveBeenCalled();
+    expect(DeviceMotion.requestPermissionsAsync).not.toHaveBeenCalled();
+    expect(DeviceMotion.setUpdateInterval).toHaveBeenCalledWith(50);
+    expect(DeviceMotion.addListener).toHaveBeenCalledTimes(1);
+    expect(result.current.running).toBe(true);
+    unmount();
+  });
   it('subscribes only after an explicit scan, and removes the sensor when recording begins', async () => {
     const remove = jest.fn();
     jest.mocked(DeviceMotion.addListener).mockReturnValue({ remove });
@@ -37,7 +55,8 @@ describe('scan lifecycle', () => {
     expect(result.current.result.phase).toBe('idle');
     unmount();
   });
-  it('explains denied motion access and preserves ordinary lighting checks', async () => {
+  it('explains denied iOS motion access and preserves ordinary lighting checks', async () => {
+    Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
     jest
       .mocked(DeviceMotion.getPermissionsAsync)
       .mockResolvedValueOnce({ granted: false, canAskAgain: false } as Awaited<
