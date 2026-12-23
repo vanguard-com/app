@@ -2,7 +2,9 @@
 
 ## Build selection
 
-[Build 8](https://expo.dev/accounts/projectvanguard/projects/lumi/builds/60547db5-9a37-4359-ac55-231c98940e28) was built from [d159e56](https://github.com/vanguard-com/app/commit/d159e5685d8f0242089ee267557efd8d4898f1c6). It uses the previous branding and predates the audio choice in [PR 26](https://github.com/vanguard-com/app/pull/26). Check the App Review message and attachments before deciding whether a new binary is needed for the rejection. Shipping the new icon and recording controls requires a new binary.
+[Build 8](https://expo.dev/accounts/projectvanguard/projects/lumi/builds/60547db5-9a37-4359-ac55-231c98940e28) was built from [d159e56](https://github.com/vanguard-com/app/commit/d159e5685d8f0242089ee267557efd8d4898f1c6). It uses the previous branding and predates the audio choice in [PR 26](https://github.com/vanguard-com/app/pull/26). Apple rejected this binary for a crash at launch. Its signed Info.plist lacks a scene manifest despite linking against the iOS 27.1 SDK. Expo documents a launch assertion in this configuration. No device crash report was available to confirm the exception.
+
+[The replacement source](https://github.com/vanguard-com/app/commit/bb2cde098d8891bc4189c51d92c60709fc321864) enables Expo scene support. Confirm the generated AppDelegate and packaged scene manifest with the release scripts. The simulator job substitutes a no-frame detector for the device-only ML Kit dependency. Test the signed build through TestFlight on current hardware before resubmission. Check a clean launch, a second launch, and opening Camera. Keep manual release selected.
 
 For the rebranded build, keep iOS version 2.0 and bundle ID `com.vanguard.lumi`. Verify the build number in App Store Connect. Confirm the [iPhone](iPhone/) and [iPad](iPad/) panels against the selected build. The Review panel contains sample data. Keep the wide marketing banner out of screenshot slots.
 
@@ -44,4 +46,4 @@ No login or demo account is needed. Use a physical device with a camera. To chec
 4. Review a recording with and without permission to add videos to Photos. Check Save, Share and Retake. Retake removes the in-app copy. A Photos copy remains.
 5. Open Settings → More → App information → Privacy policy to review face processing, retention, speech services and sharing.
 
-These are steps to verify on hardware. Record the device model, OS, build and outcome. Include the exact Apple guideline, reproduction steps and verified change in the response to App Review.
+These are steps to verify on hardware. Record the device model, OS, build and outcome. Report the launch issue and verified change to App Review. Apple’s automated message did not specify a guideline number.

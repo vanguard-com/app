@@ -11,13 +11,13 @@ These PNGs use simulator captures from the llumi design in [PR #26](https://gith
 - [App icon](brand/llumi-icon.png) · [Banner](brand/llumi-banner.png) · [Background](brand/llumi-banner-background.png)
 - [iPhone set, 1320 × 2868](iPhone) · [iPad set, 2064 × 2752](iPad) · [iPad preview](previews/llumi-iPad.png)
 
-| Order | Title | iPhone | iPad |
-| --- | --- | --- | --- |
-| 1 | Frame yourself by ear | [PNG](iPhone/iPhone-sapphire-01.png) | [PNG](iPad/iPad-sapphire-01.png) |
-| 2 | Describe the shot you want | [PNG](iPhone/iPhone-sapphire-02.png) | [PNG](iPad/iPad-sapphire-02.png) |
-| 3 | Choose what you hear | [PNG](iPhone/iPhone-sapphire-03.png) | [PNG](iPad/iPad-sapphire-03.png) |
-| 4 | Practise before you record | [PNG](iPhone/iPhone-sapphire-04.png) | [PNG](iPad/iPad-sapphire-04.png) |
-| 5 | Check your framing | [PNG](iPhone/iPhone-sapphire-05.png) | [PNG](iPad/iPad-sapphire-05.png) |
+| Order | Title                      | iPhone                               | iPad                             |
+| ----- | -------------------------- | ------------------------------------ | -------------------------------- |
+| 1     | Frame yourself by ear      | [PNG](iPhone/iPhone-sapphire-01.png) | [PNG](iPad/iPad-sapphire-01.png) |
+| 2     | Describe the shot you want | [PNG](iPhone/iPhone-sapphire-02.png) | [PNG](iPad/iPad-sapphire-02.png) |
+| 3     | Choose what you hear       | [PNG](iPhone/iPhone-sapphire-03.png) | [PNG](iPad/iPad-sapphire-03.png) |
+| 4     | Practise before you record | [PNG](iPhone/iPhone-sapphire-04.png) | [PNG](iPad/iPad-sapphire-04.png) |
+| 5     | Check your framing         | [PNG](iPhone/iPhone-sapphire-05.png) | [PNG](iPad/iPad-sapphire-05.png) |
 
 The banner is separate marketing artwork. Apple controls the standard storefront header. The icon matches the production asset in this branch.
 

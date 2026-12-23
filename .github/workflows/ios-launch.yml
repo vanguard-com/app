@@ -2,6 +2,8 @@ name: iOS launch test
 on:
   push:
     branches: [fix/llumi-ios-launch]
+    paths-ignore: ['docs/**', '.github/workflows/ios-launch.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
