@@ -10,6 +10,7 @@ export interface Target {
   box: Box;
   id?: number;
 }
+export type Direction = 'left' | 'right' | 'up' | 'down';
 export type FramingState =
   'searching' | 'unavailable' | 'good' | 'left' | 'right' | 'up' | 'down' | 'back' | 'closer';
 export interface Framing {
@@ -20,10 +21,14 @@ export interface Framing {
   frequency: number;
   intervalMs: number;
   box: Box | null;
+  /** Where to move the phone after the face leaves the picture. */
+  lastSeen?: Direction;
 }
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 export const LOST_MS = 1000;
 export const SETTLE_MS = 250;
+/** A remembered exit goes stale: people and phones keep moving. */
+export const LAST_SEEN_MS = 8000;
 
 export function validBox(b: Box): boolean {
   return [b.x, b.y, b.width, b.height].every(Number.isFinite) && b.width > 0 && b.height > 0;
@@ -110,7 +115,10 @@ export function analyseBox(
       positioned ? 0 : Math.abs(offset) - band,
     );
     const vertical = Math.max(margin - y, y + h - (1 - margin), 0);
-    state = horizontal > vertical ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+    // Recover a clipped side first, even if the forehead also crosses the top.
+    const sideClipped = edges.includes('left') || edges.includes('right');
+    state =
+      sideClipped || horizontal > vertical ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
   } else if (span < minSpan - tolerance) state = 'closer';
   else state = 'good';
   return {
@@ -122,6 +130,20 @@ export function analyseBox(
     frequency: state === 'up' ? 880 : state === 'down' ? 220 : 440,
     intervalMs: 180 + clamp(Math.hypot(dx, dy) / 0.7, 0, 1) * 720,
   };
+}
+
+/** The edge a face was leaving by, or null if it vanished mid-picture (e.g. a covered lens). */
+export function exitDirection(box: Box | null, reverseHorizontal: boolean): Direction | null {
+  if (!box || !validBox(box)) return null;
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2;
+  const left = box.x <= 0.05 || x < 0.25,
+    right = box.x + box.width >= 0.95 || x > 0.75;
+  if (left !== right) return left !== reverseHorizontal ? 'left' : 'right';
+  const top = box.y <= 0.05 || y < 0.25,
+    bottom = box.y + box.height >= 0.95 || y > 0.75;
+  if (top !== bottom) return top ? 'up' : 'down';
+  return null;
 }
 
 /** Track an ID rather than jumping to a bystander. Without IDs, require spatial continuity. */
@@ -158,6 +180,7 @@ export class FramingTracker {
   observation: Box | null = null;
   private smoothed: Box | null = null;
   private lastSeen: number;
+  private exit: Direction | null = null;
   private pending: FramingState = 'searching';
   private pendingSince: number;
   result = analyseBox(null, false);
@@ -184,6 +207,7 @@ export class FramingTracker {
     }
     this.lastSeen = now;
     this.target = selected;
+    this.exit = exitDirection(selected.box, reverseHorizontal);
     this.smoothed = smoothBox(this.smoothed, selected.box);
     const raw = analyseBox(selected.box, reverseHorizontal, safeZone, false, shot);
     // Never smooth away a visible edge crossing.
@@ -195,7 +219,9 @@ export class FramingTracker {
       shot,
     );
     // Stop a stale sideways instruction immediately when the face crosses the target.
-    const crossed = filtered.pan !== 0 && raw.pan !== filtered.pan;
+    const crossed =
+      (filtered.pan !== 0 && raw.pan !== filtered.pan) ||
+      ((filtered.state === 'up' || filtered.state === 'down') && raw.state !== filtered.state);
     if (crossed) this.smoothed = selected.box;
     const next = raw.edges.length || crossed ? raw : filtered;
     if (this.pending !== next.state) {
@@ -214,6 +240,7 @@ export class FramingTracker {
       this.pending = 'searching';
       this.pendingSince = now;
       this.result = analyseBox(null, false);
+      if (this.exit && now - this.lastSeen < LAST_SEEN_MS) this.result.lastSeen = this.exit;
     }
     return this.result;
   }

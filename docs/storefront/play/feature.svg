@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 500" width="1024" height="500" role="img" aria-labelledby="title desc">
+  <title id="title">llumi · Voice-guided video camera</title>
+  <desc id="desc">A blue sound wave passes through the corners of a camera viewfinder on a sapphire background.</desc>
+  <defs>
+    <linearGradient id="shade" x2="0.92" y2="0.45">
+      <stop stop-color="#040A35" stop-opacity=".66"/>
+      <stop offset="1" stop-color="#010722" stop-opacity=".13"/>
+    </linearGradient>
+    <linearGradient id="wave" x2="1" y2="0">
+      <stop stop-color="#529BFF"/><stop offset=".25" stop-color="#ADF0FF"/>
+      <stop offset=".48" stop-color="#FFF"/><stop offset=".75" stop-color="#92D8FF"/><stop offset="1" stop-color="#568BFF"/>
+    </linearGradient>
+    <linearGradient id="focus" x2=".4" y2="1">
+      <stop stop-color="#FCFFFF"/><stop offset="1" stop-color="#70B8FF"/>
+    </linearGradient>
+    <radialGradient id="lens">
+      <stop stop-color="#24B4FF" stop-opacity=".26"/>
+      <stop offset=".64" stop-color="#041345" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#153596" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="500" fill="#03051B"/>
+  <image xlink:href="../brand/llumi-banner-background.png" width="1024" height="500" preserveAspectRatio="none"/>
+  <rect width="1024" height="500" fill="url(#shade)"/>
+  <g font-family="Open Sans, sans-serif">
+    <text x="116" y="260" font-size="144" font-weight="bold" letter-spacing="-9" fill="#fff">llumi</text>
+    <text x="122" y="333" font-size="34" letter-spacing="-1" fill="#EAF4FF">Voice-guided video camera</text>
+  </g>
+  <g transform="translate(732 250)" fill="none">
+    <circle r="218" fill="url(#lens)"/>
+    <g stroke="#AFE6FF" stroke-width="1.5">
+      <circle r="99" opacity=".23"/><circle r="118" opacity=".17"/><circle r="141" opacity=".12"/>
+    </g>
+    <g stroke-linecap="round">
+      <path d="M-62 -117H-94Q-121 -117 -121 -90V-58 M62 -117H94Q121 -117 121 -90V-58 M-62 117H-94Q-121 117 -121 90V58 M62 117H94Q121 117 121 90V58" stroke="url(#focus)" stroke-width="9"/>
+      <path d="M-160 -1V1 M-144 -8V8 M-128 -14V14 M-112 -6V6 M-96 -9V9 M-80 -22V22 M-64 -40V40 M-48 -28V28 M-32 -15V15 M-16 -50V50 M0 -70V70 M16 -41V41 M32 -22V22 M48 -12V12 M64 -28V28 M80 -37V37 M96 -18V18 M112 -9V9 M128 -16V16 M144 -7V7 M160 -1V1" stroke="url(#wave)" stroke-width="9"/>
+    </g>
+  </g>
+</svg>

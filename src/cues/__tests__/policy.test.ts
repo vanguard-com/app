@@ -123,7 +123,7 @@ describe('hasEarphones', () => {
     expect(hasEarphones(none, 'ios')).toBe(false);
   });
 
-  it('Android: uses the connected device list', () => {
+  it('Android: rejects available but inactive devices and mixed routes', () => {
     const speakerOnly = {
       ...none,
       availableOutputs: [{ category: 'Built-in Speaker' }, { category: 'Built-in Earpiece' }],
@@ -137,9 +137,26 @@ describe('hasEarphones', () => {
         },
         'android',
       ),
-    ).toBe(true);
+    ).toBe(false);
     expect(
-      hasEarphones({ ...none, availableOutputs: [{ category: 'Other (22)' }] }, 'android'),
-    ).toBe(true);
+      hasEarphones(
+        {
+          ...none,
+          currentOutputs: [{ category: 'Built-in Speaker' }, { category: 'Bluetooth A2DP' }],
+        },
+        'android',
+      ),
+    ).toBe(false);
+    expect(hasEarphones({ ...none, currentOutputs: [{ category: 'Other (22)' }] }, 'android')).toBe(
+      true,
+    );
   });
+});
+
+it('allows speaker guidance for explicit video-only takes and honours paused and tone-only settings', () => {
+  const silent = { ...base, isRecording: true, guidedVideoOnly: true, earphonesConnected: false };
+  expect(channelPolicy(silent).guidanceSpeech).toBe('tts');
+  expect(channelPolicy({ ...silent, recordingCues: 'pause' }).systemSpeech).toBe('off');
+  expect(channelPolicy({ ...silent, cueType: 'tone' }).guidanceSpeech).toBe('off');
+  expect(channelPolicy({ ...silent, guidedVideoOnly: false }).guidanceSpeech).toBe('off');
 });

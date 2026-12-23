@@ -51,9 +51,45 @@ describe('preview-to-phone guidance integration', () => {
     unmount();
   });
 
+  it('waits for a sustained correction before starting default beeps and stops on loss', () => {
+    const camera = {
+      current: {
+        preview: {},
+        convertCameraPointToViewPoint: (p: unknown) => p,
+      } as unknown as CameraRef,
+    };
+    const { result, unmount } = renderHook(() =>
+      useFraming(camera, 'front', true, { width: 1000, height: 1000 }, true),
+    );
+    const face = { bounds: { x: 740, y: 300, width: 300, height: 400 }, trackingId: 1 } as Face;
+    for (let i = 0; i < 42; i++)
+      act(() => {
+        result.current.receiveFaces([face]);
+        jest.advanceTimersByTime(100);
+      });
+    expect(cues.guideTone).not.toHaveBeenCalled();
+    act(() => {
+      result.current.receiveFaces([face]);
+      jest.advanceTimersByTime(200);
+    });
+    expect(cues.guideTone).toHaveBeenCalledWith(expect.objectContaining({ pan: 1 }));
+    jest.mocked(cues.guideTone).mockClear();
+    act(() => {
+      result.current.receiveFaces([]);
+      jest.advanceTimersByTime(1200);
+    });
+    expect(cues.guideTone).not.toHaveBeenCalled();
+    expect(result.current.statusText).toBe('Face last seen on the right. Move phone right.');
+    expect(cues.say).toHaveBeenLastCalledWith(
+      expect.objectContaining({ text: 'Face last seen on the right. Move phone right.' }),
+    );
+    unmount();
+  });
+
   it.each(['front', 'back'] as const)(
     'uses the visible offset directly with auto mirroring: %s',
     (facing) => {
+      useSettings.getState().update({ cueType: 'tone' });
       const camera = {
         current: {
           preview: {},

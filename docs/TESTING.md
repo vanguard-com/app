@@ -35,43 +35,31 @@ this script.
 2. Expected: amber ring icon on dark background in the launcher. Splash shows the same mark on dark
    background, then the Welcome screen.
 
-### 0.2 First launch goes to Welcome
+### 0.2 Home and setup in Lumi 2.0
 
-1. Fresh install (or delete app data), open Lumi.
-2. Expected: Welcome screen. With screen reader on you hear "Welcome to Lumi".
-3. Choose Use camera now for the quick path (screen reader: double tap), or Learn the controls for the guided Phase 7 flow below.
-4. Expected: Camera screen, dark. Screen reader says "Camera. Record button at bottom centre."
-5. Close Lumi fully and open again. Expected: opens straight on Camera, not Welcome.
+1. Open Lumi after an update and after a fresh install. The start screen must show Camera, Tutorial, Approvals, Settings and the installed version. Cycle Appearance through Midnight, Light and Device colours. Relaunch and verify the choice persists.
+2. Check that Camera shows “Needs approval” until camera access is allowed. Open Approvals, then return and tap Camera with access denied. Check that camera, microphone, speech and Photos have separate explanations and choices on one page. Only camera access is required to film.
+3. Return Home. Open Tutorial and try an example. Return Home from a later lesson, the access screen and practice. Verify both start buttons every time.
+4. Open Camera with permission, return Home and open Camera again. Check that no recording starts and no permission dialog repeats.
 
-### 0.3 Camera screen zones (screen reader on)
+### 0.3 Camera with a screen reader
 
-Swipe right through the screen. Expected order and speech:
+On tall portrait screens, check Home and Tools at the top, four modes in a horizontal strip, Record at the bottom centre and Flip camera to its right. Increase the text size and rotate to landscape. Check that the controls remain reachable, each has a spoken label, and the selected mode is identified. On compact screens the mode list scrolls vertically and Flip camera sits separately above the preview guidance.
 
-| Zone          | Speech                                                        |
-| ------------- | ------------------------------------------------------------- |
-| Top left      | "Settings, button. Opens settings"                            |
-| Top right     | "Flip camera, button. Switches between front and back camera" |
-| Centre        | "Camera view, button. Double tap to hear current status"      |
-| Bottom left   | "Mode: Framing, button. Double tap to switch guidance mode"   |
-| Bottom centre | "Start recording, button. You can also press a volume button" |
-| Bottom right  | "Subject: My face, button. Opens subject setup"               |
+### 0.4 Camera controls
 
-Note any zone read out of order, read twice, or missing.
-
-### 0.4 Camera controls (Phase 0 has no live camera yet)
-
-1. Double tap Flip camera. Expected: hears "Back camera". Again: "Front camera".
-2. Double tap Mode 4 times. Expected: "Lighting", "Feedback", "Background", "Framing".
-3. Double tap Record. Expected: "Recording", a timer appears at top centre, record button inner
-   shape changes from circle to square.
-4. Wait 5 seconds, double tap Stop recording. Expected: "Recording stopped", Review screen opens.
-5. On Review, double tap Retake. Expected: back on Camera.
-6. Double tap Subject, pick "My whole body". Expected: "My whole body selected", back on Camera,
-   bottom right button now says "My whole body".
+1. Select Lighting in even light. Wait for the initial reading without tapping again. Repeat in a dim room and with the light behind your face. Light scan belongs inside Tools.
+2. Select Background. Check for one Background control, automatic object speech and another person entering the shot. Compare a remote and a phone. Describe scene belongs inside Tools.
+3. Select Feedback. Check smile, wink and sustained eye closure. With facial expression enabled, face the camera alone in airplane mode. Hold each movement for several seconds and check the spoken and visible descriptions for wide eyes, squinting, raised and lowered brows, downturned mouth corners and an open mouth. A broad smile should take precedence over narrowed eyes. Check both cameras, glasses, differing light levels and skin tones. Lower your brows with a frown and expect “You may look angry”. Raise them with wide eyes or an open mouth and expect “You may look surprised”. No cue should say how you feel.
+   - Open Tools, choose Calibrate face and relax until confirmation. Check that a resting face no longer triggers the same movement and a deliberate change still registers. Repeat with the lens covered and listen for the retry prompt. Ensure a camera change or leaving Feedback clears calibration.
+   - Check that two people in frame or turning sideways pauses detailed movements. Disable Facial expression and check that these cues and calibration disappear. Return to Framing and check for alignment guidance only. Record and play back a clip to check for guidance leakage, preview stalls and dropped frames on an older phone.
+4. Switch rapidly back to Framing. Listen for face alignment alone. Move the phone in the indicated direction and verify improvement with both cameras. With the default sound setting, hold an error for four seconds to hear a beep between spoken directions.
+5. Record and stop. Check the timer, Review and Retake. Verify that the in-frame meter agrees with the spoken value and measured duration. Large text should show the same information in a row. Missing data should never appear as zero. Listen to the saved recording with and without earphones. Check separately for speaker leakage from VoiceOver or TalkBack.
+6. Verify the Home button also works inside Tools. Check that Home is disabled while recording.
 
 ### 0.5 Settings
 
-1. Camera > Settings. Expected: 4 buttons: Sound and speech, Live feedback, Camera and recording, More.
+1. Camera > Tools > Shot and settings > Settings. Expected: 4 buttons: Sound and speech, Live feedback, Camera and recording, More.
 2. Sound and speech > Verbosity. With VoiceOver: swipe up / down changes value (Minimal, Standard,
    Detailed). With TalkBack: double tap steps forward. Expected value spoken each time.
 3. Change Voice speed and Cue volume. Expected: percentage spoken.
@@ -80,7 +68,7 @@ Note any zone read out of order, read twice, or missing.
 6. Fully close Lumi, reopen, return to Settings. Expected: all changes kept.
 7. More > About. Tap the version text 5 times quickly. Expected: "Debug overlay on". 5 more times:
    "Debug overlay off".
-8. More > Replay tutorial. Expected: Welcome with Back; lessons lead through access review and practice. Finish tutorial returns to More without resetting preferences or the previous clip.
+8. More > Replay tutorial. Lessons lead through access review and practice. Finish tutorial returns to More without resetting preferences or the previous clip.
 9. More > Privacy policy. Expected: browser opens the policy page.
 
 ### 0.6 Visual checks (screen reader off)
@@ -90,13 +78,12 @@ Note any zone read out of order, read twice, or missing.
 2. Set phone text size to the largest (iOS: Accessibility > Display & Text Size > Larger Text;
    Android: Display > Font size). Expected: all text grows, nothing is cut off, screens scroll.
 3. Every button is at least a fingertip wide (60 pt). Nothing flashes or pulses.
-4. Rotate phone to landscape on Camera. Expected: buttons stay in the 4 corners and bottom centre.
+4. Rotate phone to landscape on Camera. Expected: the right bar scrolls and Record stays at its base.
 
 ## Phase 1: cues, camera, recording, saving
 
 New native code: install a fresh build (new APK, or rebuild with `npx expo run:ios --device`).
-Before each step, note whether earphones are connected. Default setting: cues during recording =
-Vibration only.
+Before each step, note whether earphones are connected. New installations use Earphone cues. Upgrades keep the existing choice.
 
 ### 1.1 Permissions on first launch (fresh install)
 
@@ -116,17 +103,15 @@ Vibration only.
 
 ### 1.3 Record with the record button (no earphones)
 
-1. Tap Record. Expected within about 1 second: rising 3 note sound is NOT heard (no earphones),
-   1 buzz, timer appears at top centre, button shape becomes a square.
-2. Talk for 40 seconds, then tap the button again. Expected: 1 buzz, Review opens and says
-   "Video length 40 seconds. Use Save to keep it in your photos, or Retake for a new one."
-3. Tap Save. Expected first time: add-to-Photos permission prompt; then "Saved to Photos" with a
-   2 note sound. Open the Photos / Gallery app: the video is there, with sound, right way up.
-4. Note: is any buzz audible in the video's sound?
+1. With TalkBack or VoiceOver on, start by touch, volume key and voice in turn. Verify the sound choice opens once and Cancel never starts recording.
+2. Choose Video only. Speak and move out of frame and back. Confirm the guidance is audible with Tone and voice selected. Check that the saved file has no audio stream and Review reports no sound. Repeat with Video only with cues in Settings.
+3. Repeat with Use microphone. With the phone speaker, the microphone may pick up screen reader speech. With earphones, confirm your voice is present and guidance stays in the earphones. Test both wired and Bluetooth devices. Repeat after switching audio output, disconnecting and reconnecting.
+4. Switch lenses twice during a take. Check continuous timestamps, orientation, framing, and a single final file. Confirm that Stop remains available during a switch and switching modes stays disabled.
+5. With Photos access granted, verify one copy and a static Saved to Photos message. Deny access, then verify that Save and Share still work from the local copy.
 
 ### 1.4 Record with earphones (wired and Bluetooth)
 
-1. Connect earphones. Choose Earphones only in recording settings. Record for 70 seconds.
+1. Connect earphones. Choose Earphone cues in recording settings. Record for 70 seconds.
 2. Expected in the earphones: start sound and "Recording", then "30 seconds", "1 minute".
 3. Play the video: Lumi's sounds must NOT be in it, and your voice must sound normal (not like a
    phone call). Report the earphone model if it sounds like a phone call.
@@ -162,9 +147,9 @@ Vibration only.
    and speak for 40 seconds. Repeat with VoiceOver or TalkBack and with a connected headset.
    Play the saved file. Your voice should be clear from the first word, with no Lumi instructions,
    tones, recording confirmation or elapsed time. Check that spoken guidance returns after stopping.
-   Repeat with Earphones only, unplugging the headset mid-cue. Check for speaker leakage.
+   Repeat with Earphone cues, unplugging the headset mid-cue. Check for speaker leakage.
 2. Set Pause cues. Expected: no sound and no buzz while recording.
-3. With Earphones only and a headset, set Announce time in earphones to Every minute or Off. Expected:
+3. With Earphone cues and a headset, set Announce time in earphones to Every minute or Off. Expected:
    announcements follow the setting.
 4. Settings > Sound and speech: change Voice speed and Cue volume, tap the camera centre. Expected:
    the status is spoken faster / slower, louder / quieter.
@@ -196,7 +181,7 @@ review, save, share to YouTube. Record every point where sighted help was needed
 4. Cover the camera or leave the view. After roughly one second, guidance must say the face is not found and must stop directional tones. Return to reacquire. Add a second person: tracking should hold the original face until it is lost.
 5. Repeat portrait, both landscape directions, rotation mid-session, and front/rear flips. Confirm guidance against the visible preview using a sighted helper. No reversed directions or stale good state.
 6. Move too close and too far. Enable automatic lens switching: expect small, spaced zoom changes only while idle and only within hardware capabilities. A single-lens phone should remain usable. Disable the setting and verify no further automatic changes.
-7. Record with face guidance. Zoom must stay fixed. Test Earphones only without headphones, with wired/Bluetooth headphones, Pause cues and Vibration only. Confirm the expected silence/haptics and no broken audio in the recorded clip.
+7. Record with face guidance. Zoom must stay fixed. Test Earphone cues without headphones, with wired/Bluetooth headphones, Pause cues and Vibration only. Confirm the expected silence/haptics and no broken audio in the recorded clip.
 8. Stop: Photos permission must be explained before the first prompt. Grant it and verify exactly one new video with sound in Photos; Save again must not duplicate it. Deny access on a fresh install: clip remains in Review, which announces the issue and supports retry. Retake keeps any already saved Photos copy.
 9. Background the app, lock/unlock, navigate into setup/settings, and return. No guidance should continue while inactive; recording should stop safely and remain recoverable.
 10. Complete subject setup, record, stop and retry save with TalkBack/VoiceOver. Confirm four camera controls, 60-point targets, large text usability, and no commands triggered by UI labels. On camera, say focus on my face; unsupported targets should explain that only face tracking is available.
@@ -216,7 +201,7 @@ Install a **new native APK/development build from this phase's PR artifact**, an
 6. For a scan, stay seated or in another safe stationary location, phone upright. Use a distinct lamp/window in one direction. Slowly turn yourself and the phone through a full circle, over roughly 35–60 seconds. Expect coverage to increase, then a shorter left/right turn instruction and directional tone. Follow it slowly; a centred tone plus a chime/vibration should confirm the brighter sampled direction after holding still. Verify the indicated direction against the real light with a sighted helper. Repeat clockwise and counter-clockwise, crossing the starting heading, and on both camera facings. Afterward, face-lighting guidance must measure again rather than assume the face is well lit.
 7. Try a partial turn, repeated small left/right rocking, a uniform wall and a very dark room. None may report a reliable completed scan. A stalled/incomplete scan must explain failure within 90 seconds. Try landscape and tilted holding; record unreliable direction/drift as failures, not successes. Camera auto exposure may make uniformly exposed scenes indistinguishable.
 8. Cancel by button and by saying “cancel light scan” during collection and during return guidance. Start a scan then navigate away, flip cameras, lock/background the app, or begin recording with the volume button. Scanning and its sensor subscription must stop, with no late restart after a permission dialog or spoken instruction. Returning must require an explicit new scan.
-9. Record in Lighting with Earphones only (headphones connected and disconnected), Pause cues, Vibration only, and Tone only/Voice only/Both. Verify no unintended speech on the loudspeaker, correct screen reader routing, no overlapping guidance, valid saved video with sound, and a smooth preview. The scan button must not start a scan during recording. Test spoken scan requests during recording if that optional voice setting is enabled: expect refusal. A spoken lighting request while recording in Framing must also refuse to change mode; in Lighting it may read the current measurement.
+9. Record in Lighting with Earphone cues (headphones connected and disconnected), Pause cues, Vibration only, and Tone only/Voice only/Both. Verify no unintended speech on the loudspeaker, correct screen reader routing, no overlapping guidance, valid saved video with sound, and a smooth preview. The scan button must not start a scan during recording. Test spoken scan requests during recording if that optional voice setting is enabled: expect refusal. A spoken lighting request while recording in Framing must also refuse to change mode; in Lighting it may read the current measurement.
 10. Enable debug with five version taps. Log frame/face brightness, device/OS, orientation, facing and lighting scenario. Check a two-minute session for heat, stutter and battery impact. Do not merge until native CI and these phone checks pass; send observations for calibration rather than changing thresholds blindly.
 
 ## Phase 4 phone acceptance (required before merge)
@@ -227,7 +212,7 @@ Use a new native build from this phase branch/PR and record device, OS, commit, 
 2. For head-facing: keep the face visible, look towards the camera, then turn left/right or look down for over three seconds. Expect the camera-look cue only after sustained deviation. A brief glance must not cue. Cover/lose the face or turn off Eye contact: no stale cue or good percentage. Repeat front/back, both landscape directions, rotation and a second person entering; only the tracked face should drive feedback. This measures head facing, not true gaze at the lens.
 3. For expression: use Detailed verbosity and keep a neutral visible face for over 15 seconds. Expect a gentle smile suggestion. Smile to reset it. Standard/Minimal or Expression off must never prompt a smile. Low-confidence/no classification must appear as unmeasured. Smiling measurements can still contribute to Review when enabled.
 4. For posture: frame head, shoulders and torso. Hold an upright position, then tilt the head or lower/shift the head relative to shoulders for over three seconds. Expect the appropriate level-head/upright cue, not an immediate response to movement. Turn Posture off: no inference/advice for it. Crop shoulders, introduce another person, or test an unsupported GPU: expect unknown/unavailable rather than incorrect advice about a different person. Repeat all orientations/facings; record false positives for threshold calibration.
-5. Sustain two problems (for example head turned and slouching). Both should get a turn through the shared priority-4 queue, without talking over each other or system messages. Correct one problem and verify its queued cue clears. Check Tone only/Voice only/Both and Earphones only/Pause/Vibration only during recording; feedback must not contaminate speaker recordings when policy suppresses it. Toggle the master/types off and on and background/leave the app: analysis and old cues must stop/reset. A spoken request must not change camera analysis modes during filming.
+5. Sustain two problems (for example head turned and slouching). Both should get a turn through the shared priority-4 queue, without talking over each other or system messages. Correct one problem and verify its queued cue clears. Check Tone only/Voice only/Both and Earphone cues/Pause/Vibration only during recording; feedback must not contaminate speaker recordings when policy suppresses it. Toggle the master/types off and on and background/leave the app: analysis and old cues must stop/reset. A spoken request must not change camera analysis modes during filming.
 6. Record a mixture of good/poor/hidden face/posture. Review must display and speak percentages and measured durations, explicitly saying unmeasured where a type was off or unavailable. Gaps must not count as perfect data. Repeat/retake and restart the app; the newest 20 local summaries must persist, and Retake must remove its summary without removing the Photos copy.
 7. Enable Voice feedback and record a clip with normal speech, deliberately quiet speech, varied intonation and at least 20 seconds of steady pitch. The video must keep its normal audio, with no second live microphone. From Review choose Play, pause and choose Voice analysis (or say “analyse my voice” from Review). Expect progress, quiet-sample measurements and a pitch-variation estimate; a short/silent clip must report insufficient data, not “monotone.” Detailed may suggest varying tone; Standard/Minimal must not give that advice. These are relative digital levels, not calibrated loudness.
 8. Check pace at approximately 100, 145 and 190 words/minute with an offline English pack and speech permission. Expect slow/target/fast advice from saved audio, without a network request. Disconnect Internet and repeat. Android 10–12, missing offline packs, denied permission and recognizer errors must leave loudness/pitch working while reporting pace unavailable. Do not enable a server fallback for saved recordings.

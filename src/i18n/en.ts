@@ -1,11 +1,29 @@
 import type { FeedbackObservation } from '@/features/feedback/model';
 import type { VoiceSummary } from '@/features/feedback/recordedVoice';
 
+const movements = {
+  wide: 'Eyes wide open.',
+  squint: 'Eyes narrowed.',
+  browsDown: 'Brows drawn down.',
+  browsUp: 'Eyebrows raised.',
+  frown: 'Mouth corners turned down.',
+  jaw: 'Mouth open.',
+  smile: 'Smiling.',
+  angry: 'You may look angry.',
+  surprised: 'You may look surprised.',
+};
+function expressionText(value: FeedbackObservation) {
+  if (value.eyesClosed) return 'Eyes appear closed.';
+  if (value.oneEyeClosed) return 'One eye appears closed.';
+  if (value.movement) return movements[value.movement];
+  return value.smiling === null ? null : value.smiling ? 'Smiling.' : 'No smile detected.';
+}
+
 // All user facing text lives here so more languages can be added later.
 // Functions are used where a string needs numbers or names inserted.
 
 export const en = {
-  appName: 'Lumi',
+  appName: 'llumi',
   background: {
     objectLabels: [
       'person',
@@ -101,16 +119,17 @@ export const en = {
     ],
     title: 'Background recognition',
     waiting: 'Checking the background. Hold still.',
-    noObjects: 'No common objects found behind you.',
+    noObjects: 'No other common objects detected.',
+    handheld: 'possible phone or remote',
     item: (label: string, position: 'left' | 'centre' | 'right') =>
       `${label} ${position === 'centre' ? 'in the centre' : `on the ${position}`}`,
-    list: (items: string) => `Behind you: ${items}.`,
+    list: (items: string) => `In view: ${items}.`,
     warnings: {
       bright: 'Bright area behind you, possibly a window. Try turning away from it.',
       person: 'Another person may be in frame.',
       clutter: 'Several objects are close to your face in the picture. Check for distractions.',
     },
-    unavailable: 'Background objects are unavailable on this phone. You can still record.',
+    unavailable: 'Live object check paused. Switch modes and back to retry. You can still record.',
     describe: {
       label: 'Describe scene',
       text: 'Describe',
@@ -118,7 +137,7 @@ export const en = {
     },
     cancel: { label: 'Cancel', hint: 'Stops the download or description' },
     thinking: 'Thinking',
-    description: (text: string) => `Scene: ${text}`,
+    description: (text: string) => `Estimated scene. ${text}`,
     fallback: (list: string) => `Using the object list. ${list}`,
     idleOnly: 'Finish your recording before describing the background or changing models.',
     information: { label: 'App information', hint: 'Privacy and About' },
@@ -134,7 +153,7 @@ export const en = {
       `${name} is a ${size} download. Photos stay on this phone.`,
     standardLicense: 'Apache 2.0 licence.',
     gemmaLicense:
-      'Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use. Google does not endorse Lumi.',
+      'Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use. Google does not endorse llumi.',
     licence: { label: 'Licence', hint: 'Opens in your browser' },
     download: {
       label: 'Download model',
@@ -206,43 +225,56 @@ export const en = {
   },
 
   onboarding: {
-    title: 'Welcome to Lumi',
-    screenAnnouncement: 'Welcome to Lumi',
-    intro: 'Lumi helps you film yourself with sound, voice and vibration.',
-    start: { label: 'Learn the controls', hint: 'Short lessons, one per mode' },
-    skip: { label: 'Use camera now', hint: 'Skips the lessons' },
+    title: 'Welcome to llumi',
+    appearance: {
+      label: 'Appearance',
+      hint: 'Switch between Midnight, light and device colours',
+      dark: 'Midnight',
+      light: 'Light',
+      system: 'Device colours',
+    },
+    tutorialTitle: 'Tutorial',
+    nextStep: 'Next',
+    screenAnnouncement: 'Welcome to llumi',
+    intro:
+      'Choose Camera to start filming, Tutorial to practise, or Approvals to choose what llumi can use.',
+    home: { label: 'Home', hint: 'Returns to Tutorial and Camera' },
+    start: { label: 'Tutorial', hint: 'Short lessons, one per mode' },
+    approvals: { label: 'Approvals', hint: 'Explains and allows camera, microphone and Photos' },
+    needsApproval: 'Needs approval',
+    skip: { label: 'Camera', hint: 'Opens the camera or helps you allow camera access' },
     again: { label: 'Listen again', hint: 'Reads this page aloud' },
     next: { label: 'Continue', hint: 'Next step' },
-    skipLessons: { label: 'Set up access', hint: 'Skips the remaining lessons' },
+    skipLessons: { label: 'Approvals', hint: 'Skips the remaining lessons' },
     lesson: (step: number, total: number) => `Lesson ${step} of ${total}`,
     lessons: [
       {
         title: 'Camera controls',
-        text: 'Tap the preview for status. Flip camera switches views. Mode changes guidance. My face opens shot planning and settings. Tap Record to start and again to stop.',
+        text: 'Swipe the bar to choose a mode. Tap Record to start and again to stop. Tap the preview to hear what to do.',
         actions: ['Try Record', 'Stop practice recording'],
         responses: ['Practice recording. Tap again to stop.', 'Stopped. Nothing was saved.'],
       },
       {
         title: 'Framing mode',
-        text: 'Slide the phone towards the tone. Keep your head still. High means up, low means down. A chime and one vibration confirm your shot. In My face, choose Plan my shot to frame yourself off centre.',
+        text: 'Beeps start if you stay off target for four seconds. Move the phone towards the beep: high means raise, low means lower. A chime means your face is in frame.',
         actions: ['Try a framing cue', 'Practise moving left'],
         responses: ['Move phone left.', 'Face in frame.'],
       },
       {
         title: 'Lighting mode',
-        text: 'Lumi checks the light on your face. Light scan helps you find a brighter direction as you turn.',
+        text: 'llumi checks the light on your face and in the room. To find brighter light, choose Light scan in Tools.',
         actions: ['Try a light check', 'Practise facing the light'],
         responses: ['Light behind you. Turn to face the light.', 'Lighting good.'],
       },
       {
         title: 'Feedback mode',
-        text: 'Choose tips for head direction, expression and posture in Live feedback. Turn off any you don’t want.',
+        text: 'llumi describes how your face and posture look. Face the camera on your own. Calibrate face learns your resting face.',
         actions: ['Try a posture tip', 'Practise turning off posture tips'],
         responses: ['Sit up straight.', 'Practice tip off. Your settings are unchanged.'],
       },
       {
         title: 'Background mode',
-        text: 'Hear a list of nearby objects. Describe adds detail after an optional model download.',
+        text: 'llumi reads out objects around you. Tap the preview to hear them again. For more detail, choose Describe scene in Tools.',
         actions: ['Try an object list', 'Try Describe'],
         responses: [
           'Example. Chair and window.',
@@ -270,15 +302,18 @@ export const en = {
         `${button ? 'Screen button tried.' : 'Screen button not tried yet.'} ${volume ? 'Volume key tried.' : 'Volume key not tried yet.'}`,
     },
     practiceLink: { label: 'Practise the controls', hint: 'Nothing is recorded' },
-    accessTitle: 'Set up access',
+    accessIntro:
+      'Camera access is needed to film. The rest is optional. Choose each permission separately.',
+    needCamera: 'Allow the camera above to start filming.',
+    accessTitle: 'Approvals',
     accessStep: (step: number, total: number) => `Access ${step} of ${total}`,
     finish: { label: 'Open camera', hint: 'Finishes setup' },
     replayFinish: { label: 'Finish tutorial', hint: 'Returns to settings' },
   },
 
   camera: {
-    screenAnnouncement: 'Camera. Record button at bottom centre.',
-    compactControls: 'Controls are in a scrolling list.',
+    screenAnnouncement: 'Camera. Choose a mode. Record at the bottom. Flip camera on the right.',
+    retryHint: 'Restarts the camera',
     debugFramingOnly: 'Debug details are shown in Framing mode.',
     preview: {
       label: 'Camera view',
@@ -287,6 +322,13 @@ export const en = {
     starting: 'Starting camera',
     retry: 'Camera did not start. Tap here to retry.',
     settings: { label: 'Settings', hint: 'Opens settings' },
+    tools: {
+      label: 'Tools',
+      hint: 'Shot planning, settings and extra mode controls',
+      close: 'Close tools',
+      back: 'Returns to the camera controls',
+    },
+    shotSettings: 'Shot and settings',
     flip: { label: 'Flip camera', hint: 'Front or back camera' },
     facing: { front: 'Front camera', back: 'Back camera' },
     recordingStarted: 'Recording',
@@ -305,18 +347,27 @@ export const en = {
       stopHint: 'Stops filming',
       volumeHint: 'Volume keys also work',
     },
-    micOff: 'Microphone is off, no sound.',
+    micOff: 'Video only. No sound will be saved.',
+    audioChoice: {
+      title: 'Record sound?',
+      message:
+        'The microphone can pick up TalkBack or VoiceOver from the speaker. Use earphones to keep your voice, or choose video only to leave all sound out of the clip.',
+      silent: 'Video only',
+      microphone: 'Use microphone',
+      cancel: 'Cancel',
+    },
+    flipFailed: 'Camera switch failed. Recording stopped to keep your clip.',
     notWhileRecording: 'Not while recording.',
     recordFailed: 'Recording failed. Please try again.',
     interrupted: 'Recording stopped. Another app needed the camera.',
     mode: {
       label: (mode: string) => `Mode: ${mode}`,
-      hint: 'Switches to the next mode',
+      hint: 'Starts automatic guidance for this mode',
     },
     modeChanged: (mode: string) => `${mode} mode`,
     subject: {
       label: (subject: string) => `Subject: ${subject}`,
-      hint: 'Subject and settings',
+      hint: 'Plan your shot or change settings',
     },
     modes: {
       framing: 'Framing',
@@ -327,8 +378,8 @@ export const en = {
   },
 
   subject: {
-    title: 'Subject setup',
-    screenAnnouncement: 'Subject setup. What should I keep in frame?',
+    title: 'Shot and settings',
+    screenAnnouncement: 'Shot and settings.',
     prompt: 'What should I keep in frame?',
     options: {
       face: 'My face',
@@ -338,7 +389,7 @@ export const en = {
     selected: (name: string) => `${name} selected`,
     faceOnly: 'Only face tracking is available for now.',
     guidanceHelp:
-      'Keep your head still. Slide the phone towards the beep. Right ear means slide right, left ear means slide left. High means tilt up. Low means tilt down. Faster beeps mean you’re closer. A chime and vibration confirm your shot.',
+      'In Tone and voice, beeps help after four seconds of the same correction. In Tone only, they start immediately. Keep your head still. Slide the phone towards the beep. Right ear means slide right, left ear means slide left. A high beep means raise the phone. A low beep means lower it. Faster beeps mean you’re closer. A chime and vibration confirm your shot.',
   },
 
   shot: {
@@ -372,15 +423,21 @@ export const en = {
 
   framing: {
     states: {
-      searching: 'Face not found. Slowly move the phone.',
+      searching: 'Face not found. Hold the phone at eye level and slowly sweep sideways.',
       unavailable: 'Face guidance is unavailable. You can still record.',
       good: 'Face in frame.',
       left: 'Move phone left.',
       right: 'Move phone right.',
-      up: 'Tilt phone up.',
-      down: 'Tilt phone down.',
+      up: 'Raise phone.',
+      down: 'Lower phone.',
       back: 'Move phone back.',
       closer: 'Move phone closer.',
+    },
+    lastSeen: {
+      left: 'Face last seen on the left. Move phone left.',
+      right: 'Face last seen on the right. Move phone right.',
+      up: 'Face last seen at the top. Raise phone.',
+      down: 'Face last seen at the bottom. Lower phone.',
     },
     widening: 'Widening the shot.',
     zooming: 'Zooming in slightly.',
@@ -392,12 +449,17 @@ export const en = {
     on: 'Live feedback started.',
     off: 'Live feedback is off. Turn it on in Settings, Live feedback.',
     poseUnavailable: 'Posture check is limited on this phone. Head tilt still works.',
+    calibrate: { label: 'Calibrate face', hint: 'Learns your resting expression for this session' },
+    relax: 'Look at the camera. Relax your face and hold still.',
+    calibrated: 'Face calibrated.',
+    retryCalibration: 'Could not calibrate. Face the camera on your own and try again.',
+    basic: 'Detailed facial movements unavailable. Basic cues still work.',
+    expression: (value: FeedbackObservation) => (value.eyesClosed ? null : expressionText(value)),
     status: (value: FeedbackObservation, _pose?: string) => {
       if (!value || typeof value !== 'object') return 'Looking for your face.';
       const parts = [
         value.eyeContact === null ? '' : value.eyeContact ? 'Facing camera.' : 'Look at camera.',
-        value.eyesClosed ? 'Eyes appear closed.' : '',
-        value.smiling === null ? '' : value.smiling ? 'Smiling.' : 'No smile detected.',
+        expressionText(value),
         value.posture === 'good'
           ? 'Upright.'
           : value.posture === 'tilted'
@@ -445,7 +507,7 @@ export const en = {
       return `${level} ${pace} ${pitch}`;
     },
     voiceFallback:
-      'Head, smile and posture tips are live in Feedback mode. Voice is checked after filming, from Review. Audio stays on this phone.',
+      'Feedback mode checks head position, facial movements and posture. For more detailed cues, face the camera on your own. Voice is checked after filming, from Review. Audio stays on this phone.',
   },
 
   lighting: {
@@ -490,8 +552,8 @@ export const en = {
       label: 'Share',
       hint: 'Choose an app, then finish posting there',
     },
-    shareTitle: 'Share your Lumi recording',
-    shareMissing: 'This video is no longer in Lumi. Check Photos, or Retake.',
+    shareTitle: 'Share your llumi recording',
+    shareMissing: 'This video is no longer in llumi. Check Photos, or Retake.',
     shareUnavailable: 'Sharing is unavailable. You can still save to Photos.',
     shareFailed: 'Sharing did not open. Try again.',
     busy: 'Please wait.',
@@ -501,6 +563,7 @@ export const en = {
       sound: 'Sound',
       noSound: 'None recorded',
       inFrame: 'Time fully in frame',
+      inFrameShort: 'In frame',
       lighting: 'Time well lit',
       darkEnd: 'Dark at end',
       facing: 'Facing camera',
@@ -534,7 +597,7 @@ export const en = {
           : `No reading for ${[names].flat().join(', ')}.`,
     },
     save: { label: 'Save', hint: 'Saves to your photos' },
-    savedLabel: 'Saved',
+    savedLabel: 'Saved to Photos',
     retake: {
       label: 'Retake',
       hint: 'Deletes this take and films again',
@@ -543,7 +606,7 @@ export const en = {
     saved: 'Saved to Photos',
     alreadySaved: 'Already saved to Photos',
     saveDenied: 'Photos access is off. Allow it in phone settings. Sharing still works.',
-    saveFailed: 'Saving failed. The video is still in Lumi. Try again.',
+    saveFailed: 'Saving failed. The video is still in llumi. Try again.',
     deleted: 'Video deleted',
   },
 
@@ -561,7 +624,7 @@ export const en = {
   },
 
   permissions: {
-    title: 'App access',
+    title: 'Approvals',
     names: {
       camera: 'Camera',
       microphone: 'Microphone',
@@ -570,10 +633,11 @@ export const en = {
     },
     reasons: {
       camera:
-        'Lets Lumi film and guide you. Video stays on your phone. Face detection by Google ML Kit may send usage data to Google.',
+        'Lets llumi film and guide you. Video stays on your phone. Face detection by Google ML Kit may send usage data to Google.',
       microphone: 'Adds sound to your videos and lets you speak commands.',
-      speech: 'Lets you control Lumi by voice. Your phone may use Apple or Google speech services.',
-      photos: 'Lets Lumi save finished videos to your photos. Sharing works without it.',
+      speech:
+        'Lets you control llumi by voice. Your phone may use Apple or Google speech services.',
+      photos: 'Lets llumi save finished videos to your photos. Sharing works without it.',
     },
     status: {
       allowed: 'Allowed',
@@ -583,44 +647,47 @@ export const en = {
     },
     item: (name: string, status: string) => `${name}: ${status}`,
     detailHint: 'Explains this access',
+    allowAccess: (name: string) =>
+      name === 'Add videos to Photos' ? 'Allow saving to Photos' : 'Allow ' + name.toLowerCase(),
+    manageAccess: (name: string) => name + ' in phone settings',
     allow: { label: 'Allow access', hint: 'Asks your phone for permission' },
     skip: { label: 'Skip', hint: 'Continues without this access' },
     granted: 'Access allowed',
-    failed: 'Access could not be requested. Try again in Settings, More, App access.',
+    failed: 'Access could not be requested. Try again in Approvals on Home.',
     speechRequiresMic: 'Spoken commands need the microphone first.',
     optional: 'Optional.',
     manageIntro: 'Choose an access type. Your phone settings have the final say.',
     deniedInfo: 'Off. Allow it here or in phone settings.',
-    settingsFailed: 'Could not open phone settings. Open them and find Lumi.',
+    settingsFailed: 'Could not open phone settings. Open them and find llumi.',
     photos: {
-      explain: 'Lumi saves each video to your photos. Your phone will ask for permission.',
+      explain: 'llumi saves each video to your photos. Your phone will ask for permission.',
     },
     camera: {
       explain:
-        'Lumi needs the camera to film you. Face detection by Google ML Kit may send usage data to Google. Your phone will ask for access.',
+        'llumi needs the camera to film you. Face detection by Google ML Kit may send usage data to Google. Your phone will ask for access.',
       denied: 'Camera access is off. Allow it in phone settings.',
       screenText: 'Camera access is off',
     },
     microphone: {
-      explain: 'Lumi records sound and listens for commands. Your phone will ask for access.',
+      explain: 'llumi records sound and listens for commands. Your phone will ask for access.',
       denied: 'Microphone is off, so videos have no sound. Allow it in phone settings.',
     },
     speech: {
-      explain: 'Lumi can follow spoken commands. Your phone will ask for access.',
+      explain: 'llumi can follow spoken commands. Your phone will ask for access.',
       denied: 'Speech recognition is off. Buttons still work.',
     },
-    openSettings: { label: 'Open settings', hint: 'Opens phone settings for Lumi' },
+    openSettings: { label: 'Open settings', hint: 'Opens phone settings for llumi' },
   },
 
   voice: {
     // Spoken only while the recognizer is paused, so these may contain command phrases.
     help: {
       camera:
-        'On Camera you can say: start recording, stop recording when listening during filming is enabled, switch camera, focus on my face, check lighting, find light, cancel light scan, feedback on, feedback off, what is behind me, describe my background, cancel scene description, install detailed mode, use standard mode, use detailed mode, delete standard mode, delete detailed mode, or Lumi help.',
+        'On Camera you can say: start recording, stop recording when listening during filming is enabled, switch camera, focus on my face, check lighting, find light, cancel light scan, feedback on, feedback off, what is behind me, describe my background, cancel scene description, install detailed mode, use standard mode, use detailed mode, delete standard mode, delete detailed mode, or llumi help.',
       review:
-        'On Review you can say: play video, save video, retake video, post video to open the share sheet, analyse my voice, or Lumi help. Complete posting in the app you choose.',
+        'On Review you can say: play video, save video, retake video, post video to open the share sheet, analyse my voice, or llumi help. Complete posting in the app you choose.',
       playback:
-        'While paused you can say: play video, restart video, analyse my voice, or Lumi help. Use the Pause button while playing, and Cancel analysis while analysing. Return to Review to save, share, or retake.',
+        'While paused you can say: play video, restart video, analyse my voice, or llumi help. Use the Pause button while playing, and Cancel analysis while analysing. Return to Review to save, share, or retake.',
     },
     reviewOnly: 'Finish a recording, then use Review for playback, saving and sharing.',
     cameraOnly: 'That command works on another screen.',
@@ -647,7 +714,7 @@ export const en = {
         standard: 'At least 3 seconds between spoken prompts.',
         detailed: 'At least 2 seconds between spoken prompts, with extra feedback tips.',
       },
-      speedHelp: 'Voice speed changes how fast Lumi speaks.',
+      speedHelp: 'Voice speed changes how fast llumi speaks.',
       values: { minimal: 'Less often', standard: 'Standard', detailed: 'Frequent with tips' },
     },
     cueType: {
@@ -659,16 +726,19 @@ export const en = {
     liveFeedback: { label: 'Live feedback' },
     feedbackTypes: {
       label: 'Choose feedback types',
-      hint: 'Eye contact, smile, posture, voice',
+      hint: 'Eye contact, facial movements, posture, voice',
     },
     eyeContact: { label: 'Eye contact' },
     expression: { label: 'Facial expression' },
     posture: { label: 'Posture' },
     voice: { label: 'Voice' },
+    recordingAudioHelp:
+      'Use earphones for spoken guidance while recording your voice. Without earphones, the microphone can pick up TalkBack or VoiceOver. Video only keeps guidance on and saves no audio. Vibration and Pause cues still record your microphone.',
     recordingCues: {
-      label: 'Cues during recording',
+      label: 'Recording sound',
       values: {
-        earphonesOnly: 'Earphones only',
+        earphonesOnly: 'Earphone cues',
+        videoOnly: 'Video only with cues',
         pause: 'Pause cues',
         vibration: 'Vibration only',
       },
@@ -697,14 +767,14 @@ export const en = {
       help: 'Smaller leaves more room around your face.',
     },
     privacy: { label: 'Privacy policy', hint: 'Opens in your browser' },
-    about: { label: 'About Lumi', hint: 'Version and licences' },
+    about: { label: 'About llumi', hint: 'Version and licences' },
     version: (v: string) => `Version ${v}`,
     versionHint: 'App version',
     contact: (email: string) => `Contact: ${email}`,
     aboutBody:
-      'Lumi analyses video on your phone. Face detection by Google ML Kit may send usage data to Google. Spoken commands may use Apple or Google speech services. Optional model downloads come from Hugging Face. See the Privacy policy for details.',
+      'llumi analyses video on your phone. Face detection by Google ML Kit may send usage data to Google. Spoken commands may use Apple or Google speech services. Optional model downloads come from Hugging Face. See the Privacy policy for details.',
     licences:
-      'Licences: MoveNet Lightning, COCO SSD MobileNet and SmolVLM2 under Apache 2.0. Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use at ai.google.dev/gemma/terms. Google does not endorse Lumi.',
+      'Licences: MoveNet Lightning, EfficientDet-Lite2 and SmolVLM2 under Apache 2.0. Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use at ai.google.dev/gemma/terms. Google does not endorse llumi.',
     debugEnabled: 'Debug overlay on',
     debugDisabled: 'Debug overlay off',
   },

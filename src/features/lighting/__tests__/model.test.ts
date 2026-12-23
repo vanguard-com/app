@@ -98,3 +98,21 @@ describe('lighting measurements', () => {
     expect(tracker.tick(2600).state).toBe('unavailable');
   });
 });
+const scene = (faceLight: number, room: number, source = 0) =>
+  analyseLighting(
+    grid((x, y) => (inFace(x, y) ? faceLight : x >= 1 - source ? 240 : room)),
+    32,
+    face,
+  ).state;
+it('judges the face and the room together', () => {
+  expect(scene(54, 54)).toBe('dark');
+  expect(scene(58, 90)).toBe('good');
+  expect(scene(85, 125)).toBe('good');
+  // A dark skin tone in even light in front of a pale wall.
+  expect(scene(60, 170)).toBe('good');
+});
+it('still reports light from behind and a face lost in shadow', () => {
+  expect(scene(85, 125, 0.2)).toBe('backlit');
+  expect(scene(50, 200)).toBe('backlit');
+  expect(scene(25, 80)).toBe('dark');
+});

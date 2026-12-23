@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 import { useState } from 'react';
 
-import { useTheme, type ColorScheme } from '@/theme';
+import { Underlight, RimLight } from './Sapphire';
+import { sapphire, captureType, captureFont, useTheme, type ColorScheme } from '@/theme';
 
 import { cardStyle } from './cardStyle';
 import { Icon, type IconName } from './Icon';
@@ -29,9 +30,10 @@ export interface AccessibleButtonProps {
   /** Short visible value on the trailing edge, e.g. "Allowed". The label must already say it. */
   trailing?: string;
   /** `link`: small underlined text for secondary references such as a licence. */
-  variant?: 'primary' | 'secondary' | 'link';
+  variant?: 'primary' | 'secondary' | 'link' | 'plain';
   /** Align a destination row to the leading edge and show its navigation affordance. */
   navigation?: boolean;
+  finish?: 'matte' | 'solid';
   /** Icon above the text, for narrow camera corners. */
   stacked?: boolean;
   role?: AccessibilityRole;
@@ -53,6 +55,7 @@ export function AccessibleButton({
   trailing,
   variant = 'secondary',
   navigation = false,
+  finish,
   stacked = false,
   role = 'button',
   selected,
@@ -72,9 +75,15 @@ export function AccessibleButton({
   const palette = primary ? colors.primaryButton : colors.secondaryButton;
   const showText = text !== '';
   // Rows with an icon, value or chevron read left to right like an iOS list; plain buttons centre.
-  const leading = showText && !stacked && (navigation || !!icon || !!trailing);
-  const iconColor = primary ? palette.text : colors.accent;
+  const plain = variant === 'plain';
+  const leading = showText && !stacked && (navigation || !!trailing);
+  const iconColor = primary || !navigation ? palette.text : colors.accent;
+  const dark = theme.scheme === 'dark';
+  const illuminated = primary && dark && finish !== 'solid';
   const link = variant === 'link';
+  const edge = finish && dark && primary ? sapphire.edge : palette.border;
+  const focusColor = finish ? colors.textPrimary : colors.accent;
+  const highlight = focused || pressed || selected || finish === 'solid';
 
   if (link)
     return (
@@ -132,7 +141,13 @@ export function AccessibleButton({
       hitSlop={8}
       style={[
         styles.base,
-        !scheme && !primary && cardStyle(theme),
+        !scheme && !primary && !plain && cardStyle(theme),
+        illuminated && { experimental_backgroundImage: sapphire.primary },
+        finish &&
+          dark && {
+            experimental_backgroundImage:
+              finish === 'solid' ? undefined : primary ? sapphire.play : sapphire.charcoal,
+          },
         !scheme &&
           primary &&
           theme.scheme === 'light' && {
@@ -145,10 +160,10 @@ export function AccessibleButton({
         {
           minWidth: layout.minTouchTarget,
           minHeight: layout.minTouchTarget,
-          borderRadius: layout.cornerRadius,
+          borderRadius: navigation ? layout.cornerRadius : 36,
           borderWidth: focused ? layout.focusRingWidth : layout.buttonBorderWidth,
-          backgroundColor: palette.background,
-          borderColor: focused || pressed || selected ? colors.accent : palette.border,
+          backgroundColor: plain ? 'transparent' : palette.background,
+          borderColor: highlight ? focusColor : plain ? 'transparent' : edge,
           borderStyle: disabled ? 'dashed' : 'solid',
           transform: motion.transform,
           paddingHorizontal: spacing.md,
@@ -160,15 +175,19 @@ export function AccessibleButton({
         style,
       ]}
     >
+      {illuminated ? finish ? <RimLight /> : <Underlight small /> : null}
       <View
         style={[styles.row, leading && styles.fullWidth, stacked && styles.stacked]}
+        accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        {icon ? <Icon name={icon} color={iconColor} size={layout.iconSize} /> : null}
+        {icon ? <Icon name={icon} color={iconColor} size={finish ? 22 : layout.iconSize} /> : null}
         {showText ? (
           <Text
             style={[
               typography.label,
+              finish && captureType.action,
+              finish && captureFont,
               {
                 color: palette.text,
                 marginLeft: icon && !stacked ? spacing.md : 0,

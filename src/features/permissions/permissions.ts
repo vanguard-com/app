@@ -155,7 +155,10 @@ export interface PermissionStatus {
 export async function getPermissionStatus(kind: PermissionKind): Promise<PermissionStatus> {
   if (kind === 'camera' || kind === 'microphone') {
     const status = kind === 'camera' ? cameraStatus() : microphoneStatus();
-    return { granted: status === 'authorized', canAskAgain: status !== 'restricted' };
+    return {
+      granted: status === 'authorized',
+      canAskAgain: status === 'not-determined',
+    };
   }
   const status =
     kind === 'speech'

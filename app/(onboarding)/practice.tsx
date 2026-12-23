@@ -7,11 +7,13 @@ import {
   type CameraOutput,
 } from 'react-native-vision-camera';
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
-import { AccessibleButton, InfoCard, Screen, ScreenHeader } from '@/components';
+import { Eclipse } from '@/components/Sapphire';
+import { AccessibleButton, Icon, InfoCard, Screen, ScreenHeader } from '@/components';
 import { cues } from '@/cues';
 import { finishOnboarding } from '@/features/onboarding/navigation';
 import { getPermissionStatus } from '@/features/permissions/permissions';
 import { useSession } from '@/store/sessionStore';
+import { HomeButton } from '@/features/onboarding/HomeButton';
 import { useNarration } from '@/features/onboarding/useNarration';
 import { useAppActive } from '@/hooks/useAppActive';
 import { useHardwareButton } from '@/hooks/useHardwareButton';
@@ -83,13 +85,19 @@ export default function Practice() {
   useEffect(() => () => cues.clearIds(['practice.action']), [focused, appActive]);
   return (
     <Screen>
-      <ScreenHeader title={t.title} announce={false} />
+      <ScreenHeader title={t.title} announce={false} action={<HomeButton compact />} />
       {cameraAllowed && device ? (
         <View
           accessible={false}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={{ height: 180, marginBottom: spacing.md, backgroundColor: colors.surface }}
+          style={{
+            height: 180,
+            borderRadius: 24,
+            overflow: 'hidden',
+            marginBottom: spacing.md,
+            backgroundColor: colors.surface,
+          }}
           testID="practice-preview"
         >
           <Camera
@@ -110,7 +118,21 @@ export default function Practice() {
             }}
           />
         </View>
-      ) : null}
+      ) : (
+        <View
+          style={{
+            width: 180,
+            height: 180,
+            alignSelf: 'center',
+            justifyContent: 'center',
+            alignItems: 'center',
+            marginBottom: spacing.md,
+          }}
+        >
+          <Eclipse />
+          <Icon name={running ? 'stop' : 'radio-button-on'} color={colors.textPrimary} size={42} />
+        </View>
+      )}
       <Text style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.md }]}>
         {intro}
       </Text>

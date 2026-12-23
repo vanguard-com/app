@@ -3,6 +3,7 @@ import { announceCue, waitForCueAnnouncements } from '@/utils/announce';
 import { playEarcon, playTone, stopTones } from './channels/audio';
 import { playHaptic } from './channels/haptics';
 import { expoSpeechAdapter, waitForSpeechStop } from './channels/speech';
+import { refreshEarphones } from './audioRoute';
 import { CueEngine } from './engine';
 
 export type { Cue, CueCategory, Earcon } from './types';
@@ -20,7 +21,15 @@ export const cues = new CueEngine({
 
 /** The microphone may be ready before the speech synthesizer and VoiceOver finish. */
 export async function waitForPreviewAudio(): Promise<void> {
-  await Promise.all([waitForSpeechStop(), waitForCueAnnouncements()]);
+  // Focus and button-state speech from the OS has no reliable completion event.
+  // Give it a head start, without muting assistive technology or the user's microphone.
+  const { screenReaderOn, earphonesConnected } = cues.getState();
+  refreshEarphones();
+  const settle =
+    screenReaderOn && !earphonesConnected
+      ? new Promise<void>((resolve) => setTimeout(resolve, 1200))
+      : undefined;
+  await Promise.all([waitForSpeechStop(), waitForCueAnnouncements(), settle]);
 }
 
 /**

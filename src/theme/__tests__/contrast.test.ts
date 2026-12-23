@@ -3,6 +3,7 @@ import {
   compositeOver,
   contrastRatio,
   darkPalette,
+  sapphire,
   lightPalette,
   parseColor,
   type Palette,
@@ -84,5 +85,44 @@ describe.each(cases)('$scheme palette', ({ palette, cameraOverlay }) => {
         expect(contrastRatio(palette[kind].border, bg.color)).toBeGreaterThanOrEqual(NON_TEXT_MIN);
       });
     }
+  }
+});
+
+it.each([
+  [sapphire.charcoal, darkPalette.textPrimary],
+  [sapphire.charcoal, darkPalette.textSecondary],
+  [sapphire.play, darkPalette.textPrimary],
+  [sapphire.glass, darkPalette.textPrimary],
+  [sapphire.glass, darkPalette.textSecondary],
+  [sapphire.selected, darkPalette.textPrimary],
+  [sapphire.primary, darkPalette.textPrimary],
+  [sapphire.light, lightPalette.textPrimary],
+  [sapphire.light, lightPalette.textSecondary],
+])('keeps %s readable at each colour stop', (gradient, foreground) => {
+  const stops = gradient.match(/#[a-f0-9]{6}/gi)!;
+  expect(stops.length).toBeGreaterThan(1);
+  for (const colour of stops)
+    expect(contrastRatio(foreground, colour)).toBeGreaterThanOrEqual(TEXT_MIN);
+});
+
+it('keeps opaque camera controls legible over black and white preview extremes', () => {
+  for (const frame of [darkPalette.background, cameraWorstCaseBackdrop]) {
+    const surface = compositeOver(sapphire.backplate, frame);
+    expect(contrastRatio(darkPalette.textPrimary, surface)).toBeGreaterThanOrEqual(TEXT_MIN);
+    expect(contrastRatio(darkPalette.secondaryButton.border, surface)).toBeGreaterThanOrEqual(
+      NON_TEXT_MIN,
+    );
+    expect(contrastRatio(sapphire.edge, surface)).toBeGreaterThanOrEqual(NON_TEXT_MIN);
+  }
+});
+
+it('separates the lit arc from its track and active controls from their edges', () => {
+  for (const color of sapphire.progress)
+    expect(contrastRatio(color, sapphire.track)).toBeGreaterThanOrEqual(NON_TEXT_MIN);
+  for (const gradient of [sapphire.selected, sapphire.play, sapphire.charcoal]) {
+    const border =
+      gradient === sapphire.charcoal ? darkPalette.secondaryButton.border : sapphire.edge;
+    for (const color of gradient.match(/#[a-f0-9]{6}/gi)!)
+      expect(contrastRatio(color, border)).toBeGreaterThanOrEqual(NON_TEXT_MIN);
   }
 });

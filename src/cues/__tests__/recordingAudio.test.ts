@@ -54,6 +54,9 @@ it('waits for the matching VoiceOver announcement to finish', async () => {
   await jest.advanceTimersByTimeAsync(100);
   expect(ready).not.toHaveBeenCalled();
   finished({ announcement: 'Move right', success: true });
+  await jest.advanceTimersByTimeAsync(1099);
+  expect(ready).not.toHaveBeenCalled();
+  await jest.advanceTimersByTimeAsync(1);
   await waiting;
   expect(remove).toHaveBeenCalledTimes(1);
 });

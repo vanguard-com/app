@@ -1,16 +1,24 @@
 """Inspect the built unsigned Release archive, not just the source Info.plist."""
 
+import hashlib
 import pathlib
 import plistlib
 import json
 import sys
 
 archive = pathlib.Path(sys.argv[1])
-app = archive / 'Products/Applications/Lumi.app'
+app = archive / 'Products/Applications/llumi.app'
 with (app / 'Info.plist').open('rb') as file:
     plist = plistlib.load(file)
 assert plist['CFBundleIdentifier'] == 'com.vanguard.lumi'
-assert plist['CFBundleShortVersionString'] == '1.0'
+assert plist['CFBundleDisplayName'] == 'llumi'
+scenes = plist.get('UIApplicationSceneManifest')
+assert scenes, 'Missing scene manifest. Apps linked with the iOS 27 SDK can abort before JS starts.'
+assert scenes['UIApplicationSupportsMultipleScenes'] is False
+roles = scenes['UISceneConfigurations']['UIWindowSceneSessionRoleApplication']
+assert len(roles) == 1 and roles[0]['UISceneDelegateClassName'] == 'EXExpoAppSceneDelegate'
+print('Verified iOS scene configuration and Expo scene delegate.')
+assert plist['CFBundleShortVersionString'] == '2.0'
 assert tuple(map(int, plist['MinimumOSVersion'].split('.'))) >= (16, 4)
 assert not plist.get('NSLocalNetworkUsageDescription')
 assert not plist.get('NSBonjourServices')
@@ -23,6 +31,11 @@ for key in ['NSCameraUsageDescription', 'NSMicrophoneUsageDescription',
             'NSMotionUsageDescription', 'NSPhotoLibraryUsageDescription']:
     assert len(plist[key]) > 10, key
 assert (app / 'main.jsbundle').is_file(), 'Release JavaScript bundle missing'
+models = json.loads(pathlib.Path('assets/models/mediapipe.json').read_text())
+for model in models['files']:
+    assert any(hashlib.sha256(p.read_bytes()).hexdigest() == model['sha256']
+               for p in app.rglob(model['name'])), f"Missing or corrupt {model['name']}"
+print('Both MediaPipe models verified in the iOS app.')
 with (app / 'PrivacyInfo.xcprivacy').open('rb') as file:
     privacy = plistlib.load(file)
 assert privacy['NSPrivacyTracking'] is False

@@ -190,7 +190,7 @@ imports so Jest can test it.
 
 - Every text / background token pair meets 7:1, icons and borders 3:1 (`src/theme/__tests__`)
 - No colour literals outside `src/theme/theme.ts`
-- Every screen: each control has label, role and hint; at most 4 controls besides Back (camera: 6)
+- Every screen: each control has label, role and hint; at most 4 controls besides Back (Home and Tutorial: 5, Approvals: 6, Camera: 9)
 
 ## Privacy
 

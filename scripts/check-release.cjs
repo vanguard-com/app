@@ -27,8 +27,16 @@ for (const profile of ['development', 'preview', 'production']) {
   const native = app._internal.modResults;
   const plist = native.ios.infoPlist;
   const manifest = native.android.manifest.manifest;
+  assert.equal(app.name, 'llumi');
+  assert.equal(plist.CFBundleDisplayName, 'llumi');
+  const scenes = plist.UIApplicationSceneManifest;
+  assert(scenes, `Missing iOS scene manifest for ${profile}`);
+  assert.equal(scenes.UIApplicationSupportsMultipleScenes, false);
+  const roles = scenes.UISceneConfigurations.UIWindowSceneSessionRoleApplication;
+  assert.equal(roles.length, 1);
+  assert.equal(roles[0].UISceneDelegateClassName, 'EXExpoAppSceneDelegate');
   assert.equal(app.ios.bundleIdentifier, 'com.vanguard.lumi');
-  assert.equal(plist.CFBundleShortVersionString, '1.0');
+  assert.equal(plist.CFBundleShortVersionString, '2.0');
   assert.equal(app.android.package, 'com.vanguard.lumi');
   assert.equal(native.ios.podfileProperties['ios.deploymentTarget'], '16.4');
   assert(
@@ -84,6 +92,8 @@ for (const profile of ['development', 'preview', 'production']) {
     );
     assert(!JSON.stringify(manifest).includes('exp+lumi'));
     for (const permission of [
+      'READ_PHONE_STATE',
+      'ACTIVITY_RECOGNITION',
       'READ_MEDIA_IMAGES',
       'READ_MEDIA_VIDEO',
       'READ_MEDIA_AUDIO',

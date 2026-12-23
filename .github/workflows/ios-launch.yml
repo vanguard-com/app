@@ -1,0 +1,91 @@
+name: iOS launch test
+on:
+  push:
+    branches: [fix/llumi-ios-launch]
+    paths-ignore: ['docs/**', '.github/workflows/ios-launch.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  launch:
+    runs-on: macos-latest
+    timeout-minutes: 70
+    env:
+      LUMI_BUILD_PROFILE: production
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Prepare simulator target without device-only ML Kit
+        run: |
+          echo "module.exports = {dependencies:{'react-native-vision-camera-face-detector':{platforms:{ios:null}}}}" > react-native.config.js
+          # No camera or ML Kit in Simulator. Leave the real controls in place with no frames.
+          # Never use the simulator camera view for store marketing.
+          sed -i '' "s|from 'react-native-vision-camera-face-detector'|from '@/simulator-detector'|" src/features/{framing/useFraming,lighting/useLighting,background/useBackgroundCamera,feedback/useFeedbackCamera}.ts
+          printf '%s\n' 'export function createFaceDetector(){return {detectFaces(){return []}}}' 'export const createFaceDetectorOutput=createFaceDetector;' > src/simulator-detector.ts
+          npx expo prebuild --platform ios --no-install
+          python3 scripts/check-ios-startup.py
+          xcodebuild -version
+          cd ios
+          pod install
+      - name: Build simulator release
+        working-directory: ios
+        run: |
+          xcodebuild -workspace llumi.xcworkspace -scheme llumi -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ../Derived ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=NO build > build.log 2>&1 || {
+            grep -E 'error:|BUILD FAILED|Undefined symbols' build.log | head -60
+            tail -30 build.log
+            exit 1
+          }
+      - name: Verify first launch and relaunch
+        run: |
+          mkdir shots
+          cat > check-screen.swift <<'SWIFT'
+          import Foundation
+          import Vision
+          let request = VNRecognizeTextRequest()
+          let url = URL(fileURLWithPath: CommandLine.arguments[1])
+          try VNImageRequestHandler(url: url, options: [:]).perform([request])
+          let words = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ")
+          print("Welcome screen OCR", words)
+          guard words.lowercased().contains("tutorial") || words.lowercased().contains("camera") else { exit(1) }
+          SWIFT
+          xcrun simctl list devices available -j > devices.json
+          for kind in iPhone iPad; do
+            id=$(python3 - "$kind" <<'PY'
+          import json, sys
+          devices = json.load(open("devices.json"))["devices"]
+          rows = [(tuple(map(int, os.split(".iOS-")[-1].split("-"))), d["name"], d["udid"])
+                  for os, group in devices.items() if ".iOS-" in os
+                  for d in group if d["name"].startswith(sys.argv[1])]
+          version, name, udid = max(rows)
+          print(name, version, file=sys.stderr)
+          print(udid)
+          PY
+            )
+            xcrun simctl bootstatus "$id" -b
+            xcrun simctl install "$id" Derived/Build/Products/Release-iphonesimulator/llumi.app
+            sleep 15
+            for pass in clean relaunch; do
+              result=$(xcrun simctl launch "$id" com.vanguard.lumi)
+              echo "$kind $pass $result"
+              pid=$(echo "$result" | awk '{print $NF}')
+              sleep 20
+              shot="shots/$kind-$pass.png"
+              xcrun simctl io "$id" screenshot "$shot"
+              kill -0 "$pid"
+              swift check-screen.swift "$shot"
+              xcrun simctl terminate "$id" com.vanguard.lumi
+            done
+            xcrun simctl shutdown "$id"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: welcome-screens
+          path: shots/
+          retention-days: 7

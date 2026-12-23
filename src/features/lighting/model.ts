@@ -91,13 +91,23 @@ export function analyseLighting(
   const face = mean(groups.face);
   const background = groups.background.length ? mean(groups.background) : null;
   const result = { overall, face, background };
-  if (
-    background !== null &&
-    background - face >= LIGHTING.backlightDifference &&
-    background >= face * LIGHTING.backlightRatio
-  )
-    return { ...result, state: 'backlit' };
-  if (face < LIGHTING.dark) return { ...result, state: 'dark' };
+  // Skin tone changes face brightness, so a face alone never decides that light is poor.
+  // The room must be dim too, or the light must visibly come from behind.
+  if (Math.max(face, background ?? 0) < LIGHTING.dark) return { ...result, state: 'dark' };
+  if (background !== null) {
+    const difference = background - face;
+    const source =
+      groups.background.filter((v) => v >= LIGHTING.brightSource).length >=
+      groups.background.length * LIGHTING.brightSourceShare;
+    if (
+      (source &&
+        difference >= LIGHTING.backlightDifference &&
+        background >= face * LIGHTING.backlightRatio) ||
+      (difference >= LIGHTING.silhouetteDifference && background >= face * LIGHTING.silhouetteRatio)
+    )
+      return { ...result, state: 'backlit' };
+  }
+  if (face < LIGHTING.darkestFace) return { ...result, state: 'dark' };
   const left = mean(groups.left),
     right = mean(groups.right);
   const top = mean(groups.top),

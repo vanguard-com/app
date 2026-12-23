@@ -165,3 +165,18 @@ it('announces steady good lighting once on each visit', () => {
   expect(s.enqueue(good, 13000)).toBe(true);
   expect(s.next(13000, false)).toEqual(good);
 });
+
+it.each(['background', 'feedback'] as const)(
+  'keeps the %s reading audible alongside a competing warning',
+  (category) => {
+    const s = new CueScheduler();
+    const reading = cue({ id: category + '.observation', category });
+    s.enqueue(reading, 0);
+    s.enqueue(cue({ id: 'old', category }), 100);
+    s.enqueue(cue({ id: 'warning', category }), 200);
+    expect(s.next(250, false)).toEqual(reading);
+    expect(s.pendingCount).toBe(1);
+    s.clear(category);
+    expect(s.pendingCount).toBe(0);
+  },
+);

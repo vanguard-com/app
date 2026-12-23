@@ -34,14 +34,16 @@
     "production": {
       "autoIncrement": true,
       "android": {
-        "buildType": "app-bundle"
+        "buildType": "app-bundle",
+        "gradleCommand": ":app:bundleRelease -PrnllamaVariants=rnllama,rnllama_v8_2_dotprod --no-parallel --max-workers=2"
       },
       "env": {
         "LUMI_BUILD_PROFILE": "production"
       },
       "node": "22.23.4",
       "ios": {
-        "buildConfiguration": "Release"
+        "buildConfiguration": "Release",
+        "image": "macos-tahoe-26.6-xcode-27.1"
       },
       "distribution": "store"
     }

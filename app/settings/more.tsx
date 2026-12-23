@@ -24,7 +24,7 @@ export default function MoreSettings() {
         icon="school-outline"
         label={t.replayTutorial.label}
         hint={t.replayTutorial.hint}
-        onPress={() => router.push({ pathname: '/welcome', params: { replay: '1' } })}
+        onPress={() => router.push({ pathname: '/tutorial', params: { replay: '1' } })}
         style={{ marginBottom: spacing.md }}
         testID="setting-replay-tutorial"
       />

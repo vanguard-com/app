@@ -65,7 +65,9 @@ async function press(id: string) {
   await act(async () => {});
 }
 async function skipAccess() {
-  for (let index = 0; index < 4; index++) await press('permission-next');
+  for (const kind of permissions.PERMISSION_KINDS)
+    expect(screen.getByTestId('permission-' + kind)).toBeTruthy();
+  await press('permission-next');
 }
 
 it('completes lessons, skippable access and safe practice without making a recording', async () => {
@@ -96,6 +98,11 @@ it('completes lessons, skippable access and safe practice without making a recor
   expect(useSession.getState().lastRecording).toBeNull();
   expect(useSettings.getState().onboardingComplete).toBe(false);
   await press('practice-next');
+  expect(view.getPathname()).toBe('/permissions');
+  expect(useVideoOutput).not.toHaveBeenCalled();
+  (VisionCamera as unknown as { cameraPermissionStatus: string }).cameraPermissionStatus =
+    'authorized';
+  await press('permission-next');
   expect(view.getPathname()).toBe('/camera');
   expect(useSettings.getState().onboardingComplete).toBe(true);
   expect(useSettings.getState().permissionsReviewed).toBe(true);
@@ -104,7 +111,7 @@ it('completes lessons, skippable access and safe practice without making a recor
   expect(permissions.ensureMicrophonePermission).not.toHaveBeenCalled();
   const output = jest.mocked(useVideoOutput).mock.results.at(-1)!.value;
   expect(output.createRecorder).not.toHaveBeenCalled();
-});
+}, 15000);
 
 it('replays and returns to More without changing sound/feedback or an existing recording', async () => {
   const settings = useSettings.getState();
@@ -125,7 +132,6 @@ it('replays and returns to More without changing sound/feedback or an existing r
   const view = renderRouter('./app', { initialUrl: '/settings/more' });
   await act(async () => {});
   await press('setting-replay-tutorial');
-  await press('welcome-start');
   await press('tutorial-skip');
   await skipAccess();
   await press('practice-next');
@@ -186,10 +192,126 @@ it('leaves a retry and navigation available after a native permission error', as
     .mockRejectedValueOnce(new Error('permission module failure'));
   renderRouter('./app', { initialUrl: '/permissions' });
   await act(async () => {});
-  await press('permission-allow');
+  await press('permission-camera');
   expect(screen.getByText(strings.permissions.status.unavailable)).toBeTruthy();
   expect(screen.getByTestId('permission-next').props.accessibilityState.disabled).toBe(false);
   expect(cues.say).toHaveBeenCalledWith(
     expect.objectContaining({ text: strings.permissions.failed }),
   );
+});
+it('opens the access page for a missing camera without prompting for other permissions', async () => {
+  const view = renderRouter('./app', { initialUrl: '/' });
+  await act(async () => {});
+  await press('welcome-skip');
+  expect(view.getPathname()).toBe('/permissions');
+  await press('permission-next');
+  expect(view.getPathname()).toBe('/permissions');
+  (VisionCamera as unknown as { cameraPermissionStatus: string }).cameraPermissionStatus =
+    'authorized';
+  await press('permission-next');
+  expect(view.getPathname()).toBe('/camera');
+  expect(permissions.ensureMicrophonePermission).not.toHaveBeenCalled();
+  expect(permissions.ensureSpeechPermission).not.toHaveBeenCalled();
+});
+
+it('opens approvals from Home and says when the camera still needs one', async () => {
+  const view = renderRouter('./app', { initialUrl: '/' });
+  await act(async () => {});
+  const camera = () => screen.getByTestId('welcome-skip');
+  expect(camera().props.accessibilityLabel).toBe('Camera, needs approval');
+  expect(screen.getByText('Needs approval')).toBeTruthy();
+  await press('welcome-approvals');
+  expect(view.getPathname()).toBe('/permissions');
+  for (const kind of permissions.PERMISSION_KINDS)
+    expect(screen.getByTestId('permission-' + kind)).toBeTruthy();
+  expect(permissions.requestPermission).not.toHaveBeenCalled();
+  (VisionCamera as unknown as { cameraPermissionStatus: string }).cameraPermissionStatus =
+    'authorized';
+  await press('onboarding-home');
+  expect(view.getPathname()).toBe('/welcome');
+  expect(camera().props.accessibilityLabel).toBe('Camera');
+  expect(screen.queryByText('Needs approval')).toBeNull();
+});
+
+it('returns to every Home choice from camera, tools, later lessons, approvals and practice', async () => {
+  useSettings.getState().update({ onboardingComplete: true, permissionsReviewed: true });
+  (VisionCamera as unknown as { cameraPermissionStatus: string }).cameraPermissionStatus =
+    'authorized';
+  const view = renderRouter('./app', { initialUrl: '/' });
+  await act(async () => {});
+  const expectHome = () => {
+    expect(view.getPathname()).toBe('/welcome');
+    expect(screen.getAllByRole('button').map((button) => button.props.accessibilityLabel)).toEqual([
+      'Appearance, Midnight',
+      'Camera',
+      'Tutorial',
+      'Approvals',
+      'Settings',
+    ]);
+    expect(screen.getByTestId('welcome-version')).toBeTruthy();
+  };
+  expectHome();
+  for (const route of ['camera', 'tools', 'lesson', 'access', 'practice']) {
+    if (route === 'camera' || route === 'tools') {
+      await press('welcome-skip');
+      expect(view.getPathname()).toBe('/camera');
+      if (route === 'tools') await press('camera-tools');
+      await press('camera-home');
+    } else {
+      await press('welcome-start');
+      expect(screen.getByText('Lesson 1 of 5')).toBeTruthy();
+      await press('tutorial-next');
+      if (route !== 'lesson') await press('tutorial-skip');
+      if (route === 'practice') await press('permission-next');
+      await press('onboarding-home');
+    }
+    expectHome();
+  }
+});
+
+it('recovers a stuck camera without leaving the app and ignores the old camera callback', async () => {
+  jest.useFakeTimers();
+  (VisionCamera as unknown as { cameraPermissionStatus: string }).cameraPermissionStatus =
+    'authorized';
+  try {
+    useSettings.getState().update({ onboardingComplete: true, permissionsReviewed: true });
+    const view = renderRouter('./app', { initialUrl: '/camera' });
+    await act(async () => {});
+    const camera = () => screen.getByTestId('vision-camera', { includeHiddenElements: true });
+    expect(camera().props.isActive).toBe(true);
+    const stale = camera().props.onStarted;
+    act(() => jest.advanceTimersByTime(8000));
+    act(() => stale());
+    act(() => jest.advanceTimersByTime(8000));
+    expect(screen.getByText('Camera did not start. Tap here to retry.')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('camera-preview'));
+    expect(screen.getByText('Starting camera')).toBeTruthy();
+    act(() => camera().props.onPreviewStarted());
+    expect(screen.queryByText('Starting camera')).toBeNull();
+    expect(screen.getByTestId('camera-record')).toBeTruthy();
+    view.unmount();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('cycles colours with spoken labels and opens Settings from Home without starting setup', async () => {
+  const view = renderRouter('./app', { initialUrl: '/' });
+  await act(async () => {});
+  for (const [mode, name] of [
+    ['light', 'Light'],
+    ['system', 'Device colours'],
+    ['dark', 'Midnight'],
+  ]) {
+    await press('welcome-appearance');
+    expect(useSettings.getState().appearance).toBe(mode);
+    expect(screen.getByTestId('welcome-appearance').props.accessibilityLabel).toBe(
+      'Appearance, ' + name,
+    );
+  }
+  await press('welcome-settings');
+  expect(view.getPathname()).toBe('/settings');
+  expect(permissions.requestPermission).not.toHaveBeenCalled();
+  await press('header-back');
+  expect(view.getPathname()).toBe('/welcome');
 });

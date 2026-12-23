@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 
 import { applyAudioSession } from '@/audio/audioSession';
-import { AccessibleButton, EmptyState, Screen, ScreenHeader } from '@/components';
+import { AccessibleButton, EmptyState, Icon, Screen, ScreenHeader } from '@/components';
+import { Meter } from '@/components/Sapphire';
 import { cardStyle } from '@/components/cardStyle';
 import { cues } from '@/cues';
 import { hasMicrophonePermission, hasSpeechPermission } from '@/features/permissions/permissions';
@@ -18,13 +19,15 @@ import { strings } from '@/i18n';
 import { useRecordingHistory } from '@/store/recordingHistory';
 import { useSession } from '@/store/sessionStore';
 import { useSettings } from '@/store/settingsStore';
-import { useTheme } from '@/theme';
+import { captureFont, captureType, sapphire, useSolidControls, useTheme } from '@/theme';
 import type { RecordingInfo } from '@/store/sessionStore';
 
 const t = strings.review;
 
 export default function ReviewScreen() {
-  const { colors, typography, spacing } = useTheme();
+  const { colors, spacing } = useTheme();
+  const solid = useSolidControls();
+  const finish = solid ? 'solid' : 'matte';
   const recording = useSession((s) => s.lastRecording);
   const detailed = useSettings((s) => s.verbosity === 'detailed');
   const isFocused = useIsFocused();
@@ -205,29 +208,34 @@ export default function ReviewScreen() {
   );
 
   return (
-    <Screen>
-      <ScreenHeader announce={false} title={t.title} hideBack />
+    <Screen lighting={solid ? 'off' : 'floor'}>
+      <ScreenHeader titleStyle={captureFont} announce={false} title={t.title} hideBack />
       {recording ? (
         <>
-          <ResultsList recording={recording} detailed={detailed} />
+          <ResultsList solid={solid} recording={recording} detailed={detailed} />
           {!recording.savedToPhotos && recording.autoSaveResult === 'denied' ? (
             <Text
-              style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.md }]}
+              style={[
+                captureType.body,
+                captureFont,
+                { color: colors.textPrimary, marginBottom: spacing.md },
+              ]}
             >
               {t.saveDenied}
             </Text>
           ) : null}
           <AccessibleButton
+            finish={finish}
             variant="primary"
             icon="play"
             label={t.play.label}
             hint={t.play.hint}
             onPress={() => play()}
             disabled={busy}
-            style={{ minHeight: 96 }}
             testID="review-play"
           />
           <AccessibleButton
+            finish={finish}
             icon="refresh-outline"
             label={t.retake.label}
             hint={t.retake.hint}
@@ -235,15 +243,30 @@ export default function ReviewScreen() {
             disabled={busy}
             testID="review-retake"
           />
+          {recording.savedToPhotos ? (
+            <Text
+              testID="review-saved"
+              style={[
+                captureType.secondary,
+                captureFont,
+                { color: colors.textPrimary, textAlign: 'center', marginVertical: spacing.md },
+              ]}
+            >
+              {t.savedLabel}
+            </Text>
+          ) : (
+            <AccessibleButton
+              finish={finish}
+              icon="download-outline"
+              label={t.save.label}
+              hint={t.save.hint}
+              onPress={() => void save()}
+              disabled={busy}
+              testID="review-save"
+            />
+          )}
           <AccessibleButton
-            icon={recording.savedToPhotos ? 'checkmark-circle-outline' : 'download-outline'}
-            label={recording.savedToPhotos ? t.savedLabel : t.save.label}
-            hint={t.save.hint}
-            onPress={() => void save()}
-            disabled={busy}
-            testID="review-save"
-          />
-          <AccessibleButton
+            finish={finish}
             icon="share-outline"
             label={t.share.label}
             hint={t.share.hint}
@@ -256,6 +279,7 @@ export default function ReviewScreen() {
         <>
           <EmptyState icon="film-outline" title={t.empty} />
           <AccessibleButton
+            finish={finish}
             icon="refresh-outline"
             label={t.retake.label}
             hint={t.retake.hint}
@@ -269,64 +293,161 @@ export default function ReviewScreen() {
 }
 
 /** Results as a grouped list: one short row each, unmeasured items in one closing line. */
-function ResultsList({ recording, detailed }: { recording: RecordingInfo; detailed: boolean }) {
+function ResultsList({
+  recording,
+  detailed,
+  solid,
+}: {
+  recording: RecordingInfo;
+  detailed: boolean;
+  solid: boolean;
+}) {
   const theme = useTheme();
-  const { colors, typography, spacing } = theme;
+  const { colors, spacing } = theme;
+  const { width, height, fontScale } = useWindowDimensions();
   const { rows, missing } = recordingResults(recording, detailed);
+  const metric = rows.find((row) => row.label === t.results.inFrame);
+  const percent = recording.recordingSummary?.inFramePercent;
+  const size = Math.min(272, width - 64, height * 0.31);
+  const showMeter = metric && percent != null && size >= 192 * fontScale;
+  const remaining = showMeter ? rows.filter((row) => row !== metric) : rows;
   return (
-    <View
-      style={[cardStyle(theme), { marginBottom: spacing.lg, borderColor: colors.divider }]}
-      testID="review-results"
-    >
-      {rows.map((row, index) => (
-        <View
-          key={row.label}
-          accessible
-          accessibilityLabel={`${row.label}, ${row.value}${row.tip ? `. ${row.tip}` : ''}`}
-          style={[
-            styles.row,
-            {
-              paddingHorizontal: spacing.md,
-              paddingVertical: spacing.sm + 4,
-              borderTopWidth: index ? StyleSheet.hairlineWidth : 0,
-              borderTopColor: colors.divider,
-            },
-          ]}
-        >
-          <Text style={[typography.body, styles.label, { color: colors.textPrimary }]}>
-            {row.label}
-          </Text>
-          <View style={styles.value}>
-            <Text style={[typography.label, { color: colors.textPrimary, textAlign: 'right' }]}>
-              {row.value}
+    <>
+      {showMeter ? (
+        <View style={{ alignItems: 'center', marginBottom: spacing.md }}>
+          <View
+            testID="review-meter"
+            accessible
+            accessibilityLabel={[metric.label, metric.value].join(', ')}
+            style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Meter value={percent} light={theme.scheme === 'light'} solid={solid} />
+            <Text
+              accessible={false}
+              style={[captureType.score, captureFont, { color: colors.textPrimary }]}
+            >
+              {metric.value}
             </Text>
-            {row.tip ? (
-              <Text style={[typography.body, { color: colors.accent, textAlign: 'right' }]}>
+            <Text
+              accessible={false}
+              style={[captureType.action, captureFont, { color: colors.textPrimary }]}
+            >
+              {t.results.inFrameShort}
+            </Text>
+          </View>
+          {metric.tip ? (
+            <Text
+              style={[
+                captureType.secondary,
+                captureFont,
+                { textAlign: 'center', color: colors.textSecondary },
+              ]}
+            >
+              {metric.tip}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      <View
+        style={[
+          cardStyle(theme),
+          theme.scheme === 'dark' && {
+            experimental_backgroundImage: solid ? undefined : sapphire.charcoal,
+            borderRadius: 26,
+          },
+          { marginBottom: spacing.lg, borderColor: solid ? colors.textPrimary : colors.divider },
+        ]}
+        testID="review-results"
+      >
+        {remaining.map((row, index) => (
+          <View key={row.label}>
+            <View
+              accessible
+              accessibilityLabel={`${row.label}, ${row.value}${row.tip && row !== metric ? `. ${row.tip}` : ''}`}
+              style={[
+                styles.row,
+                {
+                  paddingHorizontal: spacing.md,
+                  paddingVertical: spacing.sm + 4,
+                  borderTopWidth: index ? StyleSheet.hairlineWidth : 0,
+                  borderTopColor: colors.divider,
+                },
+              ]}
+            >
+              {row.label === t.results.length || row.label === t.results.smiling ? (
+                <View style={{ marginRight: spacing.sm }}>
+                  <Icon
+                    name={row.label === t.results.length ? 'film-outline' : 'happy-outline'}
+                    size={23}
+                    color={colors.textPrimary}
+                  />
+                </View>
+              ) : null}
+              <Text
+                style={[captureType.body, captureFont, styles.label, { color: colors.textPrimary }]}
+              >
+                {row.label}
+              </Text>
+              <View style={styles.value}>
+                <Text
+                  style={[
+                    captureType.action,
+                    captureFont,
+                    { color: colors.textPrimary, textAlign: 'right' },
+                  ]}
+                >
+                  {row.value}
+                </Text>
+                {row.tip && row !== metric ? (
+                  <Text
+                    style={[
+                      captureType.body,
+                      captureFont,
+                      { color: colors.accent, textAlign: 'right' },
+                    ]}
+                  >
+                    {row.tip}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+            {row === metric && row.tip ? (
+              <Text
+                style={[
+                  captureType.secondary,
+                  captureFont,
+                  {
+                    color: colors.textSecondary,
+                    paddingHorizontal: spacing.md,
+                    paddingBottom: spacing.sm,
+                  },
+                ]}
+              >
                 {row.tip}
               </Text>
             ) : null}
           </View>
-        </View>
-      ))}
-      {missing.length ? (
-        <View
-          accessible
-          accessibilityLabel={strings.review.results.spokenMissing(
-            missing.map((name) => name.toLowerCase()),
-          )}
-          style={{
-            paddingHorizontal: spacing.md,
-            paddingVertical: spacing.sm + 4,
-            borderTopWidth: StyleSheet.hairlineWidth,
-            borderTopColor: colors.divider,
-          }}
-        >
-          <Text style={[typography.body, { color: colors.textSecondary }]}>
-            {strings.review.results.spokenMissing(missing.map((name) => name.toLowerCase()))}
-          </Text>
-        </View>
-      ) : null}
-    </View>
+        ))}
+        {missing.length ? (
+          <View
+            accessible
+            accessibilityLabel={strings.review.results.spokenMissing(
+              missing.map((name) => name.toLowerCase()),
+            )}
+            style={{
+              paddingHorizontal: spacing.md,
+              paddingVertical: spacing.sm + 4,
+              borderTopWidth: StyleSheet.hairlineWidth,
+              borderTopColor: colors.divider,
+            }}
+          >
+            <Text style={[captureType.body, captureFont, { color: colors.textSecondary }]}>
+              {strings.review.results.spokenMissing(missing.map((name) => name.toLowerCase()))}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    </>
   );
 }
 

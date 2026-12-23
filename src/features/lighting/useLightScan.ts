@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import { DeviceMotion } from 'expo-sensors';
 
 import { cues, speakAndWait } from '@/cues';
@@ -38,13 +39,17 @@ export function useLightScan(active: boolean, idle: boolean) {
     pending.current = true;
     try {
       if (!(await DeviceMotion.isAvailableAsync())) throw new Error('Motion unavailable');
-      const permission = await DeviceMotion.getPermissionsAsync();
-      if (!permission.granted) {
-        if (!permission.canAskAgain) throw new Error('Motion denied');
-        await speakAndWait(t.motionExplain);
-        if (token !== request.current || !live.current.active || !live.current.idle) return;
-        if (!(await DeviceMotion.requestPermissionsAsync()).granted)
-          throw new Error('Motion denied');
+      // Expo's Android permission helper asks for activity recognition. The scan
+      // uses only device orientation at 20 Hz, with no steps or physical activity.
+      if (Platform.OS !== 'android') {
+        const permission = await DeviceMotion.getPermissionsAsync();
+        if (!permission.granted) {
+          if (!permission.canAskAgain) throw new Error('Motion denied');
+          await speakAndWait(t.motionExplain);
+          if (token !== request.current || !live.current.active || !live.current.idle) return;
+          if (!(await DeviceMotion.requestPermissionsAsync()).granted)
+            throw new Error('Motion denied');
+        }
       }
       if (token !== request.current || !live.current.active || !live.current.idle) return;
       await speakAndWait(t.scanInstructions);

@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import metadata from '../../../../assets/models/efficientdet-lite2.json';
 import {
   ObjectTracker,
   backgroundWarnings,
@@ -13,15 +16,20 @@ const bottle: Detection = {
   score: 0.9,
 };
 function outputs(label = 43, confidence = 0.8) {
-  const boxes = new Float32Array(40);
+  const boxes = new Float32Array(100);
   boxes.set([0.1, 0.2, 0.5, 0.6]);
-  const classes = new Float32Array(10);
+  const classes = new Float32Array(25);
   classes[0] = label;
-  const scores = new Float32Array(10);
+  const scores = new Float32Array(25);
   scores[0] = confidence;
   return [boxes.buffer, classes.buffer, scores.buffer, new Float32Array([1]).buffer];
 }
 describe('bundled COCO output contract', () => {
+  it('bundles the pinned object model', () => {
+    const data = readFileSync('assets/models/efficientdet-lite2.tflite');
+    expect(data.byteLength).toBe(metadata.bytes);
+    expect(createHash('sha256').update(data).digest('hex')).toBe(metadata.sha256);
+  });
   it('uses sparse zero-based COCO ids and ymin,xmin,ymax,xmax', () => {
     expect(parseDetections(outputs())).toEqual([
       {

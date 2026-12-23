@@ -2,6 +2,7 @@ import {
   analyseBox,
   AutoZoom,
   chooseTarget,
+  exitDirection,
   FramingTracker,
   previewBox,
   smoothBox,
@@ -143,4 +144,36 @@ it('stops directing movement immediately when crossing the target or losing sigh
   expect(sample(0.24, 400).state).toBe('searching');
   expect(sample(0.24, 700).state).toBe('left');
   expect(tracker.update([], 800, false, 0.8).state).toBe('searching');
+});
+it('prioritises an offscreen side over tilt and respects selfie calibration', () => {
+  const corner = { ...centered, x: -0.02, y: -0.15 };
+  expect(analyseBox(corner, false).state).toBe('left');
+  expect(analyseBox(corner, true).state).toBe('right');
+  expect(analyseBox({ ...corner, x: 0.35 }, false).state).toBe('up');
+});
+it.each([
+  [{ ...centered, x: 0.75 }, 'right'],
+  [{ ...centered, x: -0.05 }, 'left'],
+  [{ ...centered, y: -0.1 }, 'up'],
+  [{ ...centered, y: 0.7 }, 'down'],
+  [centered, null],
+  [{ x: -0.1, y: -0.1, width: 1.2, height: 1.2 }, null],
+] as const)('remembers which edge a face left by: %j', (box, side) => {
+  expect(exitDirection(box, false)).toBe(side);
+});
+it('points back to the exit after losing a face, then falls back to a sweep', () => {
+  const right = { id: 1, box: { ...centered, x: 0.75 } };
+  const tracker = new FramingTracker(0);
+  tracker.update([right], 0, false, 0.8);
+  expect(tracker.update([], 500, false, 0.8).lastSeen).toBeUndefined();
+  expect(tracker.update([], 1000, false, 0.8)).toMatchObject({
+    state: 'searching',
+    lastSeen: 'right',
+    pan: 0,
+  });
+  expect(tracker.tick(7999).lastSeen).toBe('right');
+  expect(tracker.tick(8000).lastSeen).toBeUndefined();
+  const reversed = new FramingTracker(0);
+  reversed.update([right], 0, true, 0.8);
+  expect(reversed.tick(1000).lastSeen).toBe('left');
 });

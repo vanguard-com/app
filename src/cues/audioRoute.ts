@@ -1,16 +1,27 @@
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { AudioManager } from 'react-native-audio-api';
 
+import { privateAndroidRoute, onHeadsetDisconnected } from '../../modules/lumi-audio-analysis';
 import { hasEarphones } from './policy';
 
-// Android does not report route changes to this library, so also check every few seconds.
+// Poll for manual output changes as well as listening for unplug events.
 const POLL_MS = 4000;
+
+let refresh: (() => void) | undefined;
+export function refreshEarphones() {
+  refresh?.();
+}
+
+async function privateAudioRoute() {
+  if (Platform.OS === 'android') return privateAndroidRoute();
+  return hasEarphones(await AudioManager.getDevicesInfo(), 'ios');
+}
 
 /** Calls `onChange` with true / false whenever earphones are connected or removed. */
 export function watchEarphones(onChange: (connected: boolean) => void): () => void {
   let last: boolean | null = null;
   let stopped = false;
-  const platform = Platform.OS === 'ios' ? 'ios' : 'android';
+  let active = AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
 
   let request = 0;
   const publish = (connected: boolean) => {
@@ -19,25 +30,50 @@ export function watchEarphones(onChange: (connected: boolean) => void): () => vo
     onChange(connected);
   };
   const check = async () => {
+    if (!active || stopped) return;
     const id = ++request;
     try {
-      const info = await AudioManager.getDevicesInfo();
-      if (id === request) publish(hasEarphones(info, platform));
+      const privateOutput = await privateAudioRoute();
+      if (id === request) publish(privateOutput);
     } catch {
       if (id === request) publish(false);
     }
   };
 
+  refresh = () => {
+    publish(false);
+    void check();
+  };
   check();
   const subscription = AudioManager.addSystemEventListener('routeChange', () => {
     // Stop a cue before waiting for the new route.
     publish(false);
     check();
   });
-  const timer = setInterval(check, POLL_MS);
+  const disconnect =
+    Platform.OS === 'android'
+      ? onHeadsetDisconnected(() => {
+          ++request;
+          publish(false);
+        })
+      : undefined;
+  const foreground = AppState.addEventListener('change', (state) => {
+    active = state === 'active';
+    if (active) void check();
+    else {
+      ++request;
+      publish(false);
+    }
+  });
+  const timer = setInterval(() => {
+    void check();
+  }, POLL_MS);
   return () => {
     stopped = true;
+    refresh = undefined;
     subscription?.remove();
+    disconnect?.remove();
+    foreground.remove();
     clearInterval(timer);
   };
 }

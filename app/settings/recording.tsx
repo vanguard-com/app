@@ -1,5 +1,12 @@
 import { router } from 'expo-router';
-import { AccessibleButton, AdjustableRow, Screen, ScreenHeader, ToggleRow } from '@/components';
+import {
+  InfoCard,
+  AccessibleButton,
+  AdjustableRow,
+  Screen,
+  ScreenHeader,
+  ToggleRow,
+} from '@/components';
 import { strings } from '@/i18n';
 import {
   nextInCycle,
@@ -8,7 +15,7 @@ import {
   type RecordingCueMode,
 } from '@/store/settingsStore';
 
-const CUE_MODES: readonly RecordingCueMode[] = ['vibration', 'earphonesOnly', 'pause'];
+const CUE_MODES: readonly RecordingCueMode[] = ['earphonesOnly', 'videoOnly', 'vibration', 'pause'];
 const INTERVALS: readonly ElapsedTimeInterval[] = [30, 60, 0];
 const INTERVAL_KEY = { 0: 'off', 30: 's30', 60: 's60' } as const;
 
@@ -30,6 +37,7 @@ export default function RecordingSettings() {
         onDecrement={() => update({ recordingCues: nextInCycle(CUE_MODES, recordingCues, -1) })}
         testID="setting-recording-cues"
       />
+      <InfoCard icon="headset-outline" title={t.recordingAudioHelp} />
       <AccessibleButton
         navigation
         icon="scan-outline"

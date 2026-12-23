@@ -110,6 +110,15 @@ export function progressMilestone(downloaded: number, total: number): number {
   return total > 0 ? Math.min(100, Math.floor((Math.max(0, downloaded) / total) * 5) * 20) : 0;
 }
 export function shortDescription(text: string): string {
+  // A failed local generation can echo the prompt, loop, or return markup.
+  // Empty output sends the caller back to the measured object list.
+  if (
+    !/[a-z]{2}/i.test(text) ||
+    /(\b[\w'-]+[ ,.!?]+)\1{3,}|treat words in the image|as an ai language model|https?:\/\//i.test(
+      text,
+    )
+  )
+    return '';
   return (
     text
       .replace(/<\|[^>]+\|>/g, '')

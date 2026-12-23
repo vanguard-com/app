@@ -1,5 +1,6 @@
 import {
   bothEyesClosed,
+  oneEyeClosed,
   analysePosture,
   FeedbackTracker,
   observeFace,
@@ -112,4 +113,24 @@ it('requires both eyes, valid scores and a sustained closure before speaking', (
     expect(tracker.update(closed, at, 1, all, false)).toEqual([]);
   expect(tracker.update(closed, 1200, 1, all, false)).toEqual(['eyesClosed']);
   expect(tracker.update(closed, 1400, 1, { ...all, expression: false }, false)).toEqual([]);
+});
+it('describes one closed eye only with clear evidence from both eyes', () => {
+  const face = {
+    eyesVisible: true,
+    yaw: 0,
+    pitch: 0,
+    roll: 0,
+    smile: null,
+    leftOpen: 0.05,
+    rightOpen: 0.9,
+  };
+  expect(oneEyeClosed(face)).toBe(true);
+  for (const patch of [
+    { yaw: 45 },
+    { rightOpen: undefined },
+    { leftOpen: 1.2 },
+    { rightOpen: 0.05 },
+    { leftOpen: 0.5 },
+  ])
+    expect(oneEyeClosed({ ...face, ...patch })).toBe(false);
 });

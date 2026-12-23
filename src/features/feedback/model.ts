@@ -1,3 +1,4 @@
+import type { Expression } from './movements';
 import { FEEDBACK } from './config';
 
 export interface FaceSample {
@@ -18,7 +19,9 @@ export type Posture = 'good' | 'tilted' | 'slouching' | 'unknown';
 export interface FeedbackObservation {
   eyeContact: boolean | null;
   smiling: boolean | null;
+  movement?: Expression;
   eyesClosed?: boolean;
+  oneEyeClosed?: boolean;
   posture: Posture;
 }
 export type FeedbackCue = 'eyesClosed' | 'lookAtCamera' | 'trySmiling' | 'sitUp' | 'levelHead';
@@ -31,6 +34,18 @@ export function bothEyesClosed(face: FaceSample | null): boolean {
   )
     return false;
   return [face.leftOpen, face.rightOpen].every((p) => p !== undefined && p >= 0 && p <= 0.2);
+}
+
+// The probabilities indicate eyelid closure. A single closed eye can be a wink.
+export function oneEyeClosed(face: FaceSample | null): boolean {
+  if (
+    !face?.eyesVisible ||
+    !(Math.abs(face.yaw) <= FEEDBACK.maxYaw && Math.abs(face.pitch) <= FEEDBACK.maxPitch)
+  )
+    return false;
+  const { leftOpen: l, rightOpen: r } = face;
+  if (l === undefined || r === undefined || l < 0 || l > 1 || r < 0 || r > 1) return false;
+  return (l <= 0.2 && r >= 0.8) || (r <= 0.2 && l >= 0.8);
 }
 
 export function observeFace(
@@ -112,7 +127,7 @@ export class FeedbackTracker {
       ['lookAtCamera', toggles.eyeContact && observation.eyeContact === false, FEEDBACK.lookAwayMs],
       [
         'trySmiling',
-        toggles.expression && detailed && observation.smiling === false,
+        toggles.expression && detailed && !observation.movement && observation.smiling === false,
         FEEDBACK.neutralMs,
       ],
       ['sitUp', toggles.posture && observation.posture === 'slouching', FEEDBACK.postureMs],

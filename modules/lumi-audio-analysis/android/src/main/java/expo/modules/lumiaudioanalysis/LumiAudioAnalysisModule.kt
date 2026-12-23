@@ -1,6 +1,15 @@
 package expo.modules.lumiaudioanalysis
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
+import android.os.Build
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -16,8 +25,66 @@ import java.util.concurrent.ConcurrentHashMap
 
 class LumiAudioAnalysisModule : Module() {
   private val cancelled = ConcurrentHashMap.newKeySet<String>()
+  private var listeningContext: Context? = null
+  private val unplugged = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+        sendEvent("onAudioBecomingNoisy", emptyMap<String, Any>())
+    }
+  }
+
+  private fun stopListening() {
+    listeningContext?.unregisterReceiver(unplugged)
+    listeningContext = null
+  }
+
+  private fun isHeadset(device: AudioDeviceInfo): Boolean = when (device.type) {
+    AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+    AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+    AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLE_HEADSET -> true
+    else -> false
+  }
+
+  private fun privateMediaRoute(): Boolean {
+    val manager = appContext.reactContext?.getSystemService(AudioManager::class.java) ?: return false
+    val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+      .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+    if (Build.VERSION.SDK_INT >= 33) {
+      val outputs = manager.getAudioDevicesForAttributes(attrs)
+      return outputs.isNotEmpty() && outputs.all { isHeadset(it) }
+    }
+    // Older Android exposes the selected route only on a playing track. Probe with digital
+    // silence, without recording, changing volume, forcing a route or asking for audio focus.
+    if (manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).none { isHeadset(it) }) return false
+    val format = AudioFormat.Builder().setSampleRate(16000)
+      .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()
+    val data = ShortArray(3200)
+    val track = AudioTrack.Builder().setAudioAttributes(attrs).setAudioFormat(format)
+      .setBufferSizeInBytes(data.size * 2).setTransferMode(AudioTrack.MODE_STATIC).build()
+    return try {
+      if (track.write(data, 0, data.size) != data.size) return false
+      track.play()
+      track.routedDevice?.let { isHeadset(it) } ?: false
+    } finally {
+      track.release()
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("LumiAudioAnalysis")
+    Events("onAudioBecomingNoisy")
+    OnStartObserving {
+      val context = appContext.reactContext?.applicationContext
+      if (context != null && listeningContext == null) {
+        val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+        if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(unplugged, filter, Context.RECEIVER_NOT_EXPORTED)
+        else context.registerReceiver(unplugged, filter)
+        listeningContext = context
+      }
+    }
+    OnStopObserving { stopListening() }
+    OnDestroy { stopListening() }
+    AsyncFunction("privateMediaRoute") { privateMediaRoute() }
     Function("cancel") { job: String -> cancelled.add(job); Unit }
     AsyncFunction("cleanup") { job: String -> directory(job).deleteRecursively(); Unit }
     AsyncFunction("extract") { uri: String, job: String -> extract(uri, job) }
