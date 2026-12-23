@@ -1,26 +1,45 @@
-# Lumi Privacy Policy
+# llumi 2.0 privacy policy
 
-Last updated: 21 December 2026
+Last updated: 23 December 2026
 
 Contact: projectvanguard.sg@gmail.com
 
-Lumi helps blind and low vision people film videos. This policy describes the current app,
+Project Vanguard makes llumi, a camera for blind and low-vision creators. This policy covers version 2.0,
 including services supplied by Apple, Google and Hugging Face.
 
 ## Camera, recordings and local analysis
 
-Framing, lighting, posture, object detection and optional scene descriptions run on your phone.
-Lumi does not send camera images, videos, face landmarks or scene prompts to an AI server.
-Face tracking guides framing. In Feedback mode, Lumi can use MediaPipe to describe visible
-eye, brow and mouth movements. It does not identify people or infer emotions. Estimates can
-be wrong. The face crop, landmark coordinates, movement scores and optional resting-face
-calibration stay in memory on your phone. Lumi discards calibration when you leave Feedback.
-Only summary statistics such as time smiling can be saved with a recording.
+Framing, lighting, posture, object detection and optional scene descriptions run on your device.
+llumi does not send camera images, videos, face landmarks or scene prompts to an AI server.
 
-Recordings are stored in Lumi's app storage. With permission, Lumi also adds finished videos to
-Photos. Photos access is add-only; Lumi does not need broad access to your photo library.
-Sharing a video saved in Lumi works without Photos permission. Retake deletes Lumi's copy and
-its summary; a copy already saved to Photos remains under your control.
+### Face data
+
+llumi uses face position, head angle and eye and mouth measurements to help you stay
+in frame and look toward the lens. In Feedback mode, MediaPipe can describe visible
+movements of your eyes, brows and mouth. These estimates can be wrong. The app does
+not identify people, infer emotions, build identity profiles or use face data for advertising.
+
+Face analysis runs on your device. Face crops, landmark coordinates and movement scores
+are processed in memory and are not written to the recording history. Optional resting-face
+calibration is discarded when you leave Feedback. llumi does not send these measurements
+or calibration data to Project Vanguard, Google or other third parties.
+
+To let you review your take, llumi can save summary statistics on your device, including
+the percentage of measured time you appeared to smile or look toward the camera. History
+keeps up to 20 entries. New entries replace the oldest summaries. Retake removes the
+current summary. Removing a summary from history does not automatically erase a video
+file. Deleting the app removes the local history, subject to any backups you control.
+
+### Video and audio
+
+Videos can show faces and include voices. They stay in llumi's app storage until removed.
+With permission, llumi also adds finished videos to Photos. Saving uses add-only access.
+You can share a recording without Photos access. Retake removes the current video from
+llumi and leaves any saved Photos copy in place. Sharing and device backups are described below.
+
+Video only saves a silent clip. With microphone recording, speech from the phone speaker,
+including VoiceOver or TalkBack, can be picked up by the microphone. Use earphones to
+reduce this risk.
 
 Optional saved-video Voice analysis reads the local recording and extracts temporary audio.
 Loudness and pitch measurements run locally. Pace uses on-device file recognition only; if it
@@ -29,7 +48,7 @@ cancellation or failure. Transcripts and raw audio samples are not kept as stati
 
 ## Google ML Kit diagnostics
 
-Lumi currently includes Google ML Kit Face Detection. Google states that images and detection
+llumi currently includes Google ML Kit Face Detection. Google states that images and detection
 results are processed on device and are not sent to Google. The SDK can nevertheless contact
 Google for service maintenance and send technical diagnostics and usage metrics, including:
 
@@ -39,7 +58,7 @@ Google for service maintenance and send technical diagnostics and usage metrics,
 
 Google uses these metrics to diagnose, maintain and improve its APIs and detect misuse or
 abuse. This SDK activity is separate from camera analysis; offline analysis does not imply
-that the SDK never uses the network. Lumi does not add advertising or an app analytics service.
+that the SDK never uses the network. llumi does not add advertising or an app analytics service.
 
 See [Google's ML Kit terms and privacy information](https://developers.google.com/ml-kit/terms),
 its [Android disclosures](https://developers.google.com/ml-kit/android-data-disclosure),
@@ -48,10 +67,10 @@ its [iOS disclosures](https://developers.google.com/ml-kit/ios-data-disclosure),
 
 ## Live spoken commands
 
-Lumi uses the phone's system speech recognizer. It requests on-device recognition when
+llumi uses the device's system speech recognizer. It requests on-device recognition when
 supported. Otherwise live command audio may go to Apple or the Android speech provider
 (commonly Google), which returns text. The provider controls its processing and retention;
-Lumi cannot promise that processing is ephemeral. Lumi uses recognized command text locally
+llumi cannot promise that processing is ephemeral. llumi uses recognized command text locally
 and does not save it.
 
 Listening pauses during playback, sharing and saved-recording analysis, and during filming
@@ -66,7 +85,7 @@ Saved-video analysis does not use this server fallback.
 
 ## Optional model downloads
 
-Scene descriptions need a model and its vision projector. Lumi explains the size, licence and
+Scene descriptions need a model and its vision projector. llumi explains the size, licence and
 requirements and asks before downloading. Standard is about 546 MB; Detailed is about 3.91 GB
 and needs a sufficiently capable phone. Both models run locally after installation. Downloads
 use Wi-Fi by default; mobile data is an optional setting. You can cancel and delete models.
@@ -74,8 +93,8 @@ use Wi-Fi by default; mobile data is an optional setting. You can cancel and del
 Downloads contact Hugging Face and its delivery providers over HTTPS. Those providers receive
 ordinary request information such as your IP address, requested filename and network/device
 headers. Their [privacy policy](https://huggingface.co/privacy) describes logging and retention.
-Lumi does not send images, videos, audio or scene prompts with model download requests.
-No Hugging Face account is needed in Lumi.
+llumi does not send images, videos, audio or scene prompts with model download requests.
+No Hugging Face account is needed in llumi.
 
 ## Information kept on your phone
 
@@ -83,7 +102,7 @@ No Hugging Face account is needed in Lumi.
 - Aggregated statistics for the latest 20 recordings, such as duration and measured framing,
   lighting and delivery. No frames, landmarks, transcripts or raw measurements are retained
   in these statistics.
-- Recordings in Lumi and any copies you save to Photos.
+- Recordings in llumi and any copies you save to Photos.
 - Optional downloaded models, verified against pinned checksums.
 - Up to 20 results from the hidden scene benchmark, including generated descriptions,
   timing, model revision and device/OS information. Clear results deletes these records.
@@ -98,14 +117,14 @@ app documents and settings may be included in Apple backups depending on your sy
 Photos may also sync through iCloud Photos, Google Photos or another service you configure.
 These system services are controlled by you and their providers.
 
-Deleting Lumi removes its local app data, subject to any OS backups you control. It does not
+Deleting llumi removes its local app data, subject to any OS backups you control. It does not
 delete copies in Photos, backups, or apps to which you shared a video. SDK/provider data is
 handled under the respective provider policies; contact them for their deletion options.
 
 ## Sharing and external links
 
 Share opens the system share sheet. Only the app you select receives the local video; it may
-upload or publish it under its own privacy policy. Lumi does not perform a direct upload and
+upload or publish it under its own privacy policy. llumi does not perform a direct upload and
 cannot confirm whether that app published your video. Saving to Photos can also cause a
 system photo-cloud sync if you have enabled one.
 
@@ -116,9 +135,9 @@ unless you intend to share them.
 
 ## Accounts, advertising and children
 
-Lumi has no user accounts, advertising, purchases or advertising tracking. There is no developer
+llumi has no user accounts, advertising, purchases or advertising tracking. There is no developer
 server receiving your recordings. The third-party processing described above still applies.
-Lumi is a general camera utility; it does not offer a child profile or a social network.
+llumi is a general camera utility; it does not offer a child profile or a social network.
 
 ## Changes and contact
 

@@ -1,33 +1,39 @@
-# Lumi support
+# llumi 2.0 support
 
-Email [projectvanguard.sg@gmail.com](mailto:projectvanguard.sg@gmail.com) for help, accessibility
-issues or privacy questions. Include your phone model, OS version, Lumi version, what you tried
-and what happened. Do not include a private video unless you intend to share it with support.
+Contact [Project Vanguard](mailto:projectvanguard.sg@gmail.com) for help, accessibility issues
+or privacy questions. Include your device, OS version, llumi version and what happened.
+Please leave out private recordings.
 
-Lumi needs iOS 16.4 or later, or Android 10 or later on a 64-bit ARM phone. Camera, microphone
-and volume-key behavior require an installed native build; Expo Go cannot run Lumi.
+## Recording with a screen reader
 
-## Common questions
+Open **Settings → Camera and recording → Recording sound**. New installs use Earphone cues.
+Existing installs may keep your earlier choice.
 
-- **Camera or microphone is off:** open Subject > Settings > More > App access. Select the
-  access type and Allow, or Open phone settings. Videos without microphone access are silent.
-- **Keeping guidance out of your video:** Lumi uses Vibration only while filming by default.
-  For spoken guidance, connect earphones and choose Camera and recording > Cues during recording
-  > Earphones only. Choose Pause cues to stop vibrations too. The microphone can still hear
-  > your spoken commands and your phone’s screen reader. Use the Record button or a supported
-  > volume key to stop without speaking.
-- **Volume keys do not record on iPhone:** this needs iOS 17.2 or later and an active camera.
-  VoiceOver shortcuts may own the keys. The on-screen Record action remains available.
-- **How to save/share:** Review offers Save (Photos) and Share (another installed app).
-  Sharing works with the video in Lumi even when Photos access is off. Finish posting in the
-  app you choose. Retake removes Lumi's copy; any Photos copy remains.
-- **Scene descriptions are unavailable:** the bundled object list works without model downloads.
-  Models need free space, enough RAM and an explicit download. Standard needs about 546 MB;
-  Detailed about 3.91 GB. Descriptions may be inaccurate.
-- **Learn the controls again:** Subject > Settings > More > Replay tutorial. Practice saves
-  no recording. App access and your existing settings are preserved.
-- **Recorded voice measurements are unavailable:** enable Voice feedback and record with sound.
-  Pause playback before analysis. Pace additionally requires supported on-device recognition.
+- To record your voice, connect earphones and confirm screen reader speech plays through them.
+  Choose **Use microphone** if prompted. The microphone can pick up VoiceOver or TalkBack
+  playing through the speaker even if llumi's spoken cues are off.
+- For a silent video, choose **Video only** when prompted or **Video only with cues** in Settings.
+  There is no microphone sound in the saved clip, including your voice.
+- **Vibration only** and **Pause cues** change llumi's guidance. Both can record microphone audio.
+  Voice commands pause during recording by default. Tap Stop to finish.
 
-Read the [privacy policy](PRIVACY.md) for SDK diagnostics, live command recognition, model
-downloads, storage, backups and sharing.
+## Camera and playback
+
+- To review permissions, open **Settings → More → App access**. Camera access is needed to film.
+  Turning off microphone access makes videos silent.
+- Review shows **Saved to Photos** when automatic saving succeeds. Otherwise use **Save** to try
+  again. **Share** opens your device's share sheet. **Retake** removes the current in-app copy and
+  summary. Any Photos copy stays in Photos.
+- Use the on-screen Record button if a headset or accessibility shortcut uses the volume keys.
+  Volume capture on iPhone requires iOS 17.2 or later.
+- To review the controls, open **Settings → More → Replay tutorial**.
+
+## Optional features
+
+Voice analysis needs a recording with sound. Pause the video before analysis. Pace requires
+on-device speech recognition. Scene descriptions need a model download, storage and sufficient
+device memory. The built-in object list works without that download.
+
+llumi requires iOS 16.4 or later or a 64-bit ARM device running Android 10 or later.
+Read the [privacy policy](PRIVACY.md) for details on face measurements, SDK diagnostics,
+speech recognition, downloads, storage and sharing.
