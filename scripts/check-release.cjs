@@ -29,6 +29,12 @@ for (const profile of ['development', 'preview', 'production']) {
   const manifest = native.android.manifest.manifest;
   assert.equal(app.name, 'llumi');
   assert.equal(plist.CFBundleDisplayName, 'llumi');
+  const scenes = plist.UIApplicationSceneManifest;
+  assert(scenes, `Missing iOS scene manifest for ${profile}`);
+  assert.equal(scenes.UIApplicationSupportsMultipleScenes, false);
+  const roles = scenes.UISceneConfigurations.UIWindowSceneSessionRoleApplication;
+  assert.equal(roles.length, 1);
+  assert.equal(roles[0].UISceneDelegateClassName, 'EXExpoAppSceneDelegate');
   assert.equal(app.ios.bundleIdentifier, 'com.vanguard.lumi');
   assert.equal(plist.CFBundleShortVersionString, '2.0');
   assert.equal(app.android.package, 'com.vanguard.lumi');

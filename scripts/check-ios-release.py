@@ -12,6 +12,12 @@ with (app / 'Info.plist').open('rb') as file:
     plist = plistlib.load(file)
 assert plist['CFBundleIdentifier'] == 'com.vanguard.lumi'
 assert plist['CFBundleDisplayName'] == 'llumi'
+scenes = plist.get('UIApplicationSceneManifest')
+assert scenes, 'Missing scene manifest. Apps linked with the iOS 27 SDK can abort before JS starts.'
+assert scenes['UIApplicationSupportsMultipleScenes'] is False
+roles = scenes['UISceneConfigurations']['UIWindowSceneSessionRoleApplication']
+assert len(roles) == 1 and roles[0]['UISceneDelegateClassName'] == 'EXExpoAppSceneDelegate'
+print('Verified iOS scene configuration and Expo scene delegate.')
 assert plist['CFBundleShortVersionString'] == '2.0'
 assert tuple(map(int, plist['MinimumOSVersion'].split('.'))) >= (16, 4)
 assert not plist.get('NSLocalNetworkUsageDescription')

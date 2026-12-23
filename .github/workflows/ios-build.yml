@@ -32,6 +32,9 @@ jobs:
       - name: Generate native iOS project
         run: npx expo prebuild --platform ios --no-install
 
+      - name: Check scene startup
+        run: python3 scripts/check-ios-startup.py
+
       - name: Xcode version
         run: xcodebuild -version
 
