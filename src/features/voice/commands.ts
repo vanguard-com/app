@@ -89,7 +89,7 @@ const RULES: Rule[] = [
     pattern: /\bfocus on (my |the |a |an )?([a-z][a-z ]*[a-z])\b/,
     build: (m) => ({ type: 'focusOn', subject: (m[2] ?? '').trim() }),
   },
-  { pattern: /^help$|\bwhat can i say\b|\blumi help\b/, build: () => ({ type: 'help' }) },
+  { pattern: /^help$|\bwhat can i say\b|\bll?umi help\b/, build: () => ({ type: 'help' }) },
 ];
 
 export function normalizeTranscript(text: string): string {
@@ -138,6 +138,6 @@ export const COMMAND_HINTS = [
   'delete detailed mode',
   'feedback on',
   'feedback off',
-  'Lumi help',
+  'llumi help',
   'focus on my face',
 ];

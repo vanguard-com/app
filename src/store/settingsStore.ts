@@ -5,7 +5,7 @@ import { zustandStorage } from './storage';
 
 export type Verbosity = 'minimal' | 'standard' | 'detailed';
 export type CueType = 'tone' | 'voice' | 'both';
-export type RecordingCueMode = 'vibration' | 'earphonesOnly' | 'pause';
+export type RecordingCueMode = 'vibration' | 'earphonesOnly' | 'pause' | 'videoOnly';
 export type SceneModel = 'standard' | 'detailed';
 export type ElapsedTimeInterval = 0 | 30 | 60;
 
@@ -54,8 +54,8 @@ export const defaultSettings: Settings = {
   cueType: 'both',
   voiceRate: 1,
   cueVolume: 0.8,
-  // Keep speech and tones out of videos even if a headset is detected.
-  recordingCues: 'vibration',
+  // Default to audible guidance on earphones and vibration on the speaker.
+  recordingCues: 'earphonesOnly',
   autoLens: true,
   reverseSelfieCues: false,
   elapsedTimeInterval: 30,

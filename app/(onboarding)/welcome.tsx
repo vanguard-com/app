@@ -38,7 +38,7 @@ export default function Welcome() {
               { color: colors.textPrimary, marginLeft: spacing.sm, flexShrink: 1 },
             ]}
           >
-            Lumi
+            {strings.appName}
           </Text>
         </View>
         <AccessibleButton
@@ -148,7 +148,7 @@ export default function Welcome() {
           style={[typography.caption, { color: colors.textSecondary, flexShrink: 1 }]}
           testID="welcome-version"
         >
-          {'Lumi ' + APP_VERSION}
+          {strings.appName + ' ' + APP_VERSION}
         </Text>
         <AccessibleButton
           stacked

@@ -21,7 +21,7 @@ function expressionText(value: FeedbackObservation) {
 // Functions are used where a string needs numbers or names inserted.
 
 export const en = {
-  appName: 'Lumi',
+  appName: 'llumi',
   background: {
     objectLabels: [
       'person',
@@ -151,7 +151,7 @@ export const en = {
       `${name} is a ${size} download. Photos stay on this phone.`,
     standardLicense: 'Apache 2.0 licence.',
     gemmaLicense:
-      'Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use. Google does not endorse Lumi.',
+      'Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use. Google does not endorse llumi.',
     licence: { label: 'Licence', hint: 'Opens in your browser' },
     download: {
       label: 'Download model',
@@ -223,7 +223,7 @@ export const en = {
   },
 
   onboarding: {
-    title: 'Welcome to Lumi',
+    title: 'Welcome to llumi',
     appearance: {
       label: 'Appearance',
       hint: 'Switch between Midnight, light and device colours',
@@ -233,7 +233,7 @@ export const en = {
     },
     tutorialTitle: 'Tutorial',
     nextStep: 'Next',
-    screenAnnouncement: 'Welcome to Lumi',
+    screenAnnouncement: 'Welcome to llumi',
     intro: 'Choose Tutorial for practice and permissions, or Camera to start filming.',
     home: { label: 'Home', hint: 'Returns to Tutorial and Camera' },
     start: { label: 'Tutorial', hint: 'Practise each mode or skip to permissions' },
@@ -245,7 +245,7 @@ export const en = {
     lessons: [
       {
         title: 'Camera controls',
-        text: 'Home returns to Tutorial and Camera. Swipe through the right-hand bar to choose a mode, flip the camera or open Tools. Record is at the bottom. Tap again to stop. Tap the preview for status. Earphones help keep screen reader speech out of videos.',
+        text: 'Home returns to Tutorial and Camera. Swipe through the modes to choose guidance. Flip camera is separate and works while filming. Record is at the bottom. Tap again to stop. Tap the preview for status. Earphones help keep screen reader speech out of videos.',
         actions: ['Try Record', 'Stop practice recording'],
         responses: ['Practice recording. Tap again to stop.', 'Stopped. Nothing was saved.'],
       },
@@ -269,7 +269,7 @@ export const en = {
       },
       {
         title: 'Background mode',
-        text: 'Lumi reads nearby objects automatically. Tap the preview to hear them again. Tools offers a more detailed estimate with an optional download.',
+        text: 'llumi reads nearby objects automatically. Tap the preview to hear them again. Tools offers a more detailed estimate with an optional download.',
         actions: ['Try an object list', 'Try Describe'],
         responses: [
           'Example. Chair and window.',
@@ -307,7 +307,7 @@ export const en = {
   },
 
   camera: {
-    screenAnnouncement: 'Camera. Home at the top of the right bar. Record at the bottom.',
+    screenAnnouncement: 'Camera. Choose a mode. Record at the bottom. Flip camera on the right.',
     retryHint: 'Restarts the camera',
     debugFramingOnly: 'Debug details are shown in Framing mode.',
     preview: {
@@ -342,7 +342,16 @@ export const en = {
       stopHint: 'Stops filming',
       volumeHint: 'Volume keys also work',
     },
-    micOff: 'Microphone is off, no sound.',
+    micOff: 'Video only. No sound will be saved.',
+    audioChoice: {
+      title: 'Record sound?',
+      message:
+        'The microphone can pick up TalkBack or VoiceOver from the speaker. Use earphones to keep your voice, or choose video only to leave all sound out of the clip.',
+      silent: 'Video only',
+      microphone: 'Use microphone',
+      cancel: 'Cancel',
+    },
+    flipFailed: 'Camera switch failed. Recording stopped to keep your clip.',
     notWhileRecording: 'Not while recording.',
     recordFailed: 'Recording failed. Please try again.',
     interrupted: 'Recording stopped. Another app needed the camera.',
@@ -532,8 +541,8 @@ export const en = {
       label: 'Share',
       hint: 'Choose an app, then finish posting there',
     },
-    shareTitle: 'Share your Lumi recording',
-    shareMissing: 'This video is no longer in Lumi. Check Photos, or Retake.',
+    shareTitle: 'Share your llumi recording',
+    shareMissing: 'This video is no longer in llumi. Check Photos, or Retake.',
     shareUnavailable: 'Sharing is unavailable. You can still save to Photos.',
     shareFailed: 'Sharing did not open. Try again.',
     busy: 'Please wait.',
@@ -577,7 +586,7 @@ export const en = {
           : `No reading for ${[names].flat().join(', ')}.`,
     },
     save: { label: 'Save', hint: 'Saves to your photos' },
-    savedLabel: 'Saved',
+    savedLabel: 'Saved to Photos',
     retake: {
       label: 'Retake',
       hint: 'Deletes this take and films again',
@@ -586,7 +595,7 @@ export const en = {
     saved: 'Saved to Photos',
     alreadySaved: 'Already saved to Photos',
     saveDenied: 'Photos access is off. Allow it in phone settings. Sharing still works.',
-    saveFailed: 'Saving failed. The video is still in Lumi. Try again.',
+    saveFailed: 'Saving failed. The video is still in llumi. Try again.',
     deleted: 'Video deleted',
   },
 
@@ -613,10 +622,11 @@ export const en = {
     },
     reasons: {
       camera:
-        'Lets Lumi film and guide you. Video stays on your phone. Face detection by Google ML Kit may send usage data to Google.',
+        'Lets llumi film and guide you. Video stays on your phone. Face detection by Google ML Kit may send usage data to Google.',
       microphone: 'Adds sound to your videos and lets you speak commands.',
-      speech: 'Lets you control Lumi by voice. Your phone may use Apple or Google speech services.',
-      photos: 'Lets Lumi save finished videos to your photos. Sharing works without it.',
+      speech:
+        'Lets you control llumi by voice. Your phone may use Apple or Google speech services.',
+      photos: 'Lets llumi save finished videos to your photos. Sharing works without it.',
     },
     status: {
       allowed: 'Allowed',
@@ -637,36 +647,36 @@ export const en = {
     optional: 'Optional.',
     manageIntro: 'Choose an access type. Your phone settings have the final say.',
     deniedInfo: 'Off. Allow it here or in phone settings.',
-    settingsFailed: 'Could not open phone settings. Open them and find Lumi.',
+    settingsFailed: 'Could not open phone settings. Open them and find llumi.',
     photos: {
-      explain: 'Lumi saves each video to your photos. Your phone will ask for permission.',
+      explain: 'llumi saves each video to your photos. Your phone will ask for permission.',
     },
     camera: {
       explain:
-        'Lumi needs the camera to film you. Face detection by Google ML Kit may send usage data to Google. Your phone will ask for access.',
+        'llumi needs the camera to film you. Face detection by Google ML Kit may send usage data to Google. Your phone will ask for access.',
       denied: 'Camera access is off. Allow it in phone settings.',
       screenText: 'Camera access is off',
     },
     microphone: {
-      explain: 'Lumi records sound and listens for commands. Your phone will ask for access.',
+      explain: 'llumi records sound and listens for commands. Your phone will ask for access.',
       denied: 'Microphone is off, so videos have no sound. Allow it in phone settings.',
     },
     speech: {
-      explain: 'Lumi can follow spoken commands. Your phone will ask for access.',
+      explain: 'llumi can follow spoken commands. Your phone will ask for access.',
       denied: 'Speech recognition is off. Buttons still work.',
     },
-    openSettings: { label: 'Open settings', hint: 'Opens phone settings for Lumi' },
+    openSettings: { label: 'Open settings', hint: 'Opens phone settings for llumi' },
   },
 
   voice: {
     // Spoken only while the recognizer is paused, so these may contain command phrases.
     help: {
       camera:
-        'On Camera you can say: start recording, stop recording when listening during filming is enabled, switch camera, focus on my face, check lighting, find light, cancel light scan, feedback on, feedback off, what is behind me, describe my background, cancel scene description, install detailed mode, use standard mode, use detailed mode, delete standard mode, delete detailed mode, or Lumi help.',
+        'On Camera you can say: start recording, stop recording when listening during filming is enabled, switch camera, focus on my face, check lighting, find light, cancel light scan, feedback on, feedback off, what is behind me, describe my background, cancel scene description, install detailed mode, use standard mode, use detailed mode, delete standard mode, delete detailed mode, or llumi help.',
       review:
-        'On Review you can say: play video, save video, retake video, post video to open the share sheet, analyse my voice, or Lumi help. Complete posting in the app you choose.',
+        'On Review you can say: play video, save video, retake video, post video to open the share sheet, analyse my voice, or llumi help. Complete posting in the app you choose.',
       playback:
-        'While paused you can say: play video, restart video, analyse my voice, or Lumi help. Use the Pause button while playing, and Cancel analysis while analysing. Return to Review to save, share, or retake.',
+        'While paused you can say: play video, restart video, analyse my voice, or llumi help. Use the Pause button while playing, and Cancel analysis while analysing. Return to Review to save, share, or retake.',
     },
     reviewOnly: 'Finish a recording, then use Review for playback, saving and sharing.',
     cameraOnly: 'That command works on another screen.',
@@ -693,7 +703,7 @@ export const en = {
         standard: 'At least 3 seconds between spoken prompts.',
         detailed: 'At least 2 seconds between spoken prompts, with extra feedback tips.',
       },
-      speedHelp: 'Voice speed changes how fast Lumi speaks.',
+      speedHelp: 'Voice speed changes how fast llumi speaks.',
       values: { minimal: 'Less often', standard: 'Standard', detailed: 'Frequent with tips' },
     },
     cueType: {
@@ -712,11 +722,12 @@ export const en = {
     posture: { label: 'Posture' },
     voice: { label: 'Voice' },
     recordingAudioHelp:
-      'Vibration keeps Lumi quiet. To hear guidance while filming, choose Earphones only and connect your earphones. Your microphone can pick up VoiceOver or TalkBack from the speaker.',
+      'Use earphones for spoken guidance while recording your voice. Without earphones, the microphone can pick up TalkBack or VoiceOver. Video only keeps guidance on and saves no audio. Vibration and Pause cues still record your microphone.',
     recordingCues: {
-      label: 'Cues during recording',
+      label: 'Recording sound',
       values: {
-        earphonesOnly: 'Earphones only',
+        earphonesOnly: 'Earphone cues',
+        videoOnly: 'Video only with cues',
         pause: 'Pause cues',
         vibration: 'Vibration only',
       },
@@ -745,14 +756,14 @@ export const en = {
       help: 'Smaller leaves more room around your face.',
     },
     privacy: { label: 'Privacy policy', hint: 'Opens in your browser' },
-    about: { label: 'About Lumi', hint: 'Version and licences' },
+    about: { label: 'About llumi', hint: 'Version and licences' },
     version: (v: string) => `Version ${v}`,
     versionHint: 'App version',
     contact: (email: string) => `Contact: ${email}`,
     aboutBody:
-      'Lumi analyses video on your phone. Face detection by Google ML Kit may send usage data to Google. Spoken commands may use Apple or Google speech services. Optional model downloads come from Hugging Face. See the Privacy policy for details.',
+      'llumi analyses video on your phone. Face detection by Google ML Kit may send usage data to Google. Spoken commands may use Apple or Google speech services. Optional model downloads come from Hugging Face. See the Privacy policy for details.',
     licences:
-      'Licences: MoveNet Lightning, COCO SSD MobileNet and SmolVLM2 under Apache 2.0. Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use at ai.google.dev/gemma/terms. Google does not endorse Lumi.',
+      'Licences: MoveNet Lightning, COCO SSD MobileNet and SmolVLM2 under Apache 2.0. Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use at ai.google.dev/gemma/terms. Google does not endorse llumi.',
     debugEnabled: 'Debug overlay on',
     debugDisabled: 'Debug overlay off',
   },

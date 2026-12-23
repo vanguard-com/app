@@ -15,7 +15,7 @@ import { deleteRecording, keepRecording, saveToPhotos } from './files';
 const CONFIGURE_TIMEOUT_MS = 4000;
 
 export interface RecorderCallbacks {
-  onStarted: () => void;
+  onStarted: (hasAudio: boolean) => void;
   onCaptured?: (info: RecordingInfo) => RecordingInfo;
   onFinished: (info: RecordingInfo) => void;
   onError: (error: unknown) => void;
@@ -38,6 +38,8 @@ export function useRecorder(micAllowed: boolean, callbacks: RecorderCallbacks, a
   const enableAudio = audioWanted && micAllowed;
   const videoOutput = useVideoOutput({
     targetResolution: CommonResolutions.FHD_16_9,
+    // Retain the native recorder and its audio track across a lens switch.
+    enablePersistentRecorder: true,
     enableAudio,
   });
   const outputRef = useRef(videoOutput);
@@ -99,113 +101,121 @@ export function useRecorder(micAllowed: boolean, callbacks: RecorderCallbacks, a
     [releaseAudio],
   );
 
-  const start = useCallback(async () => {
-    if (
-      !mounted.current ||
-      !live.current ||
-      attemptRef.current ||
-      useSession.getState().recordingPhase !== 'idle'
-    )
-      return;
-    const attempt: Attempt = {
-      starting: true,
-      cancelled: false,
-      terminal: false,
-      startedAt: Date.now(),
-      photos: new AbortController(),
-    };
-    attemptRef.current = attempt;
-    setPhase('starting');
-    const owns = () => attemptRef.current === attempt;
-    const fail = (error: unknown) => {
-      if (!owns() || attempt.terminal || attempt.cancelled) return;
-      attempt.terminal = true;
-      complete(attempt);
-      if (mounted.current) callbacksRef.current.onError(error);
-    };
-    try {
-      cues.configure({ isRecording: true });
-      const quiet = micAllowed ? waitForPreviewAudio() : undefined;
-      if (micAllowed && !outputHasAudio.current) {
-        const attached = waitForOutput(attempt, true);
-        setAudioWanted(true);
-        await Promise.all([attached, quiet]);
-      } else if (micAllowed) {
-        await quiet;
-      }
-      if (attempt.cancelled || !owns()) {
-        complete(attempt);
+  const start = useCallback(
+    async (videoOnly = false) => {
+      const captureMic = micAllowed && !videoOnly;
+      if (
+        !mounted.current ||
+        !live.current ||
+        attemptRef.current ||
+        useSession.getState().recordingPhase !== 'idle'
+      )
         return;
-      }
-      const recorder = await outputRef.current.createRecorder({});
-      attempt.recorder = recorder;
-      if (attempt.cancelled || !owns()) {
+      const attempt: Attempt = {
+        starting: true,
+        cancelled: false,
+        terminal: false,
+        startedAt: Date.now(),
+        photos: new AbortController(),
+      };
+      attemptRef.current = attempt;
+      setPhase('starting');
+      const owns = () => attemptRef.current === attempt;
+      const fail = (error: unknown) => {
+        if (!owns() || attempt.terminal || attempt.cancelled) return;
+        attempt.terminal = true;
         complete(attempt);
-        return;
-      }
-      const hasAudio = outputHasAudio.current;
-      // Native completion/error may arrive before its start promise resolves.
-      attempt.startedAt = Date.now();
-      await recorder.startRecording(async (path) => {
+        if (mounted.current) callbacksRef.current.onError(error);
+      };
+      try {
+        cues.configure({ isRecording: true, guidedVideoOnly: false });
+        const quiet = captureMic ? waitForPreviewAudio() : undefined;
+        if (captureMic !== outputHasAudio.current) {
+          const attached = waitForOutput(attempt, captureMic);
+          setAudioWanted(captureMic);
+          await Promise.all([attached, quiet]);
+        } else if (captureMic) {
+          await quiet;
+        }
+        if (attempt.cancelled || !owns()) {
+          complete(attempt);
+          return;
+        }
+        // An old microphone output must never be reused for a silent recording.
+        if (outputHasAudio.current !== captureMic)
+          throw new Error('Camera audio configuration changed');
+        const hasAudio = outputHasAudio.current;
+        const recorder = await outputRef.current.createRecorder({});
+        attempt.recorder = recorder;
+        if (attempt.cancelled || !owns()) {
+          complete(attempt);
+          return;
+        }
+        // Native completion/error may arrive before its start promise resolves.
+        attempt.startedAt = Date.now();
+        await recorder.startRecording(async (path) => {
+          if (attempt.cancelled) {
+            deleteRecording(path.startsWith('file://') ? path : `file://${path}`);
+            return;
+          }
+          if (!owns() || attempt.terminal) return;
+          attempt.terminal = true;
+          const durationMs = Math.max(0, (attempt.stoppedAt ?? Date.now()) - attempt.startedAt);
+          try {
+            const uri = keepRecording(path);
+            const base: RecordingInfo = { uri, durationMs, hasAudio, savedToPhotos: false };
+            const info =
+              mounted.current && !attempt.starting
+                ? (callbacksRef.current.onCaptured?.(base) ?? base)
+                : base;
+            releaseAudio();
+            setPhase('stopping');
+            const saved = await saveToPhotos(uri, false, attempt.photos.signal);
+            // Leaving during a save is not evidence that Photos permission was denied.
+            if (saved === 'saved' || !attempt.photos.signal.aborted) info.autoSaveResult = saved;
+            info.savedToPhotos = saved === 'saved';
+            setLastRecording(info);
+            complete(attempt);
+            if (mounted.current) {
+              if (live.current) callbacksRef.current.onFinished(info);
+              else pendingFinished.current = info;
+            }
+          } catch (error) {
+            complete(attempt);
+            if (mounted.current) callbacksRef.current.onError(error);
+          }
+        }, fail);
         if (attempt.cancelled) {
-          deleteRecording(path.startsWith('file://') ? path : `file://${path}`);
+          // No native cancellation API exists for the start promise itself. Retain ownership
+          // until it resolves, then cancel that exact recorder before allowing another start.
+          if (!attempt.terminal) {
+            try {
+              await recorder.cancelRecording();
+            } catch {
+              try {
+                await recorder.stopRecording();
+              } catch (error) {
+                console.warn('Could not stop interrupted recording startup', error);
+              }
+            }
+          }
+          complete(attempt);
           return;
         }
         if (!owns() || attempt.terminal) return;
-        attempt.terminal = true;
-        const durationMs = Math.max(0, (attempt.stoppedAt ?? Date.now()) - attempt.startedAt);
-        try {
-          const uri = keepRecording(path);
-          const base: RecordingInfo = { uri, durationMs, hasAudio, savedToPhotos: false };
-          const info =
-            mounted.current && !attempt.starting
-              ? (callbacksRef.current.onCaptured?.(base) ?? base)
-              : base;
-          releaseAudio();
-          setPhase('stopping');
-          const saved = await saveToPhotos(uri, false, attempt.photos.signal);
-          // Leaving during a save is not evidence that Photos permission was denied.
-          if (saved === 'saved' || !attempt.photos.signal.aborted) info.autoSaveResult = saved;
-          info.savedToPhotos = saved === 'saved';
-          setLastRecording(info);
-          complete(attempt);
-          if (mounted.current) {
-            if (live.current) callbacksRef.current.onFinished(info);
-            else pendingFinished.current = info;
-          }
-        } catch (error) {
-          complete(attempt);
-          if (mounted.current) callbacksRef.current.onError(error);
-        }
-      }, fail);
-      if (attempt.cancelled) {
-        // No native cancellation API exists for the start promise itself. Retain ownership
-        // until it resolves, then cancel that exact recorder before allowing another start.
-        if (!attempt.terminal) {
-          try {
-            await recorder.cancelRecording();
-          } catch {
-            try {
-              await recorder.stopRecording();
-            } catch (error) {
-              console.warn('Could not stop interrupted recording startup', error);
-            }
-          }
-        }
-        complete(attempt);
-        return;
+        attempt.starting = false;
+        attempt.startedAt = Date.now();
+        markStarted(attempt.startedAt);
+        applyAudioSession();
+        if (videoOnly && !hasAudio) cues.configure({ guidedVideoOnly: true });
+        callbacksRef.current.onStarted(hasAudio);
+      } catch (error) {
+        if (attempt.cancelled) complete(attempt);
+        else fail(error);
       }
-      if (!owns() || attempt.terminal) return;
-      attempt.starting = false;
-      attempt.startedAt = Date.now();
-      markStarted(attempt.startedAt);
-      applyAudioSession();
-      callbacksRef.current.onStarted();
-    } catch (error) {
-      if (attempt.cancelled) complete(attempt);
-      else fail(error);
-    }
-  }, [micAllowed, markStarted, complete, releaseAudio, setLastRecording, setPhase]);
+    },
+    [micAllowed, markStarted, complete, releaseAudio, setLastRecording, setPhase],
+  );
 
   const stop = useCallback(async () => {
     const attempt = attemptRef.current;
@@ -262,7 +272,7 @@ export function useRecorder(micAllowed: boolean, callbacks: RecorderCallbacks, a
 
   const outputs = useMemo<CameraOutput[]>(() => [videoOutput], [videoOutput]);
   return useMemo(
-    () => ({ outputs, onConfigured, start, stop, interrupt }),
-    [outputs, onConfigured, start, stop, interrupt],
+    () => ({ outputs, onConfigured, start, stop, interrupt, enableAudio }),
+    [outputs, onConfigured, start, stop, interrupt, enableAudio],
   );
 }

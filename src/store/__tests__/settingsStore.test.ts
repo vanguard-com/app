@@ -71,7 +71,7 @@ describe('settings store', () => {
   it('starts with defaults', () => {
     const s = useSettings.getState();
     expect(s.verbosity).toBe('standard');
-    expect(s.recordingCues).toBe('vibration');
+    expect(s.recordingCues).toBe('earphonesOnly');
     expect(s.sceneModel).toBe('standard');
     expect(s.allowMobileDataDownloads).toBe(false);
   });

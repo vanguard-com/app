@@ -7,10 +7,11 @@ import json
 import sys
 
 archive = pathlib.Path(sys.argv[1])
-app = archive / 'Products/Applications/Lumi.app'
+app = archive / 'Products/Applications/llumi.app'
 with (app / 'Info.plist').open('rb') as file:
     plist = plistlib.load(file)
 assert plist['CFBundleIdentifier'] == 'com.vanguard.lumi'
+assert plist['CFBundleDisplayName'] == 'llumi'
 assert plist['CFBundleShortVersionString'] == '2.0'
 assert tuple(map(int, plist['MinimumOSVersion'].split('.'))) >= (16, 4)
 assert not plist.get('NSLocalNetworkUsageDescription')

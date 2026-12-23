@@ -98,7 +98,20 @@ it('keeps the video before saving to Photos, then reaches Review and hands the l
   expect(config.mock.invocationCallOrder[configured]).toBeLessThan(
     jest.mocked(cues.say).mock.invocationCallOrder[said],
   );
+  const lens = useSession.getState().facing;
+  const camera = () => screen.getByTestId('vision-camera', { includeHiddenElements: true }).props;
+  const original = camera().outputs[0];
+  fireEvent.press(screen.getByTestId('camera-flip'));
+  expect(useSession.getState().facing).not.toBe(lens);
+  expect(camera().outputs[0]).toBe(original);
+  expect(recorder.stopRecording).not.toHaveBeenCalled();
+  expect(useSession.getState().recordingPhase).toBe('recording');
+  act(() => camera().onPreviewStarted());
+  command({ type: 'switchCamera' });
+  expect(useSession.getState().facing).toBe(lens);
+  expect(recorder.startRecording).toHaveBeenCalledTimes(1);
   fireEvent.press(screen.getByTestId('camera-record'));
+  expect(recorder.stopRecording).toHaveBeenCalledTimes(1);
   await act(async () => {
     await captured('/temporary/camera.mp4');
   });
@@ -113,6 +126,7 @@ it('keeps the video before saving to Photos, then reaches Review and hands the l
     jest.mocked(saveToPhotos).mock.invocationCallOrder[0],
   );
   expect(useSession.getState().lastRecording?.savedToPhotos).toBe(false);
+  expect(screen.getByTestId('review-save')).toBeTruthy();
   expect(screen.getByTestId('review-share')).toBeTruthy();
   command({ type: 'postVideo' });
   await act(async () => {});
@@ -150,6 +164,8 @@ it('saves once, updates history, and retakes without removing the Photos copy', 
   await act(async () => {});
   expect(useSession.getState().lastRecording?.savedToPhotos).toBe(true);
   expect(useRecordingHistory.getState().recordings[0].savedToPhotos).toBe(true);
+  expect(screen.queryByTestId('review-save')).toBeNull();
+  expect(screen.getByTestId('review-saved')).toBeTruthy();
   command({ type: 'saveVideo' });
   await act(async () => {});
   expect(saveToPhotos).toHaveBeenCalledTimes(1);
@@ -232,10 +248,17 @@ it('only presents a ring for measured coverage, including a real zero and the ch
       goodLightingPercent: null,
       darkTailMs: 0,
     };
-    act(() => useSession.getState().setLastRecording({ ...info, recordingSummary }));
-    expect(screen.getByTestId('review-meter').props.accessibilityLabel).toContain(
-      '0%, Checked 8.5 of 12 seconds',
-    );
+    for (const inFramePercent of [0, 50, 92, 100]) {
+      act(() =>
+        useSession
+          .getState()
+          .setLastRecording({ ...info, recordingSummary: { ...recordingSummary, inFramePercent } }),
+      );
+      const label = `Time fully in frame, ${inFramePercent}%`;
+      expect(screen.getByTestId('review-meter').props.accessibilityLabel).toBe(label);
+      expect(screen.getAllByLabelText(label)).toHaveLength(1);
+      expect(screen.getByText('Checked 8.5 of 12 seconds')).toBeTruthy();
+    }
     act(() =>
       useSession.getState().setLastRecording({
         ...info,
@@ -252,7 +275,65 @@ it('only presents a ring for measured coverage, including a real zero and the ch
     );
     expect(screen.queryByTestId('review-meter')).toBeNull();
     expect(screen.getByText('92%')).toBeTruthy();
+    expect(screen.getByLabelText('Time fully in frame, 92%')).toBeTruthy();
+    expect(screen.getByText('Checked 8.5 of 12 seconds')).toBeTruthy();
   } finally {
     dims.mockRestore();
   }
 });
+
+it('asks before capturing screen-reader speech and can start a guided clip with no audio track', async () => {
+  const reader = jest
+    .spyOn(Native.AccessibilityInfo, 'isScreenReaderEnabled')
+    .mockResolvedValue(true);
+  const alert = jest.spyOn(Native.Alert, 'alert').mockImplementation(() => {});
+  try {
+    useSettings.getState().update({ voiceCommandsWhileRecording: true });
+    renderRouter('./app', { initialUrl: '/camera' });
+    await act(async () => {});
+    const output = jest.mocked(useVideoOutput).mock.results.at(-1)!.value;
+    let finish!: (path: string) => Promise<void>;
+    const native = {
+      startRecording: jest.fn(async (done) => {
+        finish = done;
+      }),
+      stopRecording: jest.fn(async () => {}),
+    };
+    jest
+      .mocked(output.createRecorder)
+      .mockResolvedValue(native as unknown as Awaited<ReturnType<typeof output.createRecorder>>);
+    act(() =>
+      screen.getByTestId('vision-camera', { includeHiddenElements: true }).props.onStarted(),
+    );
+    command({ type: 'startRecording' });
+    fireEvent.press(screen.getByTestId('camera-record'));
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(output.createRecorder).not.toHaveBeenCalled();
+    const choices = alert.mock.calls[0][2]!;
+    expect(alert.mock.calls[0][3]).toMatchObject({ cancelable: true, userInterfaceStyle: 'dark' });
+    act(() => choices[0].onPress?.());
+    expect(output.createRecorder).not.toHaveBeenCalled();
+    expect(useSession.getState().recordingPhase).toBe('idle');
+    fireEvent.press(screen.getByTestId('camera-record'));
+    expect(alert).toHaveBeenCalledTimes(2);
+    const reopened = alert.mock.calls[1][2]!;
+    expect(choices.map((c) => c.text)).toEqual(['Cancel', 'Video only', 'Use microphone']);
+    await act(async () => {
+      reopened[1].onPress?.();
+    });
+    expect(native.startRecording).toHaveBeenCalledTimes(1);
+    expect(useVideoOutput).toHaveBeenLastCalledWith(
+      expect.objectContaining({ enablePersistentRecorder: true, enableAudio: false }),
+    );
+    expect(cues.configure).toHaveBeenCalledWith({ guidedVideoOnly: true });
+    expect(jest.mocked(useVoiceCommands).mock.calls.at(-1)![0]).toBe(false);
+    fireEvent.press(screen.getByTestId('camera-record'));
+    await act(async () => {
+      await finish('/temp/silent.mp4');
+    });
+    expect(useSession.getState().lastRecording?.hasAudio).toBe(false);
+  } finally {
+    reader.mockRestore();
+    alert.mockRestore();
+  }
+}, 15000);

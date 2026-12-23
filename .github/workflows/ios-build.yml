@@ -44,12 +44,12 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild \
-            -workspace Lumi.xcworkspace \
-            -scheme Lumi \
+            -workspace llumi.xcworkspace \
+            -scheme llumi \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            -archivePath ../out/Lumi.xcarchive \
+            -archivePath ../out/llumi.xcarchive \
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
             archive > build.log 2>&1 || {
@@ -60,10 +60,10 @@ jobs:
 
       - name: Check built release app
         run: |
-          python3 scripts/check-ios-release.py out/Lumi.xcarchive
+          python3 scripts/check-ios-release.py out/llumi.xcarchive
           mkdir -p out/release-evidence
-          cp out/Lumi.xcarchive/Products/Applications/Lumi.app/Info.plist out/release-evidence/
-          cp out/Lumi.xcarchive/Products/Applications/Lumi.app/PrivacyInfo.xcprivacy out/release-evidence/
+          cp out/llumi.xcarchive/Products/Applications/llumi.app/Info.plist out/release-evidence/
+          cp out/llumi.xcarchive/Products/Applications/llumi.app/PrivacyInfo.xcprivacy out/release-evidence/
           cp ios/Podfile.lock out/release-evidence/
           cp out/ios-privacy-manifests.json out/release-evidence/
           cp ios/build.log out/release-evidence/

@@ -4,6 +4,8 @@ import type { CueType, RecordingCueMode } from '@/store/settingsStore';
 
 export interface ChannelInputs {
   isRecording: boolean;
+  /** Explicit video-only take. Set only after checking the actual camera output. */
+  guidedVideoOnly?: boolean;
   recordingCues: RecordingCueMode;
   earphonesConnected: boolean;
   cueType: CueType;
@@ -39,7 +41,9 @@ export interface ChannelPolicy {
  */
 export function channelPolicy(input: ChannelInputs): ChannelPolicy {
   const audioAllowed =
-    !input.isRecording || (input.recordingCues === 'earphonesOnly' && input.earphonesConnected);
+    !input.isRecording ||
+    (input.guidedVideoOnly === true && input.recordingCues !== 'pause') ||
+    (input.recordingCues === 'earphonesOnly' && input.earphonesConnected);
   const haptics = !input.isRecording || input.recordingCues !== 'pause';
 
   const speechRoute: SpeechRoute = !audioAllowed
@@ -75,7 +79,7 @@ const IOS_PRIVATE_PORTS = new Set([
   'USBAudio',
 ]);
 
-// Android lists connected devices; audio routes to headphones automatically when present.
+// Never trust the connected-device list as a playback route.
 // 22 = TYPE_USB_HEADSET, 26 = TYPE_BLE_HEADSET.
 const ANDROID_PRIVATE_DEVICES = new Set([
   'Wired Headset',
@@ -94,5 +98,8 @@ export function hasEarphones(info: AudioDevicesLike, platform: 'ios' | 'android'
       info.currentOutputs.every((d) => IOS_PRIVATE_PORTS.has(d.category))
     );
   }
-  return info.availableOutputs.some((d) => ANDROID_PRIVATE_DEVICES.has(d.category));
+  return (
+    info.currentOutputs.length > 0 &&
+    info.currentOutputs.every((d) => ANDROID_PRIVATE_DEVICES.has(d.category))
+  );
 }

@@ -27,6 +27,8 @@ for (const profile of ['development', 'preview', 'production']) {
   const native = app._internal.modResults;
   const plist = native.ios.infoPlist;
   const manifest = native.android.manifest.manifest;
+  assert.equal(app.name, 'llumi');
+  assert.equal(plist.CFBundleDisplayName, 'llumi');
   assert.equal(app.ios.bundleIdentifier, 'com.vanguard.lumi');
   assert.equal(plist.CFBundleShortVersionString, '2.0');
   assert.equal(app.android.package, 'com.vanguard.lumi');

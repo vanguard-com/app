@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions, type TextStyle } from 'react-native';
 import { useRef, type ReactNode } from 'react';
 import { router } from 'expo-router';
 
@@ -10,6 +10,7 @@ import { AccessibleButton } from './AccessibleButton';
 
 export interface ScreenHeaderProps {
   title: string;
+  titleStyle?: TextStyle;
   action?: ReactNode;
   /** Hide the back button (e.g. first onboarding screen). */
   hideBack?: boolean;
@@ -21,6 +22,7 @@ export interface ScreenHeaderProps {
 /** Title plus a large back button in the top left corner. */
 export function ScreenHeader({
   title,
+  titleStyle,
   hideBack,
   onBack,
   announce = true,
@@ -65,6 +67,7 @@ export function ScreenHeader({
         accessibilityRole="header"
         style={[
           typography.heading,
+          titleStyle,
           stacked ? { width: '100%' } : styles.title,
           { color: colors.textPrimary, textAlign: 'center', paddingHorizontal: 4 },
         ]}

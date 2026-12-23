@@ -27,6 +27,8 @@ describe('parseCommand', () => {
     ['describe my background', 'describeBackground'],
     ['install detailed mode', 'installDetailedMode'],
     ['help', 'help'],
+    ['llumi help', 'help'],
+    ['Lumi help', 'help'],
     ['what can I say', 'help'],
   ])('"%s" -> %s', (transcript, type) => {
     expect(parseCommand(transcript)?.type).toBe(type);

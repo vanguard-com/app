@@ -76,7 +76,17 @@ export const sapphire = {
   midnight: '#02102B',
   glass: 'linear-gradient(176deg, #242B36 0%, #10141B 38%, #05070A 86%, #101722 100%)',
   primary: 'linear-gradient(176deg, #28426A 0%, #101E34 38%, #050C18 79%, #0B3472 100%)',
-  selected: 'linear-gradient(160deg, #164388 0%, #061631 55%, #0F3E8A 100%)',
+  selected: 'linear-gradient(180deg, #133D77 0%, #092452 48%, #041433 100%)',
+  play: 'linear-gradient(180deg, #102B50 0%, #040B18 100%)',
+  charcoal: 'linear-gradient(180deg, #15171B 0%, #08090B 100%)',
+  backplate: '#07090D',
+  statusShade:
+    'linear-gradient(180deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.58) 74%, rgba(0,0,0,0) 100%)',
+  edge: '#69B8FF',
+  track: '#151C28',
+  disk: ['#B9F5FF', '#39CFFF', '#0066FF', '#001C50', '#000000'],
+  progress: ['#70E7FF', '#119CFF', '#075BFF'],
+  floor: ['#37CEFF', '#0065FF', '#00318D'],
   light: 'linear-gradient(175deg, #FFFFFF 35%, #EAF2FF 100%)',
 } as const;
 
@@ -89,7 +99,7 @@ export const palettes: Record<ColorScheme, Palette> = {
 export const cameraWorstCaseBackdrop = '#FFFFFF';
 
 export const typography = {
-  // Minimum 17 pt everywhere. Text scales with the phone's text size setting (no max multiplier).
+  // General screens use 17 pt and up. All text follows system scaling.
   body: { fontSize: 17, lineHeight: 24, fontWeight: '400' as const },
   label: { fontSize: 18, lineHeight: 25, fontWeight: '600' as const },
   status: { fontSize: 20, lineHeight: 28, fontWeight: '600' as const },
@@ -100,7 +110,16 @@ export const typography = {
   timer: { fontSize: 22, lineHeight: 30, fontWeight: '700' as const },
 } as const;
 
-export const MIN_FONT_SIZE = 17;
+// Smaller navigation type is independent of the control's 72 pt hit area.
+export const captureType = {
+  navigation: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  secondary: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
+  body: { fontSize: 16, lineHeight: 22, fontWeight: '400' },
+  action: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  score: { fontSize: 36, fontWeight: '700', letterSpacing: -0.6 },
+} as const;
+
+export const MIN_FONT_SIZE = captureType.navigation.fontSize;
 
 export const spacing = {
   xs: 4,
