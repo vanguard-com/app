@@ -1116,7 +1116,24 @@ export default function CameraScreen() {
         </View>
       ) : null}
 
-      {!solid && floating ? <FloorLight camera /> : null}
+      {insets.top > 0 ? (
+        <View
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: edge.top,
+            backgroundColor: solid ? colors.background : 'transparent',
+            experimental_backgroundImage: solid ? undefined : sapphire.statusShade,
+          }}
+        />
+      ) : null}
+      {!solid ? <FloorLight camera /> : null}
       <StatusBorder
         status={
           screenLive && cameraReady && (mode === 'framing' || mode === 'lighting')
@@ -1176,6 +1193,7 @@ export default function CameraScreen() {
                   backgroundColor: sapphire.backplate,
                   alignSelf: 'flex-end',
                   borderColor: outline,
+                  width: Math.min(210, 106 * Math.max(1, viewport.fontScale)),
                   maxWidth: '100%',
                 },
               ]}
@@ -1343,6 +1361,7 @@ function CameraAction({
 }) {
   const { colors, layout } = useTheme('dark');
   const [focused, setFocused] = useState(false);
+  const { fontScale } = useWindowDimensions();
   const palette = selected ? colors.primaryButton : colors.secondaryButton;
   const edge = solid ? colors.textPrimary : selected ? sapphire.edge : palette.border;
   return (
@@ -1384,7 +1403,7 @@ function CameraAction({
       <Text
         style={[
           styles.actionText,
-          stripWidth ? captureType.navigation : { fontSize: 14, lineHeight: 20 },
+          stripWidth || fontScale > 1.3 ? captureType.navigation : { fontSize: 14, lineHeight: 20 },
           { color: palette.text },
         ]}
       >

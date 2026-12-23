@@ -128,8 +128,8 @@ export const FloorLight = memo(function FloorLight({ camera = false }: { camera?
         <Defs>
           <RadialGradient id="pool">
             <Stop offset="0" stopColor={s.floor[0]} />
-            <Stop offset="0.33" stopColor={s.floor[1]} stopOpacity="0.75" />
-            <Stop offset="0.62" stopColor={s.floor[2]} stopOpacity="0.35" />
+            <Stop offset="0.25" stopColor={s.floor[1]} stopOpacity="0.75" />
+            <Stop offset="0.64" stopColor={s.floor[2]} stopOpacity="0.35" />
             <Stop offset="1" stopColor={s.floor[2]} stopOpacity="0" />
           </RadialGradient>
           <LinearGradient id="shade" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -138,7 +138,7 @@ export const FloorLight = memo(function FloorLight({ camera = false }: { camera?
           </LinearGradient>
         </Defs>
         {camera ? <Rect width="100" height="11" fill="url(#shade)" /> : null}
-        <Ellipse cx="50" cy="13" rx="46" ry="13" fill="url(#pool)" opacity="0.88" />
+        <Ellipse cx="50" cy="13" rx="46" ry="13" fill="url(#pool)" />
       </Svg>
     </View>
   );
@@ -205,6 +205,11 @@ export const Meter = memo(function Meter({
             <Stop offset="0" stopColor={s.disk[0]} />
             <Stop offset="0.16" stopColor={s.sky} stopOpacity="0" />
           </LinearGradient>
+          <RadialGradient id="contour">
+            <Stop offset="0.80" stopColor={s.sky} stopOpacity="0" />
+            <Stop offset="0.97" stopColor={s.sky} stopOpacity="0.04" />
+            <Stop offset="1" stopColor={s.ice} stopOpacity="0.07" />
+          </RadialGradient>
           <LinearGradient id="fade" x1="0" x2="0" y1="1" y2="209" gradientUnits="userSpaceOnUse">
             <Stop offset="0" stopColor={s.ice} stopOpacity="0" />
             <Stop offset="0.26" stopColor={s.ice} />
@@ -222,7 +227,8 @@ export const Meter = memo(function Meter({
                 stroke="url(#fade)"
                 strokeOpacity={[0.08, 0.05, 0.03][i]}
                 strokeWidth={1}
-                fill="none"
+                fill="url(#contour)"
+                fillOpacity={[1, 0.68, 0.42][i]}
               />
             ))
           : null}
@@ -234,6 +240,7 @@ export const Meter = memo(function Meter({
           stroke={light ? darkPalette.textSecondary : s.track}
           strokeWidth="10"
         />
+        {/* Always update the dash, even for a full turn. Native SVG can retain a previous dash if omitted. */}
         {arc > 0
           ? (glow ? [42, 32, 24, 17, 13, 10] : [10]).map((width, i) => (
               <Circle
@@ -248,7 +255,7 @@ export const Meter = memo(function Meter({
                 strokeWidth={width}
                 strokeOpacity={width === 10 ? 1 : [0.025, 0.045, 0.085, 0.16, 0.2][i]}
                 strokeLinecap="round"
-                strokeDasharray={arc === 1 ? undefined : [circumference * arc, circumference]}
+                strokeDasharray={[circumference * arc, circumference]}
               />
             ))
           : null}

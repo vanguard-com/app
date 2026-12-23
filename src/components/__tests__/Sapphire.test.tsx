@@ -15,8 +15,7 @@ it.each([0, 50, 92, 100])('paints only the measured portion at %i percent', (val
   const { r, rotation, strokeDasharray, strokeLinecap } = progress[0].props;
   expect(rotation).toBe(-90);
   expect(strokeLinecap).toBe('round');
-  if (value === 100) expect(strokeDasharray).toBeUndefined();
-  else expect(strokeDasharray[0]).toBeCloseTo((2 * Math.PI * r * value) / 100);
+  expect(strokeDasharray[0]).toBeCloseTo((2 * Math.PI * r * value) / 100);
 });
 
 it('keeps the indicator when decorative light is reduced', () => {
