@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Lumi",
+    "name": "llumi",
     "slug": "lumi",
     "scheme": "lumi",
     "version": "2.0.0",
@@ -17,9 +17,9 @@
       "deploymentTarget": "16.4",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSPhotoLibraryUsageDescription": "Lumi uses a photo you choose to test scene descriptions on your device. The photo stays on your device.",
-        "NSCameraUsageDescription": "Lumi uses the camera to record video and guide framing and lighting.",
-        "NSMicrophoneUsageDescription": "Lumi records sound with your video and gives feedback on your voice."
+        "NSPhotoLibraryUsageDescription": "llumi uses a photo you choose to test scene descriptions on your device. The photo stays on your device.",
+        "NSCameraUsageDescription": "llumi uses the camera to record video and guide framing and lighting.",
+        "NSMicrophoneUsageDescription": "llumi records sound with your video and gives feedback on your voice."
       },
       "requireFullScreen": true,
       "privacyManifests": {
@@ -50,7 +50,7 @@
       "versionCode": 1,
       "allowBackup": false,
       "adaptiveIcon": {
-        "backgroundColor": "#000000",
+        "backgroundColor": "#03051B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -75,7 +75,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#000000"
+          "backgroundColor": "#03051B"
         }
       ],
       [
@@ -94,7 +94,7 @@
       [
         "expo-media-library",
         {
-          "savePhotosPermission": "Lumi saves your videos to your photos.",
+          "savePhotosPermission": "llumi saves your videos to your photos.",
           "isAccessMediaLocationEnabled": false,
           "granularPermissions": []
         }
@@ -102,8 +102,8 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Lumi records sound with your video and gives feedback on your voice.",
-          "speechRecognitionPermission": "Lumi listens for voice commands like start recording.",
+          "microphonePermission": "llumi records sound with your video and gives feedback on your voice.",
+          "speechRecognitionPermission": "llumi listens for voice commands like start recording.",
           "androidSpeechServicePackages": [
             "com.google.android.googlequicksearchbox",
             "com.google.android.as",
@@ -123,7 +123,7 @@
       [
         "expo-sensors",
         {
-          "motionPermission": "Lumi uses motion to guide you towards a brighter direction during a light scan."
+          "motionPermission": "llumi uses motion to guide you towards a brighter direction during a light scan."
         }
       ],
       [
@@ -137,8 +137,8 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Lumi uses the camera to record video and guide framing and lighting.",
-          "microphonePermission": "Lumi records sound with your video and gives feedback on your voice."
+          "cameraPermission": "llumi uses the camera to record video and guide framing and lighting.",
+          "microphonePermission": "llumi records sound with your video and gives feedback on your voice."
         }
       ],
       "expo-video",
