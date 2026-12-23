@@ -1,0 +1,23 @@
+name: Share Lumi Android test APK
+on:
+  push:
+    branches: [tools/share-sapphire-f95673f]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  share:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51222183828
+          name: lumi-2734887-apk
+      - name: Verify and share the tested package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo '4e9e341799cc72d2e30e497ac235f11d1c103f788e0a841f3cdd94691aa2b7a3  lumi-2734887.apk' | sha256sum -c -
+          mv lumi-2734887.apk Lumi.apk
+          gh release create android-sapphire-f95673f Lumi.apk --repo vanguard-com/app --prerelease --target f95673fa144682f28273fc6d498d116190cb55cb --title "Lumi 2.0 · Android test build f95673f" --notes "Download Lumi.apk below on an Android 10 or newer ARM64 phone. This test build includes the updated camera, recording sound choices and Review screen."
