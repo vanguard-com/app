@@ -351,7 +351,7 @@ export const en = {
     audioChoice: {
       title: 'Record sound?',
       message:
-        'The microphone can pick up TalkBack or VoiceOver from the speaker. Use earphones to keep your voice, or choose video only to leave all sound out of the clip.',
+        'With microphone, wait about 3 seconds for the vibration, then speak. Only Stop stays on screen for TalkBack or VoiceOver. Double tap anywhere to stop. Without earphones, your last second is cut to remove the screen reader.',
       silent: 'Video only',
       microphone: 'Use microphone',
       cancel: 'Cancel',

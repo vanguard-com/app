@@ -507,3 +507,18 @@ indoor COCO val2017 photos, counting 706 objects over 0.5% of the photo and excl
 Lite2 took about 2.5 times longer on a desktop CPU (40 ms against 16 ms). It still runs once per
 second. Speed and heat on phones are unmeasured. A 600-type Open Images SSD found 4% of the same objects and was
 rejected.
+
+### Keeping TalkBack and VoiceOver out of recordings
+
+Testers rarely use earphones, so a microphone take with a screen reader on now does 3 things.
+
+- Recording starts 2.5 seconds after the sound choice (was 1.2), once the reader has read Stop.
+- Everything except Stop is hidden from the reader. Stop keeps one label and state for the whole take
+  and has no hint. Flip and status are therefore unreachable by touch with a reader on. Voice
+  commands still work if the owner has enabled them while recording.
+- Touching Stop without earphones removes the last second. The native `lumi-video-trim` module copies
+  encoded samples, so quality is unchanged. If it fails, llumi keeps the full clip. Clips under
+  2 seconds, silent clips, and stops by volume key, voice or interruption are never cut.
+
+Notifications read aloud, and Stop being read again when someone touches it to find it, can still be
+heard if they fall outside that last second. Needs phone checks on both platforms.

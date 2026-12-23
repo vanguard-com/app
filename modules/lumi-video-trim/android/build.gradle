@@ -1,0 +1,10 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'expo.modules.lumivideotrim'
+version = '1.0.0'
+android {
+  namespace "expo.modules.lumivideotrim"
+  defaultConfig { versionCode 1; versionName "1.0.0" }
+}

@@ -1,6 +1,6 @@
 import { AccessibilityInfo } from 'react-native';
 import * as Speech from 'expo-speech';
-import { cues, waitForPreviewAudio } from '@/cues';
+import { cues, READER_SETTLE_MS, waitForPreviewAudio } from '@/cues';
 import { DEFAULT_ENGINE_STATE } from '../engine';
 
 beforeEach(() => {
@@ -54,7 +54,7 @@ it('waits for the matching VoiceOver announcement to finish', async () => {
   await jest.advanceTimersByTimeAsync(100);
   expect(ready).not.toHaveBeenCalled();
   finished({ announcement: 'Move right', success: true });
-  await jest.advanceTimersByTimeAsync(1099);
+  await jest.advanceTimersByTimeAsync(READER_SETTLE_MS - 101);
   expect(ready).not.toHaveBeenCalled();
   await jest.advanceTimersByTimeAsync(1);
   await waiting;

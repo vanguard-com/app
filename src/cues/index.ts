@@ -19,6 +19,9 @@ export const cues = new CueEngine({
   playTone,
 });
 
+/** Long enough for “Stop, button, double tap to activate” after the sound choice closes. */
+export const READER_SETTLE_MS = 2500;
+
 /** The microphone may be ready before the speech synthesizer and VoiceOver finish. */
 export async function waitForPreviewAudio(): Promise<void> {
   // Focus and button-state speech from the OS has no reliable completion event.
@@ -27,7 +30,7 @@ export async function waitForPreviewAudio(): Promise<void> {
   refreshEarphones();
   const settle =
     screenReaderOn && !earphonesConnected
-      ? new Promise<void>((resolve) => setTimeout(resolve, 1200))
+      ? new Promise<void>((resolve) => setTimeout(resolve, READER_SETTLE_MS))
       : undefined;
   await Promise.all([waitForSpeechStop(), waitForCueAnnouncements(), settle]);
 }

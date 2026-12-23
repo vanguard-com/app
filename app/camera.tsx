@@ -402,48 +402,56 @@ export default function CameraScreen() {
     }, 6000);
     return () => clearTimeout(timeout);
   }, [cameraReady, isRecording, recorder]);
-  const toggleRecording = useCallback(() => {
-    const current = useSession.getState().recordingPhase;
-    if (current === 'recording') {
-      recorder.stop();
-    } else if (current === 'idle') {
-      if (!cameraReady) {
-        cues.say({ id: 'sys.notReady', category: 'system', text: t.status.notReady, force: true });
-        return;
+  const toggleRecording = useCallback(
+    (touched = false) => {
+      const current = useSession.getState().recordingPhase;
+      if (current === 'recording') {
+        void recorder.stop(touched);
+      } else if (current === 'idle') {
+        if (!cameraReady) {
+          cues.say({
+            id: 'sys.notReady',
+            category: 'system',
+            text: t.status.notReady,
+            force: true,
+          });
+          return;
+        }
+        if (audioPrompt.current) return;
+        switching.current = false;
+        switchFailed.current = false;
+        cameraRef.current?.cancelZoomAnimation();
+        permissionRequest.current?.abort();
+        scene.cancel();
+        setToolsOpen(false);
+        if (!micAllowed || videoOnly || !screenReader) {
+          void recorder.start(videoOnly);
+          return;
+        }
+        // The OS reader can speak independently of Lumi. Never silently discard a user's voice.
+        const prompt = new AbortController();
+        audioPrompt.current = prompt;
+        const decide = (silent?: boolean) => {
+          if (prompt.signal.aborted || audioPrompt.current !== prompt) return;
+          audioPrompt.current = null;
+          if (silent !== undefined) void recorder.start(silent);
+        };
+        const choice = t.audioChoice;
+        cues.clear();
+        Alert.alert(
+          choice.title,
+          choice.message,
+          [
+            { text: choice.cancel, style: 'cancel', onPress: () => decide() },
+            { text: choice.silent, onPress: () => decide(true) },
+            { text: choice.microphone, onPress: () => decide(false) },
+          ],
+          { cancelable: true, userInterfaceStyle: 'dark', onDismiss: () => decide() },
+        );
       }
-      if (audioPrompt.current) return;
-      switching.current = false;
-      switchFailed.current = false;
-      cameraRef.current?.cancelZoomAnimation();
-      permissionRequest.current?.abort();
-      scene.cancel();
-      setToolsOpen(false);
-      if (!micAllowed || videoOnly || !screenReader) {
-        void recorder.start(videoOnly);
-        return;
-      }
-      // The OS reader can speak independently of Lumi. Never silently discard a user's voice.
-      const prompt = new AbortController();
-      audioPrompt.current = prompt;
-      const decide = (silent?: boolean) => {
-        if (prompt.signal.aborted || audioPrompt.current !== prompt) return;
-        audioPrompt.current = null;
-        if (silent !== undefined) void recorder.start(silent);
-      };
-      const choice = t.audioChoice;
-      cues.clear();
-      Alert.alert(
-        choice.title,
-        choice.message,
-        [
-          { text: choice.cancel, style: 'cancel', onPress: () => decide() },
-          { text: choice.silent, onPress: () => decide(true) },
-          { text: choice.microphone, onPress: () => decide(false) },
-        ],
-        { cancelable: true, userInterfaceStyle: 'dark', onDismiss: () => decide() },
-      );
-    }
-  }, [cameraReady, recorder, scene, micAllowed, videoOnly, screenReader]);
+    },
+    [cameraReady, recorder, scene, micAllowed, videoOnly, screenReader],
+  );
 
   const flip = useCallback(() => {
     const current = useSession.getState().recordingPhase;
@@ -684,7 +692,7 @@ export default function CameraScreen() {
     ],
     [recorder.outputs, background.output, mode, lighting.output, feedback.output],
   );
-  useHardwareButton(screenLive && (cameraReady || isRecording), toggleRecording);
+  useHardwareButton(screenLive && (cameraReady || isRecording), () => toggleRecording());
   useVoiceCommands(
     screenLive &&
       micAllowed &&
@@ -720,6 +728,14 @@ export default function CameraScreen() {
   const { minutes, seconds } = splitDuration(elapsed);
   // Change the screen reader action while the microphone is still waiting for quiet.
   const stopAction = phase === 'starting' || isRecording;
+  // With the microphone on, TalkBack or VoiceOver can reach only Stop, and Stop never changes
+  // its label or state, so the screen reader has nothing new to say into the clip.
+  const quietTake = screenReader && recorder.enableAudio && phase !== 'idle';
+  const hiddenWhileQuiet = {
+    accessibilityElementsHidden: quietTake,
+    importantForAccessibility: quietTake ? 'no-hide-descendants' : 'auto',
+  } as const;
+  const recordBusy = !quietTake && (phase === 'starting' || phase === 'stopping');
   const recordHint = [stopAction ? t.record.stopHint : t.record.idleHint]
     .concat(!stopAction && (!micAllowed || videoOnly) ? [t.micOff] : [])
     .concat(volumeButton ? [t.record.volumeHint] : [])
@@ -961,14 +977,14 @@ export default function CameraScreen() {
     <AnimatedPressable
       accessible
       accessibilityRole="button"
-      accessibilityLabel={stopAction ? t.record.stopLabel : t.record.idleLabel}
-      accessibilityHint={recordHint}
+      accessibilityLabel={stopAction || quietTake ? t.record.stopLabel : t.record.idleLabel}
+      accessibilityHint={quietTake ? undefined : recordHint}
       accessibilityState={{
-        busy: phase === 'starting' || phase === 'stopping',
-        disabled: phase === 'starting' || phase === 'stopping',
+        busy: recordBusy,
+        disabled: recordBusy,
       }}
-      disabled={phase === 'starting' || phase === 'stopping'}
-      focusable={phase !== 'starting' && phase !== 'stopping'}
+      disabled={recordBusy}
+      focusable={!recordBusy}
       onFocus={() => setRecordFocused(true)}
       onBlur={() => setRecordFocused(false)}
       onPressIn={() => {
@@ -979,7 +995,7 @@ export default function CameraScreen() {
         setRecordPressed(false);
         recordMotion.onPressOut();
       }}
-      onPress={toggleRecording}
+      onPress={() => toggleRecording(true)}
       testID="camera-record"
       style={[
         styles.center,
@@ -1033,7 +1049,7 @@ export default function CameraScreen() {
           },
         ]}
       >
-        {stopAction ? t.record.stopLabel : t.record.idleLabel}
+        {stopAction || quietTake ? t.record.stopLabel : t.record.idleLabel}
       </Text>
     </AnimatedPressable>
   );
@@ -1177,6 +1193,8 @@ export default function CameraScreen() {
         ]}
       >
         <ScrollView
+          {...hiddenWhileQuiet}
+          testID="camera-status"
           style={[
             styles.fill,
             floating
@@ -1237,7 +1255,7 @@ export default function CameraScreen() {
           }}
         >
           {floating ? (
-            <View pointerEvents="box-none" style={styles.topRow}>
+            <View {...hiddenWhileQuiet} pointerEvents="box-none" style={styles.topRow}>
               <View
                 style={[styles.pill, { borderColor: outline, backgroundColor: sapphire.backplate }]}
               >
@@ -1270,6 +1288,7 @@ export default function CameraScreen() {
               ]}
             >
               <ScrollView
+                {...hiddenWhileQuiet}
                 key={toolsOpen ? 'tools' : 'modes'}
                 horizontal={floating}
                 testID="camera-scroll-controls"
@@ -1290,6 +1309,7 @@ export default function CameraScreen() {
               <View testID="floating-shutter" pointerEvents="box-none" style={styles.shutterRow}>
                 {recordControl}
                 <View
+                  {...hiddenWhileQuiet}
                   style={[
                     styles.pill,
                     {

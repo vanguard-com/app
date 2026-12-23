@@ -12,6 +12,9 @@ Existing installs may keep your earlier choice.
 - To record your voice, connect earphones and confirm screen reader speech plays through them.
   Choose **Use microphone** if prompted. The microphone can pick up VoiceOver or TalkBack
   playing through the speaker even if llumi's spoken cues are off.
+- Without earphones, wait about 3 seconds for the vibration before you speak. While the microphone
+  records, TalkBack and VoiceOver can reach only **Stop**. Double tap anywhere to stop. llumi cuts
+  your last second to remove the screen reader, so pause briefly before you stop.
 - For a silent video, choose **Video only** when prompted or **Video only with cues** in Settings.
   There is no microphone sound in the saved clip, including your voice.
 - **Vibration only** and **Pause cues** change llumi's guidance. Both can record microphone audio.
