@@ -176,4 +176,73 @@ describe('preview-to-phone guidance integration', () => {
     expect(cues.clearCategory).not.toHaveBeenCalled();
     unmount();
   });
+
+  it('never says the face is missing while it can see one', () => {
+    const camera = {
+      current: {
+        preview: {},
+        convertCameraPointToViewPoint: (p: unknown) => p,
+      } as unknown as CameraRef,
+    };
+    const { result, unmount } = renderHook(() =>
+      useFraming(camera, 'front', true, { width: 1000, height: 1000 }),
+    );
+    const options = jest.mocked(createFaceDetectorOutput).mock.calls.at(-1)![0];
+    const at = (x: number, y: number, trackingId = 1) =>
+      ({ bounds: { x, y, width: 300, height: 400 }, trackingId }) as unknown as Face;
+    const shown: string[] = [];
+    const frames = (faces: Face[], count: number) => {
+      for (let i = 0; i < count; i++)
+        act(() => {
+          options.onFacesDetected(faces);
+          jest.advanceTimersByTime(80);
+          if (shown.at(-1) !== result.current.statusText) shown.push(result.current.statusText);
+        });
+    };
+    frames([at(750, 300)], 8); // Off to the right.
+    frames([at(20, 300)], 8); // Crosses to the left.
+    frames([], 3); // A few missed frames.
+    frames([at(20, 300)], 8);
+    frames([at(30, 300, 2)], 20); // The detector renames the same face.
+    act(() => options.onError?.(new Error('one bad frame')));
+    frames([at(350, 300, 2)], 8); // In frame.
+    expect(shown).toEqual([
+      'Looking for your face.',
+      'Move phone right.',
+      'Move phone left.',
+      'Face in frame.',
+    ]);
+    const spoken = jest.mocked(cues.say).mock.calls.map(([cue]) => cue.text);
+    expect(spoken.filter((text) => /not found|unavailable/i.test(text ?? ''))).toEqual([]);
+    unmount();
+  });
+
+  it('moves the face outline without redrawing the camera screen', () => {
+    const camera = {
+      current: {
+        preview: {},
+        convertCameraPointToViewPoint: (p: unknown) => p,
+      } as unknown as CameraRef,
+    };
+    let renders = 0;
+    const { result, unmount } = renderHook(() => {
+      renders++;
+      return useFraming(camera, 'front', true, { width: 1000, height: 1000 }, true);
+    });
+    const see = (x: number) =>
+      act(() => {
+        result.current.receiveFaces([
+          { bounds: { x, y: 300, width: 300, height: 400 }, trackingId: 1 } as Face,
+        ]);
+        jest.advanceTimersByTime(120);
+      });
+    for (let i = 0; i < 5; i++) see(350);
+    const settled = renders;
+    see(370);
+    expect(result.current.boxes.getState().box?.x).toBeGreaterThan(0.35);
+    expect(renders).toBe(settled);
+    act(() => jest.advanceTimersByTime(1200));
+    expect(result.current.boxes.getState().box).toBeNull();
+    unmount();
+  });
 });

@@ -88,21 +88,51 @@ describe.each(cases)('$scheme palette', ({ palette, cameraOverlay }) => {
   }
 });
 
-it.each([
-  [sapphire.charcoal, darkPalette.textPrimary],
-  [sapphire.charcoal, darkPalette.textSecondary],
-  [sapphire.play, darkPalette.textPrimary],
-  [sapphire.glass, darkPalette.textPrimary],
-  [sapphire.glass, darkPalette.textSecondary],
-  [sapphire.selected, darkPalette.textPrimary],
-  [sapphire.primary, darkPalette.textPrimary],
-  [sapphire.light, lightPalette.textPrimary],
-  [sapphire.light, lightPalette.textSecondary],
-])('keeps %s readable at each colour stop', (gradient, foreground) => {
-  const stops = gradient.match(/#[a-f0-9]{6}/gi)!;
-  expect(stops.length).toBeGreaterThan(1);
-  for (const colour of stops)
-    expect(contrastRatio(foreground, colour)).toBeGreaterThanOrEqual(TEXT_MIN);
+describe('glass', () => {
+  const text = (colour: string, surface: string) =>
+    expect(contrastRatio(colour, surface)).toBeGreaterThanOrEqual(TEXT_MIN);
+  const flat = (top: string, under: string) => {
+    const { r, g, b } = compositeOver(top, under);
+    return `rgba(${r},${g},${b},1)`;
+  };
+
+  it.each(sapphire.ambient)('keeps text readable on pages and cards over %s light', (light) => {
+    const { r, g, b } = parseColor(light);
+    const page = flat(`rgba(${r},${g},${b},${sapphire.ambientOpacity})`, darkPalette.background);
+    const card = flat(sapphire.glassBody, page);
+    for (const surface of [page, card, flat(sapphire.glassBody, darkPalette.background)]) {
+      text(darkPalette.textPrimary, surface);
+      text(darkPalette.textSecondary, surface);
+      expect(contrastRatio(flat(sapphire.glassEdge, surface), surface)).toBeGreaterThanOrEqual(
+        NON_TEXT_MIN,
+      );
+    }
+  });
+
+  it.each([darkPalette.background, cameraWorstCaseBackdrop])(
+    'keeps camera glass readable over a %s picture',
+    (frame) => {
+      const surface = flat(sapphire.cameraGlass, frame);
+      text(darkPalette.textPrimary, surface);
+      expect(contrastRatio(flat(sapphire.cameraEdge, surface), surface)).toBeGreaterThanOrEqual(
+        NON_TEXT_MIN,
+      );
+    },
+  );
+
+  it('keeps white text and the edge clear on blue glass', () => {
+    text(darkPalette.textPrimary, sapphire.tint);
+    const { r, g, b } = parseColor(sapphire.ambient[2]);
+    for (const under of [
+      darkPalette.background,
+      flat(`rgba(${r},${g},${b},${sapphire.ambientOpacity})`, darkPalette.background),
+      flat(sapphire.cameraGlass, cameraWorstCaseBackdrop),
+    ]) {
+      const surface = flat(sapphire.tintGlass, under);
+      text(darkPalette.textPrimary, surface);
+      expect(contrastRatio(sapphire.tintEdge, surface)).toBeGreaterThanOrEqual(NON_TEXT_MIN);
+    }
+  });
 });
 
 it('keeps opaque camera controls legible over black and white preview extremes', () => {
@@ -112,17 +142,10 @@ it('keeps opaque camera controls legible over black and white preview extremes',
     expect(contrastRatio(darkPalette.secondaryButton.border, surface)).toBeGreaterThanOrEqual(
       NON_TEXT_MIN,
     );
-    expect(contrastRatio(sapphire.edge, surface)).toBeGreaterThanOrEqual(NON_TEXT_MIN);
   }
 });
 
-it('separates the lit arc from its track and active controls from their edges', () => {
+it('separates the lit arc from its track', () => {
   for (const color of sapphire.progress)
     expect(contrastRatio(color, sapphire.track)).toBeGreaterThanOrEqual(NON_TEXT_MIN);
-  for (const gradient of [sapphire.selected, sapphire.play, sapphire.charcoal]) {
-    const border =
-      gradient === sapphire.charcoal ? darkPalette.secondaryButton.border : sapphire.edge;
-    for (const color of gradient.match(/#[a-f0-9]{6}/gi)!)
-      expect(contrastRatio(color, border)).toBeGreaterThanOrEqual(NON_TEXT_MIN);
-  }
 });

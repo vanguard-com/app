@@ -23,11 +23,7 @@ export function InfoCard({ icon, title, children, live, testID }: InfoCardProps)
   const liveProps: AccessibilityProps = live ? { accessibilityLiveRegion: 'polite' } : {};
   return (
     <View
-      style={[
-        cardStyle(theme),
-        styles.row,
-        { padding: spacing.md, marginBottom: spacing.md, borderColor: colors.divider },
-      ]}
+      style={[cardStyle(theme), styles.row, { padding: spacing.md, marginBottom: spacing.md }]}
       testID={testID}
     >
       {icon ? (

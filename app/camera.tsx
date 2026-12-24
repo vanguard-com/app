@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
+import { useStore, type StoreApi } from 'zustand';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Camera, VisionCamera, useCameraDevice, type CameraRef } from 'react-native-vision-camera';
@@ -20,7 +21,7 @@ import { useBackgroundCamera } from '@/features/background/useBackgroundCamera';
 import { useSceneDescription } from '@/features/background/useSceneDescription';
 import { useModels, refreshModels, deleteModel } from '@/features/background/models';
 import { applyAudioSession } from '@/audio/audioSession';
-import { Icon, StatusBorder, usePressMotion, type IconName } from '@/components';
+import { Glass, Icon, StatusBorder, usePressMotion, type IconName } from '@/components';
 import { cues } from '@/cues';
 import { useSpokenObservation } from '@/cues/useSpokenObservation';
 import { useFeedbackCamera } from '@/features/feedback/useFeedbackCamera';
@@ -53,6 +54,7 @@ import { formatClock, splitDuration } from '@/utils/time';
 import { isHardwareButtonSupported } from '../modules/lumi-hardware-buttons';
 
 const t = strings.camera;
+const GLASS_RADIUS = 32;
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const MODE_ICONS: Record<keyof typeof t.modes, IconName> = {
   framing: 'scan-outline',
@@ -64,7 +66,9 @@ const MODE_ICONS: Record<keyof typeof t.modes, IconName> = {
 export default function CameraScreen() {
   const { colors, typography, spacing, layout } = useTheme('dark');
   const solid = useSolidControls();
-  const outline = solid ? colors.textPrimary : colors.secondaryButton.border;
+  const outline = solid ? colors.textPrimary : sapphire.cameraEdge;
+  const surface = solid ? sapphire.backplate : 'transparent';
+  const glass = solid ? null : <Glass radius={GLASS_RADIUS} />;
   const insets = useSafeAreaInsets();
   const viewport = useWindowDimensions();
   const isFocused = useIsFocused();
@@ -770,8 +774,10 @@ export default function CameraScreen() {
   const pill = {
     width: pillWidth,
     borderColor: outline,
-    backgroundColor: sapphire.backplate,
+    backgroundColor: surface,
   };
+  // Four equal modes. Large text widens all of them together and the bar scrolls.
+  const modeWidth = Math.max(72, (stripWidth - 16) / 4, 80 * viewport.fontScale);
   const locked = phase !== 'idle';
   const calibration =
     mode === 'feedback' && feedback.canCalibrate ? (
@@ -807,8 +813,9 @@ export default function CameraScreen() {
       {cameraReady || centreMessage ? (
         <View
           pointerEvents="none"
-          style={[styles.guidance, { backgroundColor: sapphire.backplate, borderColor: outline }]}
+          style={[styles.guidance, { backgroundColor: surface, borderColor: outline }]}
         >
+          {glass}
           {cameraReady && mode === 'feedback' && liveFeedback ? (
             <View style={{ marginBottom: 4 }}>
               <Icon name="pulse-outline" color={colors.accent} size={36} />
@@ -899,12 +906,7 @@ export default function CameraScreen() {
           icon={MODE_ICONS[name]}
           label={t.mode.label(t.modes[name])}
           text={t.modes[name]}
-          stripWidth={Math.max(
-            72,
-            (stripWidth - 18) *
-              { framing: 0.23, lighting: 0.215, feedback: 0.255, background: 0.3 }[name],
-            { framing: 76, lighting: 74, feedback: 86, background: 104 }[name] * viewport.fontScale,
-          )}
+          stripWidth={modeWidth}
           hint={name === mode ? t.preview.hint : t.mode.hint}
           selected={name === mode}
           disabled={locked}
@@ -1025,6 +1027,7 @@ export default function CameraScreen() {
             borderWidth: 3,
             borderColor: colors.textPrimary,
             backgroundColor: colors.background,
+            boxShadow: solid ? undefined : sapphire.cameraLight,
           },
         ]}
       >
@@ -1037,21 +1040,26 @@ export default function CameraScreen() {
           }}
         />
       </View>
-      <Text
-        style={[
-          styles.actionText,
-          captureType.action,
-          {
-            color: colors.textPrimary,
-            backgroundColor: sapphire.backplate,
-            borderRadius: 12,
-            overflow: 'hidden',
-            paddingHorizontal: 10,
-          },
-        ]}
+      <View
+        style={{
+          backgroundColor: surface,
+          borderRadius: 13,
+          marginTop: 4,
+          paddingHorizontal: 12,
+          paddingVertical: 2,
+        }}
       >
-        {stopAction || quietTake ? t.record.stopLabel : t.record.idleLabel}
-      </Text>
+        {solid ? null : <Glass radius={13} />}
+        <Text
+          style={[
+            styles.actionText,
+            captureType.action,
+            { color: colors.textPrimary, marginTop: 0 },
+          ]}
+        >
+          {stopAction || quietTake ? t.record.stopLabel : t.record.idleLabel}
+        </Text>
+      </View>
     </AnimatedPressable>
   );
   return (
@@ -1158,8 +1166,8 @@ export default function CameraScreen() {
             : null
         }
       />
-      {screenLive && cameraReady && mode === 'framing' && !debugOverlay && framing.result.box ? (
-        <FaceCorners box={framing.result.box} size={previewSize} />
+      {screenLive && cameraReady && mode === 'framing' && !debugOverlay ? (
+        <FaceCorners boxes={framing.boxes} size={previewSize} />
       ) : null}
       {debugOverlay && framing.result.box ? (
         <View
@@ -1193,8 +1201,16 @@ export default function CameraScreen() {
         ]}
       >
         <View {...hiddenWhileQuiet} pointerEvents="box-none" style={styles.topRow}>
-          <View style={[styles.pill, pill]}>{homeControl}</View>
-          {toolsControl ? <View style={[styles.pill, pill]}>{toolsControl}</View> : null}
+          <View style={[styles.pill, pill]}>
+            {glass}
+            {homeControl}
+          </View>
+          {toolsControl ? (
+            <View style={[styles.pill, pill]}>
+              {glass}
+              {toolsControl}
+            </View>
+          ) : null}
         </View>
         <ScrollView
           {...hiddenWhileQuiet}
@@ -1217,10 +1233,11 @@ export default function CameraScreen() {
             <View
               style={{
                 alignSelf: 'center',
-                backgroundColor: sapphire.backplate,
-                borderRadius: 24,
+                backgroundColor: surface,
+                borderRadius: GLASS_RADIUS,
               }}
             >
+              {glass}
               {calibration}
             </View>
           ) : null}
@@ -1238,9 +1255,10 @@ export default function CameraScreen() {
             {...hiddenWhileQuiet}
             style={[
               styles.toolbar,
-              { width: stripWidth, backgroundColor: sapphire.backplate, borderColor: outline },
+              { width: stripWidth, backgroundColor: surface, borderColor: outline },
             ]}
           >
+            {glass}
             <ScrollView
               key={toolsOpen ? 'tools' : 'modes'}
               horizontal
@@ -1263,7 +1281,10 @@ export default function CameraScreen() {
               pointerEvents="box-none"
               style={wide ? undefined : [styles.fill, { alignItems: 'flex-end' }]}
             >
-              <View style={[styles.pill, pill]}>{flipControl}</View>
+              <View style={[styles.pill, pill]}>
+                {glass}
+                {flipControl}
+              </View>
             </View>
           </View>
         </View>
@@ -1272,7 +1293,15 @@ export default function CameraScreen() {
   );
 }
 
-function FaceCorners({ box, size }: { box: Box; size: { width: number; height: number } }) {
+function FaceCorners({
+  boxes,
+  size,
+}: {
+  boxes: StoreApi<{ box: Box | null }>;
+  size: { width: number; height: number };
+}) {
+  const box = useStore(boxes, (s) => s.box);
+  if (!box) return null;
   const width = box.width * size.width,
     height = box.height * size.height;
   if (width < 32 || height < 32) return null;
@@ -1324,7 +1353,7 @@ function CameraAction({
   const [focused, setFocused] = useState(false);
   const { fontScale } = useWindowDimensions();
   const palette = selected ? colors.primaryButton : colors.secondaryButton;
-  const edge = solid ? colors.textPrimary : selected ? sapphire.edge : palette.border;
+  const edge = solid ? colors.textPrimary : selected ? sapphire.tintEdge : palette.border;
   return (
     <Pressable
       accessible
@@ -1343,11 +1372,15 @@ function CameraAction({
           minWidth: layout.minTouchTarget,
           minHeight: layout.minTouchTarget,
           width: stripWidth,
-          borderRadius: layout.cornerRadius,
+          borderRadius: stripWidth ? GLASS_RADIUS - 5 : GLASS_RADIUS - 1,
           paddingVertical: 4,
           paddingHorizontal: 2,
-          backgroundColor: selected ? palette.background : 'transparent',
-          experimental_backgroundImage: selected && !solid ? sapphire.selected : undefined,
+          backgroundColor: !selected
+            ? 'transparent'
+            : solid
+              ? palette.background
+              : sapphire.tintGlass,
+          boxShadow: selected && !solid ? sapphire.chipLight : undefined,
           borderColor:
             focused || pressed ? colors.textPrimary : selected || disabled ? edge : 'transparent',
           borderWidth: focused || pressed ? layout.focusRingWidth : layout.buttonBorderWidth,
@@ -1391,19 +1424,19 @@ const styles = StyleSheet.create({
   actionText: { ...captureFont, fontWeight: '600', textAlign: 'center', marginTop: 3 },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   shutterRow: { flexDirection: 'row', alignItems: 'center', minHeight: 104 },
-  pill: { minWidth: 74, borderRadius: 24, borderWidth: 1 },
+  pill: { minWidth: 74, borderRadius: GLASS_RADIUS, borderWidth: 1 },
   timer: { alignSelf: 'center', borderRadius: 14, overflow: 'hidden', paddingHorizontal: 12 },
   toolbar: {
     alignSelf: 'center',
-    borderRadius: 24,
+    borderRadius: GLASS_RADIUS,
     borderWidth: 1,
-    padding: 2,
+    padding: 3,
   },
   layerControls: { zIndex: 2, gap: 8 },
   guidance: {
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderRadius: 24,
+    borderRadius: GLASS_RADIUS,
     borderWidth: 1,
     alignItems: 'center',
     maxWidth: '100%',

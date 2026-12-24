@@ -4,6 +4,8 @@ import { darkPalette, statusVisuals, type Status } from '@/theme';
 
 // Gap between the two lines of the "double" border.
 const DOUBLE_GAP = 6;
+// Follows the rounded screen of current phones.
+const RADIUS = 48;
 
 /**
  * Thick border around the whole camera screen. Colour, line style and icon differ per status, so
@@ -18,7 +20,10 @@ export function StatusBorder({ status }: { status: Status | null }) {
     return (
       <View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { borderColor: color, borderWidth: visual.borderWidth }]}
+        style={[
+          StyleSheet.absoluteFill,
+          { borderColor: color, borderWidth: visual.borderWidth, borderRadius: RADIUS },
+        ]}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         testID="status-border-double"
@@ -30,6 +35,7 @@ export function StatusBorder({ status }: { status: Status | null }) {
               borderColor: color,
               borderWidth: visual.borderWidth,
               margin: DOUBLE_GAP,
+              borderRadius: RADIUS - DOUBLE_GAP - visual.borderWidth,
             },
           ]}
         />
@@ -42,7 +48,12 @@ export function StatusBorder({ status }: { status: Status | null }) {
       pointerEvents="none"
       style={[
         StyleSheet.absoluteFill,
-        { borderColor: color, borderWidth: visual.borderWidth, borderStyle: visual.borderStyle },
+        {
+          borderColor: color,
+          borderWidth: visual.borderWidth,
+          borderStyle: visual.borderStyle,
+          borderRadius: RADIUS,
+        },
       ]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"

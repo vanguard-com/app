@@ -42,6 +42,6 @@ it('uses actual observations during settling, never a stale box when a bystander
   expect(tracker.update([face], 0, false, 0.8, defaultShot).state).toBe('searching');
   expect(tracker.observation).toEqual(centre);
   tracker.update([face], 300, false, 0.8);
-  tracker.update([{ ...face, id: 2 }], 350, false, 0.8);
+  tracker.update([{ id: 2, box: { ...face.box, x: 0.7 } }], 350, false, 0.8);
   expect(tracker.observation).toBeNull();
 });

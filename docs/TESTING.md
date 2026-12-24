@@ -38,7 +38,7 @@ this script.
 ### 0.2 Home and setup in Lumi 2.0
 
 1. Open Lumi after an update and after a fresh install. The start screen must show Camera, Tutorial, Settings and the installed version. Cycle Appearance through Midnight, Light and Device colours. Relaunch and verify the choice persists. On a fresh install, Approvals must open first. Continue must ask for camera, microphone, speech and Photos one at a time, then open Home, even if you refuse some.
-2. Check that Approvals is first in Settings and absent from Home. Tap Camera with access denied. Check that camera, microphone, speech and Photos have separate explanations and choices on one page. Only camera access is required to film.
+2. Check that Approvals is first in Settings and absent from Home. Tap Camera with access denied. Check that camera, microphone, speech and Photos have separate explanations and choices on one page. Only camera access is required to film. On a fresh install, check that 1 tap on Continue brings up every phone question in turn, then Home. In Camera, turn your head and move across the picture. “Face not found” must not appear while your face is in view.
 3. Return Home. Open Tutorial and try an example. Return Home from a later lesson. Verify both start buttons every time. Finish lesson 5 and check that Open camera opens the camera.
 4. Open Camera with permission, return Home and open Camera again. Check that no recording starts and no permission dialog repeats.
 

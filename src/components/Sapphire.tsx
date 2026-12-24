@@ -9,7 +9,7 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
-import { darkPalette, sapphire as s } from '@/theme';
+import { darkPalette, sapphire as s, useSolidControls } from '@/theme';
 
 // Decoration lives underneath native controls. Keep the whole SVG tree out of focus order.
 const decoration = {
@@ -79,39 +79,105 @@ export const Eclipse = memo(function Eclipse() {
         />
         <Circle cx="310" cy="90" r="39" opacity="0.37" fill="url(#halo)" />
       </Svg>
+      {/* The disc is 77% of the artwork. Light inside its edge makes it a lens. */}
+      <View
+        style={{
+          position: 'absolute',
+          top: '11.5%',
+          left: '11.5%',
+          width: '77%',
+          height: '77%',
+          borderRadius: 999,
+          boxShadow: s.orbLight,
+        }}
+      />
     </View>
   );
 });
 
-export const Underlight = memo(function Underlight({ small = false }: { small?: boolean }) {
+// x and y in percent, then radius and opacity. Fixed, so nothing moves or flickers.
+const stars = [
+  [6, 13, 1.1, 0.5],
+  [17, 21, 0.7, 0.35],
+  [31, 14, 0.8, 0.4],
+  [46, 18, 0.6, 0.3],
+  [62, 12.5, 1, 0.45],
+  [79, 19, 0.7, 0.35],
+  [94, 15, 0.8, 0.4],
+  [3, 31, 0.8, 0.4],
+  [96, 29, 1.2, 0.5],
+  [4, 47, 0.6, 0.3],
+  [97, 44, 0.7, 0.35],
+  [2.5, 60, 1.1, 0.45],
+  [96.5, 58, 0.8, 0.4],
+  [9, 68, 0.8, 0.4],
+  [27, 71, 0.6, 0.3],
+  [51, 69, 0.9, 0.4],
+  [73, 72, 0.7, 0.35],
+  [91, 67, 1.1, 0.5],
+  [3, 82, 0.7, 0.35],
+  [97, 80, 0.8, 0.4],
+] as const;
+
+/** Faint night sky behind sparse screens. Left out when the phone asks for more contrast. */
+export const Stars = memo(function Stars() {
+  if (useSolidControls()) return null;
   return (
-    <View
-      {...decoration}
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        height: small ? 26 : 104,
-        bottom: small ? -13 : 0,
-      }}
-    >
-      <Svg width="100%" height="100%" viewBox="0 0 360 100" preserveAspectRatio="none">
+    <View {...decoration} testID="stars" style={StyleSheet.absoluteFill}>
+      <Svg width="100%" height="100%">
+        {stars.map(([x, y, r, opacity]) => (
+          <Circle
+            key={`${x}-${y}`}
+            cx={`${x}%`}
+            cy={`${y}%`}
+            r={r}
+            fill={s.ice}
+            fillOpacity={opacity}
+          />
+        ))}
+      </Svg>
+    </View>
+  );
+});
+
+const falloff = [
+  [0, 1],
+  [0.3, 0.62],
+  [0.6, 0.2],
+  [0.82, 0.05],
+  [1, 0],
+] as const;
+
+/** Soft coloured light behind pages: high on the right, halfway on the left and along the floor. */
+export const Ambient = memo(function Ambient() {
+  if (useSolidControls()) return null;
+  return (
+    <View {...decoration} testID="ambient" style={StyleSheet.absoluteFill}>
+      <Svg width="100%" height="100%" viewBox="0 0 100 200" preserveAspectRatio="none">
         <Defs>
-          <RadialGradient id="light">
-            <Stop offset="0" stopColor={s.sky} stopOpacity="0.88" />
-            <Stop offset="0.21" stopColor={s.blue} stopOpacity="0.68" />
-            <Stop offset="0.58" stopColor={s.cobalt} stopOpacity="0.26" />
+          {s.ambient.map((color, i) => (
+            <RadialGradient key={color} id={`ambient${i}`}>
+              {falloff.map(([offset, strength]) => (
+                <Stop
+                  key={offset}
+                  offset={offset}
+                  stopColor={color}
+                  stopOpacity={strength * s.ambientOpacity}
+                />
+              ))}
+            </RadialGradient>
+          ))}
+          <RadialGradient id="floorlight">
+            <Stop offset="0" stopColor={s.sky} stopOpacity="0.85" />
+            <Stop offset="0.2" stopColor={s.blue} stopOpacity="0.6" />
+            <Stop offset="0.55" stopColor={s.cobalt} stopOpacity="0.24" />
             <Stop offset="1" stopColor={s.cobalt} stopOpacity="0" />
           </RadialGradient>
         </Defs>
-        <Ellipse
-          cx="180"
-          cy={small ? 50 : 109}
-          rx={small ? 117 : 180}
-          ry={small ? 50 : 109}
-          fill="url(#light)"
-        />
-        {small ? <Ellipse cx="180" cy="50" rx="76" ry="5" fill="url(#light)" /> : null}
+        <Ellipse cx="96" cy="38" rx="62" ry="58" fill="url(#ambient0)" />
+        <Ellipse cx="0" cy="96" rx="58" ry="56" fill="url(#ambient1)" />
+        <Ellipse cx="88" cy="150" rx="60" ry="52" fill="url(#ambient2)" />
+        <Ellipse cx="50" cy="205" rx="64" ry="25" fill="url(#floorlight)" />
       </Svg>
     </View>
   );
@@ -139,28 +205,6 @@ export const FloorLight = memo(function FloorLight({ camera = false }: { camera?
         </Defs>
         {camera ? <Rect width="100" height="11" fill="url(#shade)" /> : null}
         <Ellipse cx="50" cy="13" rx="46" ry="13" fill="url(#pool)" />
-      </Svg>
-    </View>
-  );
-});
-
-export const RimLight = memo(function RimLight() {
-  return (
-    <View
-      {...decoration}
-      style={{ position: 'absolute', bottom: -1, height: 10, left: '18%', right: '18%' }}
-    >
-      <Svg width="100%" height="100%" viewBox="0 0 100 10" preserveAspectRatio="none">
-        <Defs>
-          <RadialGradient id="glint">
-            <Stop offset="0" stopColor={s.disk[0]} />
-            <Stop offset="0.18" stopColor={s.disk[1]} />
-            <Stop offset="0.52" stopColor={s.disk[2]} stopOpacity="0.82" />
-            <Stop offset="1" stopColor={s.disk[2]} stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        <Ellipse cx="50" cy="10" rx="50" ry="10" fill="url(#glint)" opacity="0.42" />
-        <Ellipse cx="50" cy="9" rx="48" ry="1.4" fill="url(#glint)" />
       </Svg>
     </View>
   );

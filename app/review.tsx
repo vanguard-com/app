@@ -20,7 +20,7 @@ import { strings } from '@/i18n';
 import { useRecordingHistory } from '@/store/recordingHistory';
 import { useSession } from '@/store/sessionStore';
 import { useSettings } from '@/store/settingsStore';
-import { captureFont, captureType, sapphire, useSolidControls, useTheme } from '@/theme';
+import { captureFont, captureType, useSolidControls, useTheme } from '@/theme';
 import type { RecordingInfo } from '@/store/sessionStore';
 
 const t = strings.review;
@@ -275,7 +275,7 @@ export default function ReviewScreen() {
   );
 
   return (
-    <Screen lighting={solid ? 'off' : 'floor'}>
+    <Screen lighting={solid ? 'off' : 'default'}>
       <ScreenHeader titleStyle={captureFont} announce={false} title={t.title} hideBack />
       {recording ? (
         <>
@@ -419,7 +419,7 @@ function ResultsList({
         style={[
           cardStyle(theme),
           theme.scheme === 'dark' && {
-            experimental_backgroundImage: solid ? undefined : sapphire.charcoal,
+            ...(solid ? { boxShadow: undefined, backgroundColor: theme.colors.surface } : null),
             borderRadius: 26,
           },
           { marginBottom: spacing.lg, borderColor: solid ? colors.textPrimary : colors.divider },

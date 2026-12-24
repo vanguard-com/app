@@ -96,6 +96,17 @@ describe.each(SCREENS)('$url', ({ url, maxControls, minControls = 1 }) => {
 
 describe('large text and short camera layouts', () => {
   afterEach(() => jest.restoreAllMocks());
+  it.each([false, true])(
+    'draws glass unless the phone reduces transparency: %s',
+    async (reduce) => {
+      jest.spyOn(Native.AccessibilityInfo, 'isReduceTransparencyEnabled').mockResolvedValue(reduce);
+      renderRouter('./app', { initialUrl: '/camera' });
+      await act(async () => {});
+      const hidden = { includeHiddenElements: true };
+      if (reduce) expect(screen.queryAllByTestId('glass', hidden)).toHaveLength(0);
+      else expect(screen.queryAllByTestId('glass', hidden).length).toBeGreaterThanOrEqual(4);
+    },
+  );
   it.each([
     { width: 390, height: 844, scale: 3, fontScale: 1 },
     { width: 320, height: 568, scale: 2, fontScale: 1 },
@@ -113,6 +124,13 @@ describe('large text and short camera layouts', () => {
     // Every phone gets the same bottom bar and shutter row.
     expect(rail.getByTestId('camera-shutter')).toBeTruthy();
     const modes = ['framing', 'lighting', 'feedback', 'background'];
+    const widths = modes.map(
+      (m) => Native.StyleSheet.flatten(rail.getByTestId('camera-mode-' + m).props.style).width,
+    );
+    expect(new Set(widths).size).toBe(1);
+    // At normal text size all 4 fit without scrolling on current phones.
+    if (size.fontScale === 1 && size.width >= 375)
+      expect(widths[0] * 4 + 12).toBeLessThanOrEqual(size.width - 16);
     for (const name of ['background', 'lighting', 'framing', 'feedback']) {
       fireEvent.press(rail.getByTestId('camera-mode-' + name));
       expect(useSession.getState().mode).toBe(name);

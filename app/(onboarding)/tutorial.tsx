@@ -5,6 +5,7 @@ import { cues } from '@/cues';
 import { GUIDE_TONES, type GuideDirection } from '@/cues/guideTones';
 import type { Earcon } from '@/cues/types';
 import { AccessibleButton, Icon, Screen, ScreenHeader, type IconName } from '@/components';
+import { Eclipse } from '@/components/Sapphire';
 import { finishOnboarding } from '@/features/onboarding/navigation';
 import { HomeButton } from '@/features/onboarding/HomeButton';
 import { useNarration } from '@/features/onboarding/useNarration';
@@ -43,7 +44,7 @@ export default function Tutorial() {
   const t = strings.onboarding,
     lesson = t.lessons[step],
     last = step === t.lessons.length - 1;
-  const { colors, typography, spacing } = useTheme();
+  const { colors, typography, spacing, scheme } = useTheme();
   const progress = t.lesson(step + 1, t.lessons.length);
   const narration = useNarration(
     `tutorial.lesson.${step}`,
@@ -113,17 +114,24 @@ export default function Tutorial() {
         {progress}
       </Text>
       <View style={{ alignItems: 'center', justifyContent: 'center', marginVertical: spacing.md }}>
-        <View
-          style={{
-            padding: spacing.xl,
-            borderRadius: 110,
-            backgroundColor: colors.surface,
-            borderColor: colors.divider,
-            borderWidth: 1,
-          }}
-        >
-          <Icon name={ICONS[step]} size={80} color={colors.accent} />
-        </View>
+        {scheme === 'dark' ? (
+          <View style={{ width: 188, height: 188, alignItems: 'center', justifyContent: 'center' }}>
+            <Eclipse />
+            <Icon name={ICONS[step]} size={64} color={colors.textPrimary} />
+          </View>
+        ) : (
+          <View
+            style={{
+              padding: spacing.xl,
+              borderRadius: 110,
+              backgroundColor: colors.surface,
+              borderColor: colors.divider,
+              borderWidth: 1,
+            }}
+          >
+            <Icon name={ICONS[step]} size={80} color={colors.accent} />
+          </View>
+        )}
       </View>
       <Text
         accessibilityRole="header"

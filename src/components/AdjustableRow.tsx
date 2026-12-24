@@ -15,6 +15,7 @@ import { useTheme } from '@/theme';
 
 import { cardStyle } from './cardStyle';
 import { Icon, type IconName } from './Icon';
+import { IconTile } from './IconTile';
 import { usePressMotion } from './usePressMotion';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -97,7 +98,7 @@ export function AdjustableRow({
         {
           minHeight: layout.minTouchTarget,
           minWidth: layout.minTouchTarget,
-          borderColor: pressed || focused ? colors.accent : colors.secondaryButton.border,
+          ...(pressed || focused ? { borderColor: colors.accent } : null),
           borderWidth: focused ? layout.focusRingWidth : layout.buttonBorderWidth,
           paddingHorizontal: spacing.md,
           paddingVertical: spacing.sm,
@@ -108,7 +109,7 @@ export function AdjustableRow({
     >
       {icon ? (
         <View style={{ marginRight: spacing.md }}>
-          <Icon name={icon} color={colors.accent} size={layout.iconSize} />
+          <IconTile name={icon} />
         </View>
       ) : null}
       <View

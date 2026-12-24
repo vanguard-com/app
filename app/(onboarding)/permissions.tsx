@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { VisionCamera } from 'react-native-vision-camera';
-import { AccessibleButton, Screen, ScreenHeader } from '@/components';
+import { AccessibleButton, IconTile, Screen, ScreenHeader, type IconName } from '@/components';
+import { cardStyle } from '@/components/cardStyle';
 import { cues } from '@/cues';
 import { finishOnboarding } from '@/features/onboarding/navigation';
 import { HomeButton } from '@/features/onboarding/HomeButton';
@@ -10,9 +11,16 @@ import { useNarration } from '@/features/onboarding/useNarration';
 import { useSettings } from '@/store/settingsStore';
 import { PermissionDetails } from '@/features/permissions/PermissionDetails';
 import { requestMissingPermissions } from '@/features/permissions/requestAll';
-import { PERMISSION_KINDS } from '@/features/permissions/permissions';
+import { PERMISSION_KINDS, type PermissionKind } from '@/features/permissions/permissions';
 import { strings } from '@/i18n';
 import { useTheme } from '@/theme';
+
+const ICONS: Record<PermissionKind, IconName> = {
+  camera: 'videocam-outline',
+  microphone: 'mic-outline',
+  speech: 'chatbubble-outline',
+  photos: 'images-outline',
+};
 
 export default function PermissionSetup() {
   const [busy, setBusy] = useState(false);
@@ -20,7 +28,8 @@ export default function PermissionSetup() {
   const firstRun = first === '1';
   const job = useRef<AbortController | null>(null);
   useEffect(() => () => job.current?.abort(), []);
-  const { colors, typography, spacing } = useTheme();
+  const theme = useTheme();
+  const { colors, typography, spacing } = theme;
   const t = strings.onboarding;
   const action = firstRun ? t.firstFinish : t.finish;
   const intro = firstRun ? t.firstIntro : t.accessIntro;
@@ -36,7 +45,7 @@ export default function PermissionSetup() {
     router.replace('/welcome');
   };
   return (
-    <Screen>
+    <Screen stars={firstRun}>
       <ScreenHeader
         title={t.accessTitle}
         announce={false}
@@ -46,9 +55,45 @@ export default function PermissionSetup() {
       <Text style={[typography.body, { color: colors.textPrimary, marginBottom: spacing.lg }]}>
         {intro}
       </Text>
-      {PERMISSION_KINDS.map((kind) => (
-        <PermissionDetails key={kind} kind={kind} inline blocked={busy} onBusy={setBusy} />
-      ))}
+      {firstRun ? (
+        // One button asks for everything, so the list is only for reading.
+        <View
+          style={[
+            cardStyle(theme),
+            { paddingHorizontal: spacing.md, marginBottom: spacing.lg, borderRadius: 28 },
+          ]}
+        >
+          {PERMISSION_KINDS.map((kind, index) => (
+            <View
+              key={kind}
+              accessible
+              testID={'approval-' + kind}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.md,
+                paddingVertical: spacing.md,
+                borderTopWidth: index ? 1 : 0,
+                borderTopColor: colors.divider,
+              }}
+            >
+              <IconTile name={ICONS[kind]} />
+              <View style={{ flex: 1 }}>
+                <Text style={[typography.label, { color: colors.textPrimary }]}>
+                  {strings.permissions.names[kind]}
+                </Text>
+                <Text style={[typography.body, { color: colors.textSecondary }]}>
+                  {strings.permissions.reasons[kind]}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : (
+        PERMISSION_KINDS.map((kind) => (
+          <PermissionDetails key={kind} kind={kind} inline blocked={busy} onBusy={setBusy} />
+        ))
+      )}
       <AccessibleButton
         variant="primary"
         label={action.label}
