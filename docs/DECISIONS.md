@@ -580,7 +580,8 @@ Many blind users do not own or wear earphones, so no cue may depend on them.
   covers Video only and refused microphone access. Takes with a microphone keep vibration, plus sound when
   earphones are in. Pause cues stays silent.
 - When no face is found on the back camera, Framing, Lighting and Feedback say so. Framing and Feedback
-  suggest Flip camera.
+  suggest Flip camera. Framing no longer names the side a face left by on the back camera, because brief
+  glimpses kept switching between that message and this one. The front camera still names the side.
 - Finished videos stay in llumi until the user chooses Save. “Save videos to Photos automatically” is off by
   default. Retake, Back and the back gesture ask before leaving an unsaved video. A clip left unsaved when
   llumi closes reopens in Review.

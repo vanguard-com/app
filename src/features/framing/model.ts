@@ -182,7 +182,10 @@ export class FramingTracker {
   private pending: FramingState = 'searching';
   private pendingSince: number;
   result = analyseBox(null, false);
-  constructor(now: number) {
+  constructor(
+    now: number,
+    private rememberExit = true,
+  ) {
     this.lastSeen = now;
     this.pendingSince = now;
   }
@@ -205,7 +208,7 @@ export class FramingTracker {
     }
     this.lastSeen = now;
     this.target = selected;
-    this.exit = exitDirection(selected.box, reverseHorizontal);
+    if (this.rememberExit) this.exit = exitDirection(selected.box, reverseHorizontal);
     this.smoothed = smoothBox(this.smoothed, selected.box);
     const raw = analyseBox(selected.box, reverseHorizontal, safeZone, false, shot);
     // Never smooth away a visible edge crossing.
