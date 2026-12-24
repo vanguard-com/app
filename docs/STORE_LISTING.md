@@ -53,7 +53,7 @@ filming by default. Hear a summary with measured coverage, play your video, save
 choose another app in the system share sheet. Finish posting in the app you choose.
 
 LEARN BY LISTENING
-Spoken lessons, safe practice, scalable text, high-contrast controls, reduced-motion navigation
+Spoken lessons with sound examples, scalable text, high-contrast controls, reduced-motion navigation
 and labelled actions support use with VoiceOver and TalkBack. Camera guidance uses sound and
 vibration as well as visible status.
 
@@ -108,7 +108,7 @@ Screenshots and the feature graphic have not been fabricated in this cloud envir
 
 ## App review / tester notes
 
-No account, login or purchase is needed. Use a physical phone with a face visible to the front camera. Choose Tutorial for practice and permissions or Camera for the quick path. Camera access is required to film. Microphone, speech and Photos access are optional.
+No account, login or purchase is needed. Use a physical phone with a face visible to the front camera. Choose Tutorial for spoken lessons or Camera for the quick path. Camera access is required to film. Microphone, speech and Photos access are optional.
 
 The right-hand bar includes Home, Framing, Lighting, Feedback, Background, Flip camera, Tools and Record. Scroll the bar as needed. Home returns to the two start buttons. Record starts and stops filming. Guidance defaults to vibration and command listening pauses while filming. Earphones help keep screen reader speech out of recordings.
 

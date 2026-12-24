@@ -4,7 +4,7 @@ import type { CueType, RecordingCueMode } from '@/store/settingsStore';
 
 export interface ChannelInputs {
   isRecording: boolean;
-  /** Explicit video-only take. Set only after checking the actual camera output. */
+  /** Take without a microphone. Set only after checking the actual camera output. */
   guidedVideoOnly?: boolean;
   recordingCues: RecordingCueMode;
   earphonesConnected: boolean;
@@ -36,6 +36,7 @@ export interface ChannelPolicy {
  * - earphonesOnly: sound only through earphones, otherwise vibration only
  * - pause: no cues at all
  * - vibration: haptics even with earphones, no speech or sounds
+ * A take without a microphone has no sound to spoil, so everything but `pause` plays aloud.
  * With VoiceOver on, words go through the screen reader so two voices never overlap. TalkBack
  * announcements are unreliable, so Android speaks with Lumi's own voice even when TalkBack is on.
  */

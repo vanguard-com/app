@@ -11,6 +11,7 @@ import type { CameraRef } from 'react-native-vision-camera';
 import { createFaceDetectorOutput, type Face } from 'react-native-vision-camera-face-detector';
 
 import { cues } from '@/cues';
+import { GUIDE_TONES } from '@/cues/guideTones';
 import { strings } from '@/i18n';
 import { useSession, type CameraFacing } from '@/store/sessionStore';
 import { useSettings } from '@/store/settingsStore';
@@ -18,10 +19,14 @@ import { useSettings } from '@/store/settingsStore';
 import { AutoZoom, FramingTracker, previewBox, type Box, type Framing, type Target } from './model';
 
 const t = strings.framing;
-const guidanceText = (value: Framing) =>
-  value.state === 'searching' && value.lastSeen
-    ? t.lastSeen[value.lastSeen]
-    : t.states[value.state];
+const guidanceText = (value: Framing, facing: CameraFacing) =>
+  value.state !== 'searching'
+    ? t.states[value.state]
+    : value.lastSeen
+      ? t.lastSeen[value.lastSeen]
+      : facing === 'back'
+        ? t.searchingBack
+        : t.states.searching;
 
 export function useFraming(
   camera: RefObject<CameraRef | null>,
@@ -220,7 +225,11 @@ export function useFraming(
       if (
         (useSettings.getState().cueType === 'tone' || now - correctionSince.current >= 4000) &&
         now - lastTone.current >= current.intervalMs &&
-        cues.guideTone({ frequency: current.frequency, pan: current.pan, durationS: 0.12 })
+        cues.guideTone(
+          GUIDE_TONES[
+            current.state === 'back' || current.state === 'closer' ? 'distance' : current.state
+          ],
+        )
       )
         lastTone.current = now;
     }, 100);
@@ -239,9 +248,9 @@ export function useFraming(
     const send = () => {
       const current = latest.current;
       cues.say({
-        id: `framing.${current.state}.${current.lastSeen ?? current.status}`,
+        id: `framing.${current.state}.${current.lastSeen ?? current.status}.${facing}`,
         category: 'framing',
-        text: guidanceText(current),
+        text: guidanceText(current, facing),
         earcon: current.state === 'good' ? 'chime' : undefined,
         haptic:
           current.state === 'good' ? 'single' : current.status === 'problem' ? 'double' : undefined,
@@ -256,11 +265,11 @@ export function useFraming(
       clearTimeout(id);
       clearInterval(refresh);
     };
-  }, [active, result.state, result.status, result.lastSeen]);
+  }, [active, facing, result.state, result.status, result.lastSeen]);
 
   const receiveFaces = useCallback(
     (faces: Pick<Face, 'bounds' | 'trackingId'>[], at?: number) => onFacesRef.current(faces, at),
     [],
   );
-  return { output, result, fps, statusText: guidanceText(result), receiveFaces };
+  return { output, result, fps, statusText: guidanceText(result, facing), receiveFaces };
 }

@@ -15,6 +15,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { cues } from '@/cues';
 import { chooseTarget, previewBox, type Target } from '@/features/framing/model';
 import { strings } from '@/i18n';
+import type { CameraFacing } from '@/store/sessionStore';
 
 import { LIGHTING } from './config';
 import { analyseLighting, EMPTY_LIGHTING, LightingTracker, type LightingResult } from './model';
@@ -25,7 +26,7 @@ export function useLighting(
   camera: RefObject<CameraRef | null>,
   active: boolean,
   size: { width: number; height: number },
-  facing: string,
+  facing: CameraFacing,
   onBrightness: (brightness: number, now: number) => void,
   guidance: boolean,
   onObservation?: (result: LightingResult, at: number) => void,
@@ -46,7 +47,7 @@ export function useLighting(
   const detector = useMemo(
     () =>
       createFaceDetector({
-        cameraFacing: facing as 'front' | 'back',
+        cameraFacing: facing,
         mirrorMode: 'auto',
         autoMode: true,
         performanceMode: 'fast',
@@ -198,7 +199,7 @@ export function useLighting(
       cues.say({
         id: `lighting.${result.state}`,
         category: 'lighting',
-        text: strings.lighting.states[result.state],
+        text: strings.lighting.describe(result.state, facing),
         silentUntilChange: result.state === 'good',
         maxWaitMs: 6500,
         haptic: result.state === 'good' ? 'single' : undefined,
@@ -206,15 +207,15 @@ export function useLighting(
     send();
     const timer = setInterval(send, 1000);
     return () => clearInterval(timer);
-  }, [active, guidance, result.state]);
+  }, [active, facing, guidance, result.state]);
 
   const speakStatus = useCallback(() => {
     cues.say({
       id: 'lighting.request',
       category: 'lighting',
-      text: strings.lighting.states[tracker.current.tick(Date.now()).state],
+      text: strings.lighting.describe(tracker.current.tick(Date.now()).state, facing),
       force: true,
     });
-  }, []);
+  }, [facing]);
   return { output, result, speakStatus };
 }

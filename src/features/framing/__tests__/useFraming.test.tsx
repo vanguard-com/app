@@ -3,6 +3,7 @@ import type { CameraRef } from 'react-native-vision-camera';
 import { createFaceDetectorOutput, type Face } from 'react-native-vision-camera-face-detector';
 
 import { cues } from '@/cues';
+import { GUIDE_TONES } from '@/cues/guideTones';
 import { useFraming } from '../useFraming';
 import { useSettings } from '@/store/settingsStore';
 
@@ -72,7 +73,7 @@ describe('preview-to-phone guidance integration', () => {
       result.current.receiveFaces([face]);
       jest.advanceTimersByTime(200);
     });
-    expect(cues.guideTone).toHaveBeenCalledWith(expect.objectContaining({ pan: 1 }));
+    expect(cues.guideTone).toHaveBeenCalledWith(GUIDE_TONES.right);
     jest.mocked(cues.guideTone).mockClear();
     act(() => {
       result.current.receiveFaces([]);
@@ -111,7 +112,7 @@ describe('preview-to-phone guidance integration', () => {
       expect(result.current.result.state).toBe('right');
       expect(result.current.statusText).toBe('Move phone right.');
       act(() => jest.advanceTimersByTime(100));
-      expect(cues.guideTone).toHaveBeenLastCalledWith(expect.objectContaining({ pan: 1 }));
+      expect(cues.guideTone).toHaveBeenLastCalledWith(GUIDE_TONES.right);
       act(() => useSettings.getState().update({ reverseSelfieCues: true }));
       act(() => options.onFacesDetected([face]));
       act(() => jest.advanceTimersByTime(300));
@@ -121,9 +122,26 @@ describe('preview-to-phone guidance integration', () => {
         facing === 'front' ? 'Move phone left.' : 'Move phone right.',
       );
       expect(cues.guideTone).toHaveBeenLastCalledWith(
-        expect.objectContaining({ pan: facing === 'front' ? -1 : 1 }),
+        facing === 'front' ? GUIDE_TONES.left : GUIDE_TONES.right,
       );
       unmount();
     },
   );
+
+  it.each([
+    ['front', 'Face not found. Hold the phone at eye level and slowly sweep sideways.'],
+    ['back', 'Face not found. You are on the back camera. To film yourself, choose Flip camera.'],
+  ] as const)('says which camera is on when it finds no face: %s', (facing, text) => {
+    const camera = { current: { preview: {} } as unknown as CameraRef };
+    const { result, unmount } = renderHook(() =>
+      useFraming(camera, facing, true, { width: 1000, height: 1000 }, true),
+    );
+    act(() => {
+      result.current.receiveFaces([]);
+      jest.advanceTimersByTime(3000);
+    });
+    expect(result.current.statusText).toBe(text);
+    expect(cues.say).toHaveBeenCalledWith(expect.objectContaining({ text }));
+    unmount();
+  });
 });

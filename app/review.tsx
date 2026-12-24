@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { router, useFocusEffect, useIsFocused } from 'expo-router';
+import { Alert, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { router, useFocusEffect, useIsFocused, useNavigation } from 'expo-router';
+import { usePreventRemove } from 'expo-router/react-navigation';
 
 import { applyAudioSession } from '@/audio/audioSession';
 import { AccessibleButton, EmptyState, Icon, Screen, ScreenHeader } from '@/components';
@@ -68,12 +69,13 @@ export default function ReviewScreen() {
     }, []),
   );
 
-  const save = useCallback(async () => {
+  /** Resolves true once the video is in Photos. */
+  const save = useCallback(async (): Promise<boolean> => {
     const current = useSession.getState().lastRecording;
-    if (!current || operation.current) return;
+    if (!current || operation.current) return false;
     if (current.savedToPhotos) {
       cues.say({ id: 'sys.alreadySaved', category: 'system', text: t.alreadySaved, force: true });
-      return;
+      return true;
     }
     operation.current = true;
     setBusy(true);
@@ -81,7 +83,8 @@ export default function ReviewScreen() {
       const result = await saveToPhotos(current.uri, true);
       if (result === 'saved' && useSession.getState().lastRecording?.uri === current.uri)
         useSession.getState().markSaved();
-      if (!mounted.current || !live.current.isFocused || !live.current.appActive) return;
+      if (!mounted.current || !live.current.isFocused || !live.current.appActive)
+        return result === 'saved';
       cues.say({
         id: `sys.save.${current.uri}.${result}`,
         category: 'system',
@@ -90,6 +93,7 @@ export default function ReviewScreen() {
         haptic: result === 'saved' ? 'single' : 'double',
         force: true,
       });
+      return result === 'saved';
     } finally {
       operation.current = false;
       setBusy(false);
@@ -147,17 +151,80 @@ export default function ReviewScreen() {
     router.push({ pathname: '/playback', params: { analyse: analyse ? '1' : '0' } });
   }, []);
 
-  const retake = useCallback(() => {
-    if (operation.current) return;
+  const navigation = useNavigation();
+  const asking = useRef(false);
+  const leaving = useRef(false);
+  const removeRecording = useCallback(() => {
     const current = useSession.getState().lastRecording;
     if (current) {
       deleteRecording(current.uri);
       useRecordingHistory.getState().forget(current.uri);
     }
     useSession.getState().setLastRecording(null);
-    if (router.canGoBack()) router.back();
-    else router.replace('/camera');
   }, []);
+  /** Never lose a video without asking: run `leave` now, or after Save or Delete. */
+  const confirmLeave = useCallback(
+    (leave: () => void) => {
+      if (operation.current || asking.current) return;
+      const go = () => {
+        leaving.current = true;
+        leave();
+      };
+      const current = useSession.getState().lastRecording;
+      if (!current || current.savedToPhotos) {
+        go();
+        return;
+      }
+      asking.current = true;
+      cues.clear();
+      const answer = (action?: () => void) => () => {
+        if (!asking.current) return;
+        asking.current = false;
+        action?.();
+      };
+      const ask = t.unsaved;
+      Alert.alert(
+        ask.title,
+        ask.message,
+        [
+          { text: ask.stay, style: 'cancel', onPress: answer() },
+          {
+            text: ask.delete,
+            style: 'destructive',
+            onPress: answer(() => {
+              removeRecording();
+              go();
+            }),
+          },
+          {
+            text: ask.save,
+            onPress: answer(() => {
+              void save().then((saved) => {
+                if (saved && mounted.current) go();
+              });
+            }),
+          },
+        ],
+        { cancelable: true, onDismiss: answer() },
+      );
+    },
+    [removeRecording, save],
+  );
+  // Covers the phone's back button and swipe.
+  usePreventRemove(recording !== null && !recording.savedToPhotos, ({ data }) => {
+    const leave = () => navigation.dispatch(data.action);
+    if (leaving.current) leave();
+    else confirmLeave(leave);
+  });
+  const retake = useCallback(
+    () =>
+      confirmLeave(() => {
+        removeRecording();
+        if (router.canGoBack()) router.back();
+        else router.replace('/camera');
+      }),
+    [confirmLeave, removeRecording],
+  );
 
   const onCommand = useCallback(
     (command: VoiceCommand) => {

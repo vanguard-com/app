@@ -35,7 +35,9 @@ file. Deleting the app removes the local history, subject to any backups you con
 ### Video and audio
 
 Videos can show faces and include voices. They stay in llumi's app storage until removed.
-With permission, llumi also adds finished videos to Photos. Saving uses add-only access.
+llumi adds a video to Photos when you choose Save. You can turn on automatic saving in Settings.
+It is off by default. Saving uses add-only access.
+If llumi closes before you save, it reopens your last unsaved video.
 You can share a recording without Photos access. Retake removes the current video from
 llumi and leaves any saved Photos copy in place. Sharing and device backups are described below.
 
@@ -111,8 +113,7 @@ No Hugging Face account is needed in llumi.
   Benchmark photo-picker copies are temporary; gallery originals are unchanged.
 
 Light scan uses luminance and motion readings in memory. It does not save or upload scan
-headings or light grids. Tutorial/practice actions are not recorded as analytics events.
-Practice can show a permitted camera preview but creates no recording and uses no microphone.
+headings or light grids. Tutorial actions are not recorded as analytics events.
 
 Android automatic app backup is disabled. iOS excludes downloaded models from backup; other
 app documents and settings may be included in Apple backups depending on your system settings.

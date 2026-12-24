@@ -5,12 +5,14 @@ import { act, renderRouter, screen } from 'expo-router/testing-library';
 import { VisionCamera, useVideoOutput } from 'react-native-vision-camera';
 import { cues } from '@/cues';
 import * as permissions from '@/features/permissions/permissions';
-import { useHardwareButton } from '@/hooks/useHardwareButton';
+import { GUIDE_TONES } from '@/cues/guideTones';
+import { unsavedRecording } from '@/features/recording/files';
 import { useSettings } from '@/store/settingsStore';
 import { useSession } from '@/store/sessionStore';
 import { strings } from '@/i18n';
 
 jest.mock('@/features/voice/useVoiceCommands', () => ({ useVoiceCommands: jest.fn() }));
+jest.mock('@/features/recording/files', () => ({ unsavedRecording: jest.fn(() => null) }));
 jest.mock('@/cues/useCueEngineSync', () => ({ useCueEngineSync: jest.fn() }));
 jest.mock('@/hooks/useAppActive', () => ({ useAppActive: () => true }));
 jest.mock('@/hooks/useHardwareButton', () => ({ useHardwareButton: jest.fn() }));
@@ -64,63 +66,77 @@ async function press(id: string) {
   fireEvent.press(screen.getByTestId(id));
   await act(async () => {});
 }
-async function skipAccess() {
-  for (const kind of permissions.PERMISSION_KINDS)
-    expect(screen.getByTestId('permission-' + kind)).toBeTruthy();
-  await press('permission-next');
-}
 
-it('completes lessons, skippable access and safe practice without making a recording', async () => {
+it('teaches 5 lessons with 1 example each, then opens the camera without recording', async () => {
   const view = renderRouter('./app', { initialUrl: '/welcome' });
   await act(async () => {});
   await press('welcome-start');
-  const total = strings.onboarding.lessons.length;
-  expect(total).toBe(5);
-  for (let index = 0; index < total; index++) {
-    expect(screen.getByText(strings.onboarding.lesson(index + 1, total))).toBeTruthy();
-    const lesson = strings.onboarding.lessons[index];
-    for (const response of lesson.responses) {
-      await press('tutorial-try');
-      expect(screen.getByText(response)).toBeTruthy();
-      expect(useSession.getState().recordingPhase).toBe('idle');
-    }
-    await press('tutorial-next');
+  const lessons = strings.onboarding.lessons;
+  expect(lessons).toHaveLength(5);
+  for (const [index, lesson] of lessons.entries()) {
+    expect(screen.getByText(strings.onboarding.lesson(index + 1, 5))).toBeTruthy();
+    expect(screen.getByTestId('tutorial-try').props.accessibilityLabel).toBe('Hear example');
+    await press('tutorial-try');
+    expect(screen.getByText(lesson.example.join(' '))).toBeTruthy();
+    if (index < 4) await press('tutorial-next');
   }
+  expect(screen.queryByTestId('tutorial-next')).toBeNull();
+  expect(screen.getByTestId('tutorial-camera').props.accessibilityLabel).toBe('Open camera');
+  await press('tutorial-camera');
   expect(view.getPathname()).toBe('/permissions');
-  await skipAccess();
-  expect(view.getPathname()).toBe('/practice');
-  await press('practice-record');
-  expect(screen.getByText(strings.onboarding.practice.recording)).toBeTruthy();
-  expect(jest.mocked(useHardwareButton).mock.calls.at(-1)![0]).toBe(false);
-  await press('practice-record');
-  expect(screen.getByText(strings.onboarding.practice.idle)).toBeTruthy();
-  expect(useSession.getState().recordingPhase).toBe('idle');
-  expect(useSession.getState().lastRecording).toBeNull();
   expect(useSettings.getState().onboardingComplete).toBe(false);
-  await press('practice-next');
-  expect(view.getPathname()).toBe('/permissions');
-  expect(useVideoOutput).not.toHaveBeenCalled();
   (VisionCamera as unknown as { cameraPermissionStatus: string }).cameraPermissionStatus =
     'authorized';
   await press('permission-next');
   expect(view.getPathname()).toBe('/camera');
   expect(useSettings.getState().onboardingComplete).toBe(true);
-  expect(useSettings.getState().permissionsReviewed).toBe(true);
-  expect(permissions.requestPermission).not.toHaveBeenCalled();
-  expect(permissions.ensureCameraPermission).not.toHaveBeenCalled();
-  expect(permissions.ensureMicrophonePermission).not.toHaveBeenCalled();
+  expect(useSession.getState().recordingPhase).toBe('idle');
+  expect(useSession.getState().lastRecording).toBeNull();
   const output = jest.mocked(useVideoOutput).mock.results.at(-1)!.value;
   expect(output.createRecorder).not.toHaveBeenCalled();
 }, 15000);
 
-it('replays and returns to More without changing sound/feedback or an existing recording', async () => {
-  const settings = useSettings.getState();
-  settings.update({
+it('plays the real beep after naming each direction, and stops when the lesson changes', async () => {
+  jest.useFakeTimers();
+  try {
+    const view = renderRouter('./app', { initialUrl: '/tutorial' });
+    await act(async () => {});
+    await press('tutorial-next');
+    jest.mocked(cues.say).mockImplementation((cue) => {
+      cue.onFinished?.();
+      return true;
+    });
+    await press('tutorial-try');
+    act(() => jest.advanceTimersByTime(10000));
+    expect(jest.mocked(cues.guideTone).mock.calls.map(([tone]) => tone)).toEqual([
+      GUIDE_TONES.left,
+      GUIDE_TONES.right,
+      GUIDE_TONES.up,
+      GUIDE_TONES.down,
+    ]);
+    expect(cues.say).toHaveBeenLastCalledWith(
+      expect.objectContaining({ text: 'Face in frame.', earcon: 'chime' }),
+    );
+    jest.mocked(cues.guideTone).mockClear();
+    await press('tutorial-try');
+    await press('tutorial-next');
+    act(() => jest.advanceTimersByTime(10000));
+    expect(cues.guideTone).not.toHaveBeenCalled();
+    view.unmount();
+  } finally {
+    jest.mocked(cues.say).mockReset();
+    jest.useRealTimers();
+  }
+});
+
+it('replays from More without changing settings or an existing recording', async () => {
+  (VisionCamera as unknown as { cameraPermissionStatus: string }).cameraPermissionStatus =
+    'authorized';
+  useSettings.getState().update({
     onboardingComplete: true,
     permissionsReviewed: true,
     voiceRate: 1.5,
     cueVolume: 0.4,
-    liveFeedback: true,
   });
   const recording = {
     uri: 'file:///existing.mp4',
@@ -132,38 +148,26 @@ it('replays and returns to More without changing sound/feedback or an existing r
   const view = renderRouter('./app', { initialUrl: '/settings/more' });
   await act(async () => {});
   await press('setting-replay-tutorial');
-  await press('tutorial-skip');
-  await skipAccess();
-  await press('practice-next');
-  expect(view.getPathname()).toBe('/settings/more');
-  expect(useSettings.getState()).toMatchObject({
-    voiceRate: 1.5,
-    cueVolume: 0.4,
-    liveFeedback: true,
-    onboardingComplete: true,
-  });
+  for (let i = 0; i < 4; i++) await press('tutorial-next');
+  await press('tutorial-camera');
+  expect(view.getPathname()).toBe('/camera');
+  expect(useSettings.getState()).toMatchObject({ voiceRate: 1.5, cueVolume: 0.4 });
   expect(useSession.getState().lastRecording).toEqual(recording);
 });
 
-it('enables iPhone volume practice only after an allowed preview starts, with no recorder output', async () => {
-  (VisionCamera as unknown as { cameraPermissionStatus: string }).cameraPermissionStatus =
-    'authorized';
-  jest
-    .mocked(permissions.getPermissionStatus)
-    .mockImplementation(async (kind) => ({ granted: kind === 'camera', canAskAgain: true }));
-  renderRouter('./app', { initialUrl: '/practice' });
+it('brings back a clip that was never saved', async () => {
+  useSettings.getState().update({ onboardingComplete: true, permissionsReviewed: true });
+  const clip = {
+    uri: 'file:///documents/clip.mp4',
+    durationMs: 5000,
+    hasAudio: true,
+    savedToPhotos: false,
+  };
+  jest.mocked(unsavedRecording).mockReturnValueOnce(clip);
+  const view = renderRouter('./app', { initialUrl: '/' });
   await act(async () => {});
-  expect(jest.mocked(useHardwareButton).mock.calls.at(-1)![0]).toBe(false);
-  const preview = screen.getByTestId('vision-camera', { includeHiddenElements: true });
-  expect(preview.props.outputs).toEqual([]);
-  act(() => preview.props.onStarted());
-  const [enabled, volume] = jest.mocked(useHardwareButton).mock.calls.at(-1)!;
-  expect(enabled).toBe(true);
-  act(() => volume());
-  expect(screen.getByText(strings.onboarding.practice.recording)).toBeTruthy();
-  expect(useSession.getState().recordingPhase).toBe('idle');
-  expect(useSession.getState().lastRecording).toBeNull();
-  expect(useVideoOutput).not.toHaveBeenCalled();
+  expect(view.getPathname()).toBe('/review');
+  expect(useSession.getState().lastRecording).toEqual(clip);
 });
 
 it('aborts a pending request when its screen closes and ignores the late result', async () => {
@@ -244,7 +248,7 @@ it('keeps approvals in Settings and off Home', async () => {
   expect(view.getPathname()).toBe('/settings/permissions');
 });
 
-it('returns to every Home choice from camera, tools, later lessons, approvals and practice', async () => {
+it('returns to every Home choice from camera, tools, later lessons, and lessons', async () => {
   useSettings.getState().update({ onboardingComplete: true, permissionsReviewed: true });
   (VisionCamera as unknown as { cameraPermissionStatus: string }).cameraPermissionStatus =
     'authorized';
@@ -261,7 +265,7 @@ it('returns to every Home choice from camera, tools, later lessons, approvals an
     expect(screen.getByTestId('welcome-version')).toBeTruthy();
   };
   expectHome();
-  for (const route of ['camera', 'tools', 'lesson', 'access', 'practice']) {
+  for (const route of ['camera', 'tools', 'lesson']) {
     if (route === 'camera' || route === 'tools') {
       await press('welcome-skip');
       expect(view.getPathname()).toBe('/camera');
@@ -271,8 +275,6 @@ it('returns to every Home choice from camera, tools, later lessons, approvals an
       await press('welcome-start');
       expect(screen.getByText('Lesson 1 of 5')).toBeTruthy();
       await press('tutorial-next');
-      if (route !== 'lesson') await press('tutorial-skip');
-      if (route === 'practice') await press('permission-next');
       await press('onboarding-home');
     }
     expectHome();
@@ -308,6 +310,9 @@ it('recovers a stuck camera without leaving the app and ignores the old camera c
 it('cycles colours with spoken labels and opens Settings from Home without starting setup', async () => {
   const view = renderRouter('./app', { initialUrl: '/welcome' });
   await act(async () => {});
+  const moon = () => screen.queryByTestId('icon-moon-outline', { includeHiddenElements: true });
+  const sun = () => screen.queryByTestId('icon-sunny-outline', { includeHiddenElements: true });
+  expect([!!moon(), !!sun()]).toEqual([true, false]);
   for (const [mode, name] of [
     ['light', 'Light'],
     ['system', 'Device colours'],
@@ -318,6 +323,7 @@ it('cycles colours with spoken labels and opens Settings from Home without start
     expect(screen.getByTestId('welcome-appearance').props.accessibilityLabel).toBe(
       'Appearance, ' + name,
     );
+    expect([!!moon(), !!sun()]).toEqual([mode === 'dark', mode === 'light']);
   }
   await press('welcome-settings');
   expect(view.getPathname()).toBe('/settings');

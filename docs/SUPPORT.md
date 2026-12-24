@@ -6,7 +6,8 @@ Please leave out private recordings.
 
 ## Recording with a screen reader
 
-Open **Settings → Camera and recording → Recording sound**. New installs use Earphone cues.
+Open **Settings → Camera and recording → Recording sound**. New installs use
+**Vibration, or sound in earphones**. Earphones are optional.
 Existing installs may keep your earlier choice.
 
 - To record your voice, connect earphones and confirm screen reader speech plays through them.
@@ -16,7 +17,8 @@ Existing installs may keep your earlier choice.
   records, TalkBack and VoiceOver can reach only **Stop**. Double tap anywhere to stop. llumi cuts
   your last second to remove the screen reader, so pause briefly before you stop.
 - For a silent video, choose **Video only** when prompted or **Video only with cues** in Settings.
-  There is no microphone sound in the saved clip, including your voice.
+  Beeps and speech play on the phone speaker. There is no microphone sound in the saved clip, including
+  your voice.
 - **Vibration only** and **Pause cues** change llumi's guidance. Both can record microphone audio.
   Voice commands pause during recording by default. Tap Stop to finish.
 
@@ -24,8 +26,9 @@ Existing installs may keep your earlier choice.
 
 - To review permissions, open **Settings → Approvals**. Camera access is needed to film.
   Turning off microphone access makes videos silent.
-- Review shows **Saved to Photos** when automatic saving succeeds. Otherwise use **Save** to try
-  again. **Share** opens your device's share sheet. **Retake** removes the current in-app copy and
+- Use **Save** in Review to add a video to Photos. llumi asks before you leave an unsaved video.
+  To save every video, turn on **Save videos to Photos automatically** in **Settings → Camera and
+  recording**. **Share** opens your device's share sheet. **Retake** removes the current in-app copy and
   summary. Any Photos copy stays in Photos.
 - Use the on-screen Record button if a headset or accessibility shortcut uses the volume keys.
   Volume capture on iPhone requires iOS 17.2 or later.

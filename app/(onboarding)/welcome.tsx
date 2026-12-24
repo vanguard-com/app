@@ -6,7 +6,7 @@ import { nextInCycle, useSettings, type Appearance } from '@/store/settingsStore
 import { AccessibleButton, Icon, Screen } from '@/components';
 import { Eclipse, Viewfinder } from '@/components/Sapphire';
 import { useSettingFeedback } from '@/components/useSettingFeedback';
-import { finishOnboarding, nextOnboarding } from '@/features/onboarding/navigation';
+import { finishOnboarding } from '@/features/onboarding/navigation';
 import { useNarration } from '@/features/onboarding/useNarration';
 import { strings } from '@/i18n';
 import { darkPalette, useTheme } from '@/theme';
@@ -50,8 +50,8 @@ export default function Welcome() {
             appearance === 'system'
               ? 'phone-portrait-outline'
               : scheme === 'dark'
-                ? 'sunny-outline'
-                : 'moon-outline'
+                ? 'moon-outline'
+                : 'sunny-outline'
           }
           text=""
           style={{ marginBottom: 0 }}
@@ -79,7 +79,7 @@ export default function Welcome() {
           onBlur={() => setFocus(false)}
           onPress={() => {
             update({ permissionsReviewed: true });
-            finishOnboarding(false);
+            finishOnboarding();
           }}
           style={({ pressed }) => ({
             alignItems: 'center',
@@ -120,7 +120,7 @@ export default function Welcome() {
       <AccessibleButton
         icon="book-outline"
         {...t.start}
-        onPress={() => nextOnboarding('/tutorial', false)}
+        onPress={() => router.push('/tutorial')}
         style={{ width: '100%', maxWidth: 420, alignSelf: 'center' }}
         testID="welcome-start"
       />
