@@ -29,9 +29,10 @@ async function resultOf(
   kind: 'camera' | 'microphone' | 'speech',
   pending: Promise<boolean>,
   signal?: AbortSignal,
+  explain = true,
 ) {
   const granted = await pending;
-  if (!granted && !signal?.aborted) sayDenied(`perm.${kind}.denied`, t[kind].denied);
+  if (!granted && explain && !signal?.aborted) sayDenied(`perm.${kind}.denied`, t[kind].denied);
   return granted;
 }
 
@@ -47,14 +48,17 @@ function sayDenied(id: string, text: string): void {
  * Explain by voice, then show the system dialog. On denial, explain what will not work and how
  * to turn it on later. Returns true when access is granted.
  */
-export async function ensureCameraPermission(signal?: AbortSignal): Promise<boolean> {
+export async function ensureCameraPermission(
+  signal?: AbortSignal,
+  explain = true,
+): Promise<boolean> {
   if (signal?.aborted) return false;
   const pending = pendingRequests.get('camera');
-  if (pending) return resultOf('camera', pending, signal);
+  if (pending) return resultOf('camera', pending, signal, explain);
   if (cameraStatus() === 'authorized') return true;
   if (cameraStatus() !== 'restricted' && !askedThisRun.has('camera')) {
     askedThisRun.add('camera');
-    await speakAndWait(t.camera.explain, 'perm.camera.explain', signal);
+    if (explain) await speakAndWait(t.camera.explain, 'perm.camera.explain', signal);
     if (signal?.aborted) {
       askedThisRun.delete('camera');
       return false;
@@ -63,20 +67,24 @@ export async function ensureCameraPermission(signal?: AbortSignal): Promise<bool
       'camera',
       nativeRequest('camera', () => VisionCamera.requestCameraPermission()),
       signal,
+      explain,
     );
   }
-  if (!signal?.aborted) sayDenied('perm.camera.denied', t.camera.denied);
+  if (explain && !signal?.aborted) sayDenied('perm.camera.denied', t.camera.denied);
   return false;
 }
 
-export async function ensureMicrophonePermission(signal?: AbortSignal): Promise<boolean> {
+export async function ensureMicrophonePermission(
+  signal?: AbortSignal,
+  explain = true,
+): Promise<boolean> {
   if (signal?.aborted) return false;
   const pending = pendingRequests.get('microphone');
-  if (pending) return resultOf('microphone', pending, signal);
+  if (pending) return resultOf('microphone', pending, signal, explain);
   if (microphoneStatus() === 'authorized') return true;
   if (microphoneStatus() !== 'restricted' && !askedThisRun.has('microphone')) {
     askedThisRun.add('microphone');
-    await speakAndWait(t.microphone.explain, 'perm.microphone.explain', signal);
+    if (explain) await speakAndWait(t.microphone.explain, 'perm.microphone.explain', signal);
     if (signal?.aborted) {
       askedThisRun.delete('microphone');
       return false;
@@ -85,9 +93,10 @@ export async function ensureMicrophonePermission(signal?: AbortSignal): Promise<
       'microphone',
       nativeRequest('microphone', () => VisionCamera.requestMicrophonePermission()),
       signal,
+      explain,
     );
   }
-  if (!signal?.aborted) sayDenied('perm.mic.denied', t.microphone.denied);
+  if (explain && !signal?.aborted) sayDenied('perm.mic.denied', t.microphone.denied);
   return false;
 }
 
@@ -96,12 +105,15 @@ export function hasMicrophonePermission(): boolean {
 }
 
 /** Speech recognition (iOS asks separately; Android only needs the microphone). */
-export async function ensureSpeechPermission(signal?: AbortSignal): Promise<boolean> {
+export async function ensureSpeechPermission(
+  signal?: AbortSignal,
+  explain = true,
+): Promise<boolean> {
   if (signal?.aborted) return false;
   const pending = pendingRequests.get('speech');
-  if (pending) return resultOf('speech', pending, signal);
+  if (pending) return resultOf('speech', pending, signal, explain);
   if (Platform.OS === 'android' && !hasMicrophonePermission()) {
-    sayDenied('perm.speech.microphone', t.speechRequiresMic);
+    if (explain) sayDenied('perm.speech.microphone', t.speechRequiresMic);
     return false;
   }
   try {
@@ -113,7 +125,7 @@ export async function ensureSpeechPermission(signal?: AbortSignal): Promise<bool
     if (current.granted) return true;
     if (current.canAskAgain && !askedThisRun.has('speech')) {
       askedThisRun.add('speech');
-      await speakAndWait(t.speech.explain, 'perm.speech.explain', signal);
+      if (explain) await speakAndWait(t.speech.explain, 'perm.speech.explain', signal);
       if (signal?.aborted) {
         askedThisRun.delete('speech');
         return false;
@@ -128,12 +140,13 @@ export async function ensureSpeechPermission(signal?: AbortSignal): Promise<bool
           return result.granted;
         }),
         signal,
+        explain,
       );
     }
   } catch (error) {
     console.warn('Speech permission check failed', error);
   }
-  if (!signal?.aborted) sayDenied('perm.speech.denied', t.speech.denied);
+  if (explain && !signal?.aborted) sayDenied('perm.speech.denied', t.speech.denied);
   return false;
 }
 
@@ -174,6 +187,7 @@ export async function ensurePhotosPermission(
   signal?: AbortSignal,
   retry = false,
   requestIfMissing = true,
+  explain = true,
 ): Promise<boolean> {
   if (signal?.aborted) return false;
   const pending = pendingRequests.get('photos');
@@ -184,7 +198,7 @@ export async function ensurePhotosPermission(
   if (!requestIfMissing) return false;
   if (askedThisRun.has('photos') && !retry) return false;
   askedThisRun.add('photos');
-  await speakAndWait(t.photos.explain, 'perm.photos.explain', signal);
+  if (explain) await speakAndWait(t.photos.explain, 'perm.photos.explain', signal);
   if (signal?.aborted) {
     askedThisRun.delete('photos');
     return false;
@@ -195,22 +209,25 @@ export async function ensurePhotosPermission(
   );
 }
 
+/** `explain: false` goes straight to the phone's own question, for one tap that asks for all. */
 export async function requestPermission(
   kind: PermissionKind,
   signal?: AbortSignal,
+  explain = true,
 ): Promise<boolean> {
   if (signal?.aborted) return false;
   askedThisRun.delete(kind);
   switch (kind) {
     case 'camera':
-      return ensureCameraPermission(signal);
+      return ensureCameraPermission(signal, explain);
     case 'microphone':
-      return ensureMicrophonePermission(signal);
+      return ensureMicrophonePermission(signal, explain);
     case 'speech':
-      return ensureSpeechPermission(signal);
+      return ensureSpeechPermission(signal, explain);
     case 'photos': {
-      const granted = await ensurePhotosPermission(signal, true);
-      if (!granted && !signal?.aborted) sayDenied('perm.photos.denied', strings.review.saveDenied);
+      const granted = await ensurePhotosPermission(signal, true, true, explain);
+      if (!granted && explain && !signal?.aborted)
+        sayDenied('perm.photos.denied', strings.review.saveDenied);
       return granted;
     }
   }

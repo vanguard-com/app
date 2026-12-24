@@ -591,3 +591,21 @@ Many blind users do not own or wear earphones, so no cue may depend on them.
 - Camera and recording settings now has 5 controls, 1 more than other settings pages, for the Photos switch.
 
 Beep loudness and clarity on phone speakers are unmeasured.
+
+### First run, glass and steadier framing
+
+- A new user reads 1 short list and taps Continue once. The phone's own questions then follow each other
+  with no speech between them. iOS and Android do not let an app accept them for the user. Details about
+  Google ML Kit and speech services stay in About llumi and the privacy policy. Approvals in Settings keeps
+  a button per access.
+- “Face not found” used to flash whenever guidance changed, when the detector missed a frame or gave the same
+  face a new ID. The screen and speech now keep the last message until the new one settles or the face has
+  been gone for 1 second. Tones and zoom still stop at once. The first second says “Looking for your face”.
+- A face with a new ID is followed only at a similar size in the same place, so a bystander is not.
+- The face outline follows the face up to 10 times a second without redrawing the camera screen.
+- Camera controls use Apple's Liquid Glass on iOS 26 and later, and a see-through dark panel elsewhere. Both
+  carry a tint that keeps white text at 7:1 over a white picture. Increase Contrast and Reduce Transparency
+  bring back solid panels.
+- The 4 modes have equal widths.
+
+Liquid Glass over a live camera and the timing of the phone's questions are untested on a real iPhone.

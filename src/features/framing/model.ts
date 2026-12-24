@@ -23,10 +23,14 @@ export interface Framing {
   box: Box | null;
   /** Where to move the phone after the face leaves the picture. */
   lastSeen?: Direction;
+  /** The camera has only just started looking, so no face yet means nothing. */
+  looking?: boolean;
 }
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 export const LOST_MS = 1000;
 export const SETTLE_MS = 250;
+/** A face that keeps moving never settles. Follow it after this long. */
+export const UNSETTLED_MS = 600;
 /** A remembered exit goes stale: people and phones keep moving. */
 export const LAST_SEEN_MS = 8000;
 
@@ -149,12 +153,23 @@ export function chooseTarget(targets: Target[], previous: Target | null): Target
   const valid = targets.filter((t) => validBox(t.box));
   if (!previous)
     return valid.sort((a, b) => b.box.width * b.box.height - a.box.width * a.box.height)[0] ?? null;
-  if (previous.id !== undefined) return valid.find((t) => t.id === previous.id) ?? null;
   const distance = (t: Target) =>
     Math.hypot(
       t.box.x + t.box.width / 2 - previous.box.x - previous.box.width / 2,
       t.box.y + t.box.height / 2 - previous.box.y - previous.box.height / 2,
     );
+  if (previous.id !== undefined) {
+    const same = valid.find((t) => t.id === previous.id);
+    if (same) return same;
+    // The detector can give the same face a new ID. Accept only a face of similar size in the
+    // same place, so a bystander is never followed.
+    const ratio = (t: Target) => t.box.height / previous.box.height;
+    return (
+      valid
+        .filter((t) => distance(t) < 0.12 && ratio(t) > 0.7 && ratio(t) < 1.4)
+        .sort((a, b) => distance(a) - distance(b))[0] ?? null
+    );
+  }
   return (
     valid.filter((t) => distance(t) < 0.25).sort((a, b) => distance(a) - distance(b))[0] ?? null
   );
@@ -181,13 +196,18 @@ export class FramingTracker {
   private exit: Direction | null = null;
   private pending: FramingState = 'searching';
   private pendingSince: number;
-  result = analyseBox(null, false);
+  private unsettledSince: number | null = null;
+  result: Framing = { ...analyseBox(null, false), looking: true };
   constructor(
     now: number,
     private rememberExit = true,
   ) {
     this.lastSeen = now;
     this.pendingSince = now;
+  }
+  /** True while a face is in view or only just missed, even if its guidance is still settling. */
+  hasFace(now: number): boolean {
+    return this.target !== null && now - this.lastSeen < LOST_MS;
   }
   update(
     targets: Target[],
@@ -229,8 +249,15 @@ export class FramingTracker {
       this.pending = next.state;
       this.pendingSince = now;
     }
-    if (now - this.pendingSince >= SETTLE_MS) this.result = next;
-    else if (this.result.state !== next.state)
+    if (this.result.state === next.state) this.unsettledSince = null;
+    else this.unsettledSince ??= now;
+    if (
+      now - this.pendingSince >= SETTLE_MS ||
+      (this.unsettledSince !== null && now - this.unsettledSince >= UNSETTLED_MS)
+    ) {
+      this.unsettledSince = null;
+      this.result = next;
+    } else if (this.result.state !== next.state)
       this.result = { ...next, state: 'searching', status: 'adjust', box: null };
     return this.result;
   }
@@ -240,6 +267,7 @@ export class FramingTracker {
       this.smoothed = null;
       this.pending = 'searching';
       this.pendingSince = now;
+      this.unsettledSince = null;
       this.result = analyseBox(null, false);
       if (this.exit && now - this.lastSeen < LAST_SEEN_MS) this.result.lastSeen = this.exit;
     }

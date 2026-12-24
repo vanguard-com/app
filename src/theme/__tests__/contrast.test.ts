@@ -116,6 +116,19 @@ it('keeps opaque camera controls legible over black and white preview extremes',
   }
 });
 
+it.each([sapphire.glassTint, sapphire.smoke])(
+  'keeps camera glass %s legible over black and white preview extremes',
+  (tint) => {
+    for (const frame of [darkPalette.background, cameraWorstCaseBackdrop]) {
+      const { r, g, b } = compositeOver(tint, frame);
+      const surface = `rgba(${r},${g},${b},1)`;
+      expect(contrastRatio(darkPalette.textPrimary, surface)).toBeGreaterThanOrEqual(TEXT_MIN);
+      const rim = compositeOver(sapphire.glassRim, surface);
+      expect(contrastRatio(rim, surface)).toBeGreaterThanOrEqual(NON_TEXT_MIN);
+    }
+  },
+);
+
 it('separates the lit arc from its track and active controls from their edges', () => {
   for (const color of sapphire.progress)
     expect(contrastRatio(color, sapphire.track)).toBeGreaterThanOrEqual(NON_TEXT_MIN);

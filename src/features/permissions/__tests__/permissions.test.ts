@@ -34,6 +34,17 @@ it('explains access before opening the native camera dialog', async () => {
     jest.mocked(VisionCamera.requestCameraPermission).mock.invocationCallOrder[0],
   );
 });
+it.each([
+  ['camera', 'cameraPermissionStatus', 'requestCameraPermission'],
+  ['microphone', 'microphonePermissionStatus', 'requestMicrophonePermission'],
+] as const)('goes straight to the phone question for %s when asked to', async (kind, key, ask) => {
+  camera[key] = 'not-determined';
+  jest.mocked(VisionCamera[ask]).mockResolvedValueOnce(false);
+  expect(await requestPermission(kind, undefined, false)).toBe(false);
+  expect(VisionCamera[ask]).toHaveBeenCalledTimes(1);
+  expect(speakAndWait).not.toHaveBeenCalled();
+  expect(cues.say).not.toHaveBeenCalled();
+});
 it('does not open a dialog after navigation cancels its spoken explanation', async () => {
   let finish!: () => void;
   jest.mocked(speakAndWait).mockImplementationOnce(

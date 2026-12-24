@@ -83,6 +83,24 @@ describe('stable tracking', () => {
     expect(chooseTarget([other], original)).toBeNull();
     expect(chooseTarget([other, original], null)).toBe(other);
   });
+  it('keeps a face whose ID changes in place, but never a bystander', () => {
+    const previous = { id: 1, box: centered };
+    const same = { id: 2, box: { ...centered, x: 0.38 } };
+    expect(chooseTarget([same], previous)).toBe(same);
+    expect(chooseTarget([{ id: 2, box: { ...centered, x: 0.6 } }], previous)).toBeNull();
+    const further = { x: 0.45, y: 0.4, width: 0.12, height: 0.16 };
+    expect(chooseTarget([{ id: 2, box: further }], previous)).toBeNull();
+  });
+  it('follows a face that never settles instead of losing it', () => {
+    const tracker = new FramingTracker(0);
+    const states = [];
+    for (let i = 0; i <= 8; i++) {
+      const box = i % 2 ? { ...centered, x: 0.75 } : { ...centered, y: 0.7 };
+      states.push(tracker.update([{ id: 1, box }], i * 100, false, 0.8).state);
+    }
+    expect(states.slice(0, 6)).toEqual(Array(6).fill('searching'));
+    expect(states[6]).not.toBe('searching');
+  });
   it('uses proximity if IDs are unavailable', () => {
     expect(chooseTarget([{ box: { ...centered, x: 0.9 } }], { box: centered })).toBeNull();
     expect(chooseTarget([{ box: centered }], { box: centered })).not.toBeNull();

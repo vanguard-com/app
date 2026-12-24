@@ -7,6 +7,7 @@ import {
   useState,
   type RefObject,
 } from 'react';
+import { createStore } from 'zustand';
 import type { CameraRef } from 'react-native-vision-camera';
 import { createFaceDetectorOutput, type Face } from 'react-native-vision-camera-face-detector';
 
@@ -16,7 +17,15 @@ import { strings } from '@/i18n';
 import { useSession, type CameraFacing } from '@/store/sessionStore';
 import { useSettings } from '@/store/settingsStore';
 
-import { AutoZoom, FramingTracker, previewBox, type Box, type Framing, type Target } from './model';
+import {
+  AutoZoom,
+  FramingTracker,
+  LOST_MS,
+  previewBox,
+  type Box,
+  type Framing,
+  type Target,
+} from './model';
 
 const t = strings.framing;
 const guidanceText = (value: Framing, facing: CameraFacing) =>
@@ -24,9 +33,11 @@ const guidanceText = (value: Framing, facing: CameraFacing) =>
     ? t.states[value.state]
     : value.lastSeen
       ? t.lastSeen[value.lastSeen]
-      : facing === 'back'
-        ? t.searchingBack
-        : t.states.searching;
+      : value.looking
+        ? t.looking
+        : facing === 'back'
+          ? t.searchingBack
+          : t.states.searching;
 
 export function useFraming(
   camera: RefObject<CameraRef | null>,
@@ -73,29 +84,47 @@ export function useFraming(
   const lastTone = useRef(-Infinity);
   const metrics = useRef({ start: 0, count: 0 });
   const latest = useRef(result);
-  const failure = useRef(false);
+  // What the screen shows and speech says. Tones and zoom follow `latest` instead.
+  const shown = useRef(result);
+  /** When the detector first failed, or null while it works. */
+  const failedAt = useRef<number | null>(null);
+  // The face outline moves on its own, without redrawing the camera screen.
+  const [boxes] = useState(() => createStore<{ box: Box | null }>(() => ({ box: null })));
+  const lastBox = useRef(-Infinity);
   const lastDisplay = useRef(-Infinity);
 
-  const publish = useCallback((next: Framing) => {
-    const previous = latest.current;
-    latest.current = next;
-    const now = Date.now();
-    if (next.state !== previous.state) {
-      correctionSince.current = now;
-      lastTone.current = -Infinity;
-    }
-    // All frames still drive tones, zoom and recording statistics; React only needs visible
-    // state changes, with bounding-box drawing capped at 4 Hz when debug is enabled.
-    if (
-      next.state !== previous.state ||
-      next.status !== previous.status ||
-      next.lastSeen !== previous.lastSeen ||
-      (live.current.debug && now - lastDisplay.current >= 250)
-    ) {
-      lastDisplay.current = now;
-      setResult(next);
-    }
-  }, []);
+  const publish = useCallback(
+    (next: Framing) => {
+      latest.current = next;
+      const now = Date.now();
+      // Guidance settles for a moment after each change. A face is still there, so keep the last
+      // message instead of flashing "Face not found".
+      if (next.state === 'searching' && tracker.current.hasFace(now)) return;
+      if (next.box === null || now - lastBox.current >= 100) {
+        lastBox.current = now;
+        if (boxes.getState().box !== next.box) boxes.setState({ box: next.box });
+      }
+      const previous = shown.current;
+      if (next.state !== previous.state) {
+        correctionSince.current = now;
+        lastTone.current = -Infinity;
+      }
+      // All frames still drive tones, zoom and recording statistics; React only needs visible
+      // state changes, with bounding-box drawing capped at 4 Hz when debug is enabled.
+      if (
+        next.state !== previous.state ||
+        next.status !== previous.status ||
+        next.lastSeen !== previous.lastSeen ||
+        next.looking !== previous.looking ||
+        (live.current.debug && now - lastDisplay.current >= 250)
+      ) {
+        lastDisplay.current = now;
+        shown.current = next;
+        setResult(next);
+      }
+    },
+    [boxes],
+  );
 
   const onFaces = (faces: Pick<Face, 'bounds' | 'trackingId'>[], capturedAt?: number) => {
     const current = live.current;
@@ -110,7 +139,7 @@ export function useFraming(
         );
         if (box) targets.push({ box, id: face.trackingId });
       }
-      failure.current = false;
+      failedAt.current = null;
       // mirrorMode=auto already gives a mirrored front preview. In that user-facing view,
       // moving the phone right moves the subject left, just as with the rear preview.
       // Only reverse for an explicit device-specific correction in settings.
@@ -184,7 +213,7 @@ export function useFraming(
             onError: (error) => {
               if (!live.current.active) return;
               console.warn('Face detection failed', error);
-              failure.current = true;
+              failedAt.current ??= Date.now();
             },
           }),
     [facing, externalFrames],
@@ -195,7 +224,7 @@ export function useFraming(
     // On the back camera, brief glimpses of a face made 2 messages cut each other off. Keep 1.
     tracker.current = new FramingTracker(Date.now(), facing === 'front');
     zoom.current = new AutoZoom();
-    failure.current = false;
+    failedAt.current = null;
     metrics.current = { start: Date.now(), count: 0 };
     const resetId = setTimeout(() => {
       setFps(0);
@@ -205,7 +234,8 @@ export function useFraming(
     if (!active) return () => clearTimeout(resetId);
     const id = setInterval(() => {
       const now = Date.now();
-      if (failure.current)
+      // One bad frame is not worth a message.
+      if (failedAt.current !== null && now - failedAt.current >= LOST_MS)
         publish({
           ...tracker.current.tick(now),
           state: 'unavailable',
@@ -247,7 +277,10 @@ export function useFraming(
     cues.clearCategory('framing');
     // Delay initial searching cue; normal detector warm-up should be quiet.
     const send = () => {
-      const current = latest.current;
+      const current = shown.current;
+      if (current.looking) return;
+      // Never repeat a direction without a face to prove it.
+      if (latest.current.state !== current.state) return;
       cues.say({
         id: `framing.${current.state}.${current.lastSeen ?? current.status}.${facing}`,
         category: 'framing',
@@ -272,5 +305,5 @@ export function useFraming(
     (faces: Pick<Face, 'bounds' | 'trackingId'>[], at?: number) => onFacesRef.current(faces, at),
     [],
   );
-  return { output, result, fps, statusText: guidanceText(result, facing), receiveFaces };
+  return { output, result, boxes, fps, statusText: guidanceText(result, facing), receiveFaces };
 }

@@ -80,6 +80,12 @@ export const sapphire = {
   play: 'linear-gradient(180deg, #102B50 0%, #040B18 100%)',
   charcoal: 'linear-gradient(180deg, #15171B 0%, #08090B 100%)',
   backplate: '#07090D',
+  // Camera glass. The tint lies over Apple's glass. Smoke stands in where the system has none.
+  glassTint: 'rgba(3,6,12,0.68)',
+  smoke: 'rgba(3,6,12,0.8)',
+  sheen:
+    'linear-gradient(180deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 45%, rgba(255,255,255,0.03) 100%)',
+  glassRim: 'rgba(255,255,255,0.5)',
   statusShade:
     'linear-gradient(180deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.58) 74%, rgba(0,0,0,0) 100%)',
   edge: '#69B8FF',

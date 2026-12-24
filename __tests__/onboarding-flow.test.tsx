@@ -224,6 +224,10 @@ it('asks a new user for every approval in turn, then opens Home even after refus
   expect(view.getPathname()).toBe('/permissions');
   expect(screen.queryByTestId('header-back')).toBeNull();
   expect(screen.queryByTestId('onboarding-home')).toBeNull();
+  // One button does it all. The list is only for reading.
+  expect(screen.getAllByRole('button').map((b) => b.props.testID)).toEqual(['permission-next']);
+  for (const kind of permissions.PERMISSION_KINDS)
+    expect(screen.getByTestId('approval-' + kind)).toBeTruthy();
   expect(permissions.requestPermission).not.toHaveBeenCalled();
   jest.mocked(permissions.requestPermission).mockRejectedValueOnce(new Error('phone error'));
   jest
@@ -234,6 +238,12 @@ it('asks a new user for every approval in turn, then opens Home even after refus
     'camera',
     'speech',
     'photos',
+  ]);
+  // No spoken explanation between the phone's own questions.
+  expect(jest.mocked(permissions.requestPermission).mock.calls.map((call) => call[2])).toEqual([
+    false,
+    false,
+    false,
   ]);
   expect(view.getPathname()).toBe('/welcome');
   expect(useSettings.getState().permissionsReviewed).toBe(true);

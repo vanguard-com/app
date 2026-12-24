@@ -276,9 +276,8 @@ export const en = {
     hearExample: { label: 'Hear example', hint: 'Plays what this mode sounds like' },
     accessIntro:
       'Camera access is needed to film. The rest is optional. Choose each permission separately.',
-    firstIntro:
-      'llumi needs your approval for these 4 things. Continue asks for each one in turn. Only the camera is needed to film.',
-    firstFinish: { label: 'Continue', hint: 'Asks for each access still off, then opens Home' },
+    firstIntro: 'Tap Continue once. Your phone then asks about each of these.',
+    firstFinish: { label: 'Continue', hint: 'Asks for everything, then opens Home' },
     needCamera: 'Allow the camera above to start filming.',
     accessTitle: 'Approvals',
     accessStep: (step: number, total: number) => `Access ${step} of ${total}`,
@@ -407,6 +406,7 @@ export const en = {
       back: 'Move phone back.',
       closer: 'Move phone closer.',
     },
+    looking: 'Looking for your face.',
     searchingBack:
       'Face not found. You are on the back camera. To film yourself, choose Flip camera.',
     lastSeen: {
@@ -623,12 +623,10 @@ export const en = {
       photos: 'Add videos to Photos',
     },
     reasons: {
-      camera:
-        'Lets llumi film and guide you. Video stays on your phone. Face detection by Google ML Kit may send usage data to Google.',
-      microphone: 'Adds sound to your videos and lets you speak commands.',
-      speech:
-        'Lets you control llumi by voice. Your phone may use Apple or Google speech services.',
-      photos: 'Lets llumi save finished videos to your photos. Sharing works without it.',
+      camera: 'Films and guides you.',
+      microphone: 'Adds sound to your videos.',
+      speech: 'Lets you control llumi by voice.',
+      photos: 'Saves finished videos.',
     },
     status: {
       allowed: 'Allowed',
@@ -654,8 +652,7 @@ export const en = {
       explain: 'llumi saves each video to your photos. Your phone will ask for permission.',
     },
     camera: {
-      explain:
-        'llumi needs the camera to film you. Face detection by Google ML Kit may send usage data to Google. Your phone will ask for access.',
+      explain: 'llumi needs the camera to film you. Your phone will ask for access.',
       denied: 'Camera access is off. Allow it in phone settings.',
       screenText: 'Camera access is off',
     },
