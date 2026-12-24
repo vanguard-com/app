@@ -609,7 +609,7 @@ Beep loudness and clarity on phone speakers are unmeasured.
 - The 4 modes have equal widths.
 - One glass surface is used on every dark page: a clear face, light along its edges, a soft glow inside and a
   shadow below. It has no gradient across it. Coloured light sits behind pages so the glass has something to show.
-  Main actions and the chosen mode are blue glass, and rows carry a white icon on a raised blue tile.
+  Main actions and the chosen mode are see through blue glass (solid blue on white pages), and rows carry a white icon on a raised blue tile.
 - White text keeps 7:1 on glass over a white picture, and edges keep 3:1. That is why camera glass is darker than
   Apple's own. Coloured light, stars and clear camera glass disappear with Increase Contrast or Reduce
   Transparency.

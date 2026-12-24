@@ -86,16 +86,18 @@ export const sapphire = {
   cameraEdge: 'rgba(255,255,255,0.5)',
   cameraLight:
     'inset 1.5px 2px 1.5px 0px rgba(255,255,255,0.75), inset -1.5px -2px 1.5px 0px rgba(255,255,255,0.35), inset 0px 0px 18px 0px rgba(255,255,255,0.16), 0px 8px 22px 0px rgba(0,0,0,0.35)',
-  // Blue glass for the main action, a chosen mode and icon tiles.
+  // Blue glass for the main action, a chosen mode and icon tiles. Light enters at the top edge and
+  // gathers along the bottom, and the middle stays deep and clear behind the text.
   tint: '#1646CC',
+  tintGlass: 'rgba(16,72,235,0.6)',
   tintEdge: '#7DB9FF',
   tintLight:
-    'inset 1px 2px 1.5px 0px rgba(255,255,255,0.6), inset -1px -2px 2px 0px rgba(130,190,255,0.5), inset 0px 0px 18px 0px rgba(110,175,255,0.35), 0px 8px 26px 0px rgba(24,110,255,0.4)',
+    'inset 1px 1.5px 1px 0px rgba(255,255,255,0.75), inset 0px 12px 16px -10px rgba(190,220,255,0.5), inset 0px -16px 22px -10px rgba(64,196,255,0.7), inset 0px 0px 26px 0px rgba(70,140,255,0.45), inset -1px -1.5px 1px 0px rgba(150,220,255,0.6), 0px 10px 28px 0px rgba(24,110,255,0.45)',
   // The same without a glow outside, for a chosen mode that sits inside other glass.
   chipLight:
-    'inset 1px 2px 1.5px 0px rgba(255,255,255,0.6), inset -1px -2px 2px 0px rgba(130,190,255,0.5), inset 0px 0px 18px 0px rgba(110,175,255,0.35)',
+    'inset 1px 1.5px 1px 0px rgba(255,255,255,0.75), inset 0px 12px 16px -10px rgba(190,220,255,0.5), inset 0px -16px 22px -10px rgba(64,196,255,0.7), inset 0px 0px 26px 0px rgba(70,140,255,0.45), inset -1px -1.5px 1px 0px rgba(150,220,255,0.6)',
   tileLight:
-    'inset 0.5px 1px 1px 0px rgba(255,255,255,0.6), inset -0.5px -1px 1px 0px rgba(150,200,255,0.45), 0px 3px 8px 0px rgba(0,20,80,0.35)',
+    'inset 0.5px 1px 1px 0px rgba(255,255,255,0.7), inset 0px -8px 10px -5px rgba(64,196,255,0.7), inset 0px 6px 8px -5px rgba(190,220,255,0.5), 0px 3px 8px 0px rgba(0,20,80,0.35)',
   orbLight:
     'inset 2px 3px 5px 0px rgba(255,255,255,0.35), inset -2px -3px 6px 0px rgba(76,186,255,0.4), inset 0px 0px 46px 0px rgba(24,124,255,0.3), 0px 18px 50px 0px rgba(0,60,200,0.35)',
   // Coloured light behind glass, so there is something to see through it.

@@ -78,9 +78,8 @@ export function AccessibleButton({
   const plain = variant === 'plain';
   const leading = showText && !stacked && (navigation || !!trailing);
   const iconColor = primary || !navigation ? palette.text : colors.accent;
-  const dark = theme.scheme === 'dark';
   const solid = finish === 'solid';
-  const tinted = primary && dark && !solid;
+  const tinted = primary && !solid;
   const glass = !scheme && !primary && !plain && !solid;
   const link = variant === 'link';
   const focusColor = finish ? colors.textPrimary : colors.accent;
@@ -147,16 +146,7 @@ export function AccessibleButton({
           borderColor: palette.border,
         },
         glass && cardStyle(theme),
-        tinted && tintStyle(),
-        !scheme &&
-          primary &&
-          theme.scheme === 'light' && {
-            shadowColor: colors.accent,
-            shadowOpacity: 0.22,
-            shadowRadius: 14,
-            shadowOffset: { width: 0, height: 6 },
-            elevation: 3,
-          },
+        tinted && tintStyle(theme),
         {
           minWidth: layout.minTouchTarget,
           minHeight: layout.minTouchTarget,

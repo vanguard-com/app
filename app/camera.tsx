@@ -1375,7 +1375,11 @@ function CameraAction({
           borderRadius: stripWidth ? GLASS_RADIUS - 5 : GLASS_RADIUS - 1,
           paddingVertical: 4,
           paddingHorizontal: 2,
-          backgroundColor: !selected ? 'transparent' : solid ? palette.background : sapphire.tint,
+          backgroundColor: !selected
+            ? 'transparent'
+            : solid
+              ? palette.background
+              : sapphire.tintGlass,
           boxShadow: selected && !solid ? sapphire.chipLight : undefined,
           borderColor:
             focused || pressed ? colors.textPrimary : selected || disabled ? edge : 'transparent',

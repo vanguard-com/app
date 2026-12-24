@@ -18,9 +18,10 @@ export function cardStyle({ colors, layout, scheme }: Theme): ViewStyle {
 }
 
 /** Blue glass for the main action. */
-export function tintStyle(): ViewStyle {
+export function tintStyle({ scheme }: Theme): ViewStyle {
   return {
-    backgroundColor: sapphire.tint,
+    // On white pages the blue stays solid, so white text keeps its contrast.
+    backgroundColor: scheme === 'dark' ? sapphire.tintGlass : sapphire.tint,
     boxShadow: sapphire.tintLight,
     borderColor: sapphire.tintEdge,
   };

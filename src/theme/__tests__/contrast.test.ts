@@ -122,7 +122,16 @@ describe('glass', () => {
 
   it('keeps white text and the edge clear on blue glass', () => {
     text(darkPalette.textPrimary, sapphire.tint);
-    expect(contrastRatio(sapphire.tintEdge, sapphire.tint)).toBeGreaterThanOrEqual(NON_TEXT_MIN);
+    const { r, g, b } = parseColor(sapphire.ambient[2]);
+    for (const under of [
+      darkPalette.background,
+      flat(`rgba(${r},${g},${b},${sapphire.ambientOpacity})`, darkPalette.background),
+      flat(sapphire.cameraGlass, cameraWorstCaseBackdrop),
+    ]) {
+      const surface = flat(sapphire.tintGlass, under);
+      text(darkPalette.textPrimary, surface);
+      expect(contrastRatio(sapphire.tintEdge, surface)).toBeGreaterThanOrEqual(NON_TEXT_MIN);
+    }
   });
 });
 
