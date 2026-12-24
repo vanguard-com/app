@@ -77,6 +77,12 @@ for (const profile of ['development', 'preview', 'production']) {
         (p) => p.key === 'reactNativeArchitectures' && p.value === 'arm64-v8a',
       ),
     );
+    assert.deepEqual(
+      native.android.gradleProperties
+        .filter((p) => p.key === 'org.gradle.jvmargs')
+        .map((p) => p.value),
+      ['-Xmx4096m -XX:MaxMetaspaceSize=1024m'],
+    );
     assert(!schemes.some((scheme) => scheme.startsWith('exp+')));
     assert(!plist.NSLocalNetworkUsageDescription);
     assert(!plist.NSBonjourServices);
