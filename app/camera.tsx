@@ -756,16 +756,22 @@ export default function CameraScreen() {
         ? strings.framing.debug(framing.fps, framing.result.box)
         : t.debugFramingOnly;
 
-  // The shutter stays visible even if the rail needs to scroll. On compact
-  // layouts it docks below the rail so it never obscures enlarged guidance.
-  const floating =
-    viewport.height >= 680 &&
-    viewport.width >= 360 &&
-    viewport.fontScale <= 1.3 &&
-    viewport.height > viewport.width;
-  const stripWidth = Math.min(460, viewport.width - insets.left - insets.right - 16);
-  const railWidth = Math.min(viewport.width * 0.4, 104 * Math.max(1, viewport.fontScale), 200);
-  const usableHeight = Math.max(160, viewport.height - edge.top - edge.bottom);
+  // One layout on every phone: Home and Tools on top, modes and Record along the bottom. Short,
+  // wide windows put the modes beside Record so the guidance keeps its space.
+  const wide = viewport.width > viewport.height && viewport.height < 560;
+  const stripWidth = Math.min(
+    460,
+    viewport.width - insets.left - insets.right - 16 - (wide ? 230 : 0),
+  );
+  const pillWidth = Math.min(
+    96 * Math.max(1, viewport.fontScale),
+    (viewport.width - insets.left - insets.right - 32) / (wide ? 4 : 3),
+  );
+  const pill = {
+    width: pillWidth,
+    borderColor: outline,
+    backgroundColor: sapphire.backplate,
+  };
   const locked = phase !== 'idle';
   const calibration =
     mode === 'feedback' && feedback.canCalibrate ? (
@@ -785,9 +791,9 @@ export default function CameraScreen() {
     <Pressable
       style={{
         flexGrow: 1,
-        justifyContent: floating ? 'flex-end' : 'center',
+        justifyContent: 'flex-end',
         alignItems: 'center',
-        paddingBottom: floating ? 10 : 0,
+        paddingBottom: 10,
         minHeight: layout.minTouchTarget,
         minWidth: layout.minTouchTarget,
       }}
@@ -893,17 +899,12 @@ export default function CameraScreen() {
           icon={MODE_ICONS[name]}
           label={t.mode.label(t.modes[name])}
           text={t.modes[name]}
-          stripWidth={
-            floating
-              ? Math.max(
-                  72,
-                  (stripWidth - 18) *
-                    { framing: 0.23, lighting: 0.215, feedback: 0.255, background: 0.3 }[name],
-                  { framing: 76, lighting: 74, feedback: 86, background: 104 }[name] *
-                    viewport.fontScale,
-                )
-              : undefined
-          }
+          stripWidth={Math.max(
+            72,
+            (stripWidth - 18) *
+              { framing: 0.23, lighting: 0.215, feedback: 0.255, background: 0.3 }[name],
+            { framing: 76, lighting: 74, feedback: 86, background: 104 }[name] * viewport.fontScale,
+          )}
           hint={name === mode ? t.preview.hint : t.mode.hint}
           selected={name === mode}
           disabled={locked}
@@ -1006,7 +1007,7 @@ export default function CameraScreen() {
           paddingVertical: 4,
           alignSelf: 'center',
           borderRadius: 24,
-          backgroundColor: floating ? 'transparent' : colors.surface,
+          backgroundColor: 'transparent',
           borderWidth: 2,
           borderColor: recordFocused || recordPressed ? colors.textPrimary : 'transparent',
           transform: recordMotion.transform,
@@ -1186,56 +1187,38 @@ export default function CameraScreen() {
           {
             paddingTop: edge.top,
             paddingBottom: edge.bottom,
-            paddingLeft: edge.left,
-            paddingRight: edge.right,
-            gap: spacing.sm,
+            paddingLeft: insets.left + 8,
+            paddingRight: insets.right + 8,
           },
         ]}
       >
+        <View {...hiddenWhileQuiet} pointerEvents="box-none" style={styles.topRow}>
+          <View style={[styles.pill, pill]}>{homeControl}</View>
+          {toolsControl ? <View style={[styles.pill, pill]}>{toolsControl}</View> : null}
+        </View>
         <ScrollView
           {...hiddenWhileQuiet}
           testID="camera-status"
-          style={[
-            styles.fill,
-            floating
-              ? { marginTop: 100, marginBottom: 218 }
-              : { marginRight: railWidth + spacing.sm },
-          ]}
+          style={styles.fill}
           contentContainerStyle={{ flexGrow: 1 }}
         >
-          {!floating ? (
-            <View
-              style={[
-                styles.pill,
-                {
-                  backgroundColor: sapphire.backplate,
-                  alignSelf: 'flex-end',
-                  borderColor: outline,
-                  width: Math.min(200, 96 * Math.max(1, viewport.fontScale)),
-                  maxWidth: '100%',
-                },
-              ]}
-            >
-              {flipControl}
-            </View>
-          ) : null}
           {isRecording ? (
             <Text
               style={[
                 typography.timer,
+                styles.timer,
                 { color: colors.textPrimary, backgroundColor: sapphire.backplate },
               ]}
               accessibilityLabel={t.timerLabel(strings.common.duration(minutes * 60 + seconds))}
             >{`● ${formatClock(elapsed)}`}</Text>
           ) : null}
           {previewControl}
-          {floating && !toolsOpen && calibration ? (
+          {!toolsOpen && calibration ? (
             <View
               style={{
                 alignSelf: 'center',
                 backgroundColor: sapphire.backplate,
                 borderRadius: 24,
-                marginBottom: 8,
               }}
             >
               {calibration}
@@ -1245,85 +1228,43 @@ export default function CameraScreen() {
         <View
           testID="camera-toolbar"
           pointerEvents="box-none"
-          style={{
-            position: 'absolute',
-            left: floating ? insets.left + 8 : edge.left,
-            right: floating ? insets.right + 8 : edge.right,
-            top: edge.top,
-            bottom: edge.bottom,
-            justifyContent: floating ? 'space-between' : 'center',
-          }}
+          style={
+            wide
+              ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }
+              : undefined
+          }
         >
-          {floating ? (
-            <View {...hiddenWhileQuiet} pointerEvents="box-none" style={styles.topRow}>
-              <View
-                style={[styles.pill, { borderColor: outline, backgroundColor: sapphire.backplate }]}
-              >
-                {homeControl}
-              </View>
-              {toolsControl ? (
-                <View
-                  style={[
-                    styles.pill,
-                    { borderColor: outline, backgroundColor: sapphire.backplate },
-                  ]}
-                >
-                  {toolsControl}
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-          <View pointerEvents="box-none" style={{ gap: 8 }}>
-            <View
-              style={[
-                styles.toolbar,
-                {
-                  maxHeight: floating ? 106 : usableHeight,
-                  alignSelf: floating ? 'center' : 'flex-end',
-                  width: floating ? stripWidth : railWidth,
-                  backgroundColor: sapphire.backplate,
-                  borderColor: outline,
-                  padding: floating ? 2 : 4,
-                },
-              ]}
+          <View
+            {...hiddenWhileQuiet}
+            style={[
+              styles.toolbar,
+              { width: stripWidth, backgroundColor: sapphire.backplate, borderColor: outline },
+            ]}
+          >
+            <ScrollView
+              key={toolsOpen ? 'tools' : 'modes'}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              testID="camera-scroll-controls"
+              contentContainerStyle={{ gap: 2, flexGrow: 1, justifyContent: 'space-evenly' }}
             >
-              <ScrollView
-                {...hiddenWhileQuiet}
-                key={toolsOpen ? 'tools' : 'modes'}
-                horizontal={floating}
-                testID="camera-scroll-controls"
-                style={{ flexShrink: 1, flexGrow: 0 }}
-                contentContainerStyle={{
-                  gap: 2,
-                  flexGrow: 1,
-                  justifyContent: 'space-evenly',
-                }}
-              >
-                {!floating ? homeControl : null}
-                {controls}
-                {!floating ? toolsControl : null}
-              </ScrollView>
-              {!floating ? recordControl : null}
+              {controls}
+            </ScrollView>
+          </View>
+          <View
+            testID="camera-shutter"
+            pointerEvents="box-none"
+            style={[styles.shutterRow, wide && { gap: 8 }]}
+          >
+            {wide ? null : <View style={styles.fill} />}
+            {recordControl}
+            <View
+              {...hiddenWhileQuiet}
+              pointerEvents="box-none"
+              style={wide ? undefined : [styles.fill, { alignItems: 'flex-end' }]}
+            >
+              <View style={[styles.pill, pill]}>{flipControl}</View>
             </View>
-            {floating ? (
-              <View testID="floating-shutter" pointerEvents="box-none" style={styles.shutterRow}>
-                {recordControl}
-                <View
-                  {...hiddenWhileQuiet}
-                  style={[
-                    styles.pill,
-                    {
-                      position: 'absolute',
-                      right: 0,
-                      borderColor: outline,
-                      backgroundColor: sapphire.backplate,
-                    },
-                  ]}
-                >
-                  {flipControl}
-                </View>
-              </View>
-            ) : null}
           </View>
         </View>
       </View>
@@ -1449,17 +1390,16 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   actionText: { ...captureFont, fontWeight: '600', textAlign: 'center', marginTop: 3 },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  shutterRow: { alignItems: 'center', justifyContent: 'center', minHeight: 104 },
-  pill: { width: 96, borderRadius: 22, borderWidth: 1 },
+  shutterRow: { flexDirection: 'row', alignItems: 'center', minHeight: 104 },
+  pill: { minWidth: 74, borderRadius: 24, borderWidth: 1 },
+  timer: { alignSelf: 'center', borderRadius: 14, overflow: 'hidden', paddingHorizontal: 12 },
   toolbar: {
-    alignSelf: 'flex-end',
-    minWidth: 88,
-    borderRadius: 22,
+    alignSelf: 'center',
+    borderRadius: 24,
     borderWidth: 1,
-    padding: 4,
-    gap: 4,
+    padding: 2,
   },
-  layerControls: { zIndex: 2, flexDirection: 'row' },
+  layerControls: { zIndex: 2, gap: 8 },
   guidance: {
     paddingHorizontal: 16,
     paddingVertical: 12,

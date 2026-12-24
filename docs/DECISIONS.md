@@ -522,3 +522,39 @@ Testers rarely use earphones, so a microphone take with a screen reader on now d
 
 Notifications read aloud, and Stop being read again when someone touches it to find it, can still be
 heard if they fall outside that last second. Needs phone checks on both platforms.
+
+### Stronger objects, sad and scared, one camera layout
+
+The owner asked for a stronger object model, up to a 1 GB app, and for the look of a reference app in
+llumi blue.
+
+D-FINE medium (Apache 2.0, trained on Objects365 then COCO) now runs first. Same 160 photos and 706
+objects as above:
+
+| Model and app threshold              | Size   | Objects found | Names something absent |
+| ------------------------------------ | ------ | ------------- | ---------------------- |
+| EfficientDet-Lite2 at 0.50 (before)  | 7 MB   | 46%           | 5%                     |
+| D-FINE medium as bundled at 0.65     | 41 MB  | 65% to 67%    | 6%                     |
+| D-FINE large at 0.65, not compressed | 124 MB | 73%           | 6%                     |
+| D-FINE medium at 0.60, uncompressed  | 78 MB  | 73%           | 6%                     |
+| YOLOX large at 0.60                  | 217 MB | 66%           | 7%                     |
+| D-FINE medium, 365 types, at 0.60    | 78 MB  | 65%           | 15%                    |
+
+- Uncompressed rows stretch the photo. The bundled row uses the letterbox the app uses. Its range covers
+  the TensorFlow Lite 2.17 runtime on iPhone and a newer one.
+- The 365-type version named absent things too often for people who cannot check the screen.
+- Only convolutions are 8-bit. With 8-bit fully connected layers too, TensorFlow Lite 2.17 returned
+  wrong objects while a newer runtime did not. Always check a converted model on both.
+- The postinstall script gives models over 16 MB 2 threads on iPhone and 4 on Android.
+- After each check llumi rests for at least twice as long as the check took. 2 checks in a row over 1 second
+  switch the phone to EfficientDet-Lite2 until the app closes. A failed load does the same.
+- Phone speed and heat are unmeasured.
+
+“You may look sad” needs raised inner brows with lowered mouth corners. “You may look scared” needs raised
+brows, wide eyes and stretched lips. Thresholds are untested on real faces. Disgust is left out.
+
+New users see Approvals before Home. Continue asks for each access in turn and never blocks on a
+refusal. Approvals moved from Home and More to the top of Settings.
+
+Small phones no longer get a side bar. Every phone has Home and Tools on top, with modes, Record and Flip
+along the bottom. Stars are hidden with increased contrast or reduced transparency.

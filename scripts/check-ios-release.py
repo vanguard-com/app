@@ -32,10 +32,12 @@ for key in ['NSCameraUsageDescription', 'NSMicrophoneUsageDescription',
     assert len(plist[key]) > 10, key
 assert (app / 'main.jsbundle').is_file(), 'Release JavaScript bundle missing'
 models = json.loads(pathlib.Path('assets/models/mediapipe.json').read_text())
+models['files'].append({'name': 'dfine-m.tflite',
+                        **json.loads(pathlib.Path('assets/models/dfine-m.json').read_text())})
 for model in models['files']:
     assert any(hashlib.sha256(p.read_bytes()).hexdigest() == model['sha256']
                for p in app.rglob(model['name'])), f"Missing or corrupt {model['name']}"
-print('Both MediaPipe models verified in the iOS app.')
+print('MediaPipe and object models verified in the iOS app.')
 with (app / 'PrivacyInfo.xcprivacy').open('rb') as file:
     privacy = plistlib.load(file)
 assert privacy['NSPrivacyTracking'] is False

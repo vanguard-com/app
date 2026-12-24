@@ -15,25 +15,30 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { cues } from '@/cues';
 import { chooseTarget, previewBox, type Box, type Target } from '@/features/framing/model';
 import { posePointToFrame } from '@/features/feedback/pose';
-import { cpuModelInput } from '@/features/feedback/cpuResize';
+import { cpuModelInput, unitFloats } from '@/features/feedback/cpuResize';
 import { sampleLuma, type Point } from '@/features/lighting/sample';
 import { analyseLighting, type LightingResult } from '@/features/lighting/model';
 import { strings } from '@/i18n';
 import {
   OBJECT_INPUT_SIZE,
   ObjectTracker,
+  SLOW_CHECK_MS,
   STALE_MS,
   backgroundWarnings,
   containsFace,
   parseDetections,
+  parseStrongDetections,
   position,
   type Detection,
+  type ObjectModelKind,
   type TrackedObject,
 } from './model';
 import { loadObjectResources } from './resources';
 
 const WARNING_IDS = ['background.bright', 'background.person', 'background.clutter'];
 const RESOLUTION = { width: 640, height: 480 };
+// Remembered until the app closes, so a slow phone is measured once.
+let phoneModel: ObjectModelKind = 'strong';
 
 type FacePacket = Pick<Face, 'bounds' | 'trackingId'>;
 export function objectList(objects: TrackedObject[], face: Box | null): string {
@@ -69,6 +74,8 @@ export function useBackgroundCamera(
   const [resources, setResources] = useState<Awaited<
     ReturnType<typeof loadObjectResources>
   > | null>(null);
+  const [wanted, setWanted] = useState<ObjectModelKind>(phoneModel);
+  const slowChecks = useRef(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [objects, setObjects] = useState<TrackedObject[]>([]);
   const tracker = useRef(new ObjectTracker());
@@ -81,6 +88,7 @@ export function useBackgroundCamera(
     token = useSharedValue(0),
     lastFace = useSharedValue(0),
     lastObject = useSharedValue(0),
+    objectGap = useSharedValue(1000),
     mapping = useSharedValue<Point[] | null>(null);
   const expected = useRef(0),
     lastPacket = useRef(0),
@@ -89,7 +97,8 @@ export function useBackgroundCamera(
   const invalidate = useCallback(() => ++expected.current, []);
   const analyseScene = active && !framing;
   const model = analyseScene ? resources?.model : undefined,
-    resizer = analyseScene ? resources?.resizer : undefined;
+    resizer = analyseScene ? resources?.resizer : undefined,
+    kind = resources?.kind ?? 'fast';
   const detector = useMemo(
     () =>
       createFaceDetector({
@@ -109,7 +118,7 @@ export function useBackgroundCamera(
     const load = (retry: boolean) => {
       setResources(null);
       setStatus('loading');
-      loadObjectResources()
+      loadObjectResources(wanted)
         .then((value) => {
           if (abandoned) {
             value.model.dispose();
@@ -130,7 +139,7 @@ export function useBackgroundCamera(
       abandoned = true;
       clearTimeout(timer);
     };
-  }, [analyseScene]);
+  }, [analyseScene, wanted]);
   const receive = useCallback(
     (
       faces: FacePacket[],
@@ -138,9 +147,18 @@ export function useBackgroundCamera(
       grid: number[],
       at: number,
       generation: number,
+      took: number,
     ) => {
-      if (!latest.current.active || expected.current !== generation || Date.now() - at > 1500)
-        return;
+      if (!latest.current.active || expected.current !== generation) return;
+      if (detections !== null) {
+        // One slow check can be a busy moment. Two in a row mean this phone needs the fast model.
+        slowChecks.current = took > SLOW_CHECK_MS ? slowChecks.current + 1 : 0;
+        if (slowChecks.current >= 2 && phoneModel === 'strong') {
+          phoneModel = 'fast';
+          setWanted('fast');
+        }
+      }
+      if (Date.now() - at > 1500 + took) return;
       if (latest.current.framing) {
         latest.current.onFaces(faces, at);
         return;
@@ -234,7 +252,7 @@ export function useBackgroundCamera(
       'worklet';
       const generation = token.value;
       const now = Date.now();
-      const checking = !framing && now - lastObject.value >= 1000;
+      const checking = !framing && now - lastObject.value >= objectGap.value;
       try {
         if (!enabled.value || now - lastFace.value < 83) return;
         lastFace.set(now);
@@ -249,18 +267,20 @@ export function useBackgroundCamera(
           trackingId: face.trackingId,
         }));
         let detections: Detection[] | null = null,
-          grid: number[] = [];
+          grid: number[] = [],
+          took = 0;
         if (checking) {
           if (model) {
             try {
+              const size = OBJECT_INPUT_SIZE[kind],
+                bytes = size * size * 3 * (kind === 'strong' ? 4 : 1);
               let outputs: ArrayBuffer[] | undefined;
               if (resizer) {
                 try {
                   const resized = resizer.resize(frame);
                   try {
                     const input = resized.getPixelBuffer();
-                    if (input.byteLength === OBJECT_INPUT_SIZE * OBJECT_INPUT_SIZE * 3)
-                      outputs = model.runSync([input]);
+                    if (input.byteLength === bytes) outputs = model.runSync([input]);
                   } finally {
                     resized.dispose();
                   }
@@ -268,8 +288,16 @@ export function useBackgroundCamera(
                   // Some phones can create a GPU resizer but cannot read a particular frame.
                 }
               }
-              if (!outputs) outputs = model.runSync([cpuModelInput(frame, OBJECT_INPUT_SIZE)]);
-              detections = parseDetections(outputs).map((d) => {
+              if (!outputs) {
+                const input = cpuModelInput(frame, size);
+                outputs = model.runSync([kind === 'strong' ? unitFloats(input) : input]);
+              }
+              took = Date.now() - now;
+              // Rest at least as long as a check takes, so a slower phone stays cool.
+              objectGap.set(Math.max(1000, took * 2));
+              const parsed =
+                kind === 'strong' ? parseStrongDetections(outputs) : parseDetections(outputs);
+              detections = parsed.map((d) => {
                 const b = d.box;
                 const corners = [
                   { x: b.x, y: b.y },
@@ -284,7 +312,7 @@ export function useBackgroundCamera(
                       frame.height,
                       frame.orientation,
                       frame.isMirrored,
-                      OBJECT_INPUT_SIZE,
+                      size,
                     ),
                   ),
                 );
@@ -328,7 +356,7 @@ export function useBackgroundCamera(
             grid = [];
           }
         }
-        scheduleOnRN(receive, faces, detections, grid, now, generation);
+        scheduleOnRN(receive, faces, detections, grid, now, generation, took);
       } catch {
         if (checking && model) scheduleOnRN(failed, generation, now);
       } finally {
@@ -344,6 +372,8 @@ export function useBackgroundCamera(
       detector,
       model,
       resizer,
+      kind,
+      objectGap,
       mapping,
       receive,
       failed,
@@ -362,6 +392,8 @@ export function useBackgroundCamera(
     enabled.set(active);
     lastFace.set(0);
     lastObject.set(0);
+    objectGap.set(1000);
+    slowChecks.current = 0;
     tracker.current = new ObjectTracker();
     selected.current = null;
     lastPacket.current = 0;
@@ -412,6 +444,7 @@ export function useBackgroundCamera(
     enabled,
     lastFace,
     lastObject,
+    objectGap,
     mapping,
     invalidate,
   ]);

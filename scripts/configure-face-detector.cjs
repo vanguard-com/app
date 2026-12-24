@@ -32,3 +32,31 @@ for (const [relative, field, replacementField, gate, replacementGate] of patches
     throw new Error('Face detector source changed; review Lumi throttle: ' + relative);
   fs.writeFileSync(file, source.replace(field, replacementField).replace(gate, replacementGate));
 }
+
+// fast-tflite runs every model on 1 thread. Only the large object model gets more.
+const tflite = path.join(
+  path.dirname(require.resolve('react-native-fast-tflite/package.json')),
+  'cpp/HybridTfliteModule.cpp',
+);
+const native = fs.readFileSync(tflite, 'utf8');
+if (!native.includes('LUMI_LARGE_MODEL_THREADS')) {
+  const anchor = '  TfLiteInterpreterOptions* options = TfLiteInterpreterOptionsCreate();\n';
+  if (!native.includes(anchor))
+    throw new Error('TFLite source changed; review Lumi large model threads');
+  fs.writeFileSync(
+    tflite,
+    native.replace(
+      anchor,
+      anchor +
+        `  // LUMI_LARGE_MODEL_THREADS: iPhones have 2 fast cores, recent Android phones about 4.
+  if (modelData->size() > 16 * 1024 * 1024) {
+#ifdef __APPLE__
+    TfLiteInterpreterOptionsSetNumThreads(options, 2);
+#else
+    TfLiteInterpreterOptionsSetNumThreads(options, 4);
+#endif
+  }
+`,
+    ),
+  );
+}

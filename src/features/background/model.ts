@@ -1,5 +1,5 @@
 import type { Box } from '@/features/framing/model';
-import { COCO_LABELS } from './labels';
+import { COCO_LABELS, DENSE_LABELS } from './labels';
 
 export interface Detection {
   label: string;
@@ -14,10 +14,24 @@ export interface TrackedObject extends Detection {
 }
 export type BackgroundWarning = 'bright' | 'person' | 'clutter';
 export const STALE_MS = 2500;
-/** Tensor contract of the bundled EfficientDet-Lite2 model. */
-export const OBJECT_INPUT_SIZE = 448;
+/** Strong model: D-FINE medium. Fast model for slower phones: EfficientDet-Lite2. */
+export type ObjectModelKind = 'strong' | 'fast';
+export const OBJECT_INPUT_SIZE = { strong: 640, fast: 448 } as const;
+export const STRONG_ROWS = 300;
+export const MIN_STRONG_SCORE = 0.65;
+/** A phone that needs longer than this for one check uses the fast model instead. */
+export const SLOW_CHECK_MS = 1000;
 export const MAX_DETECTIONS = 25;
 export const MIN_OBJECT_SCORE = 0.5;
+
+// Worklets capture each other when this file loads, so `overlap` must stay above its callers.
+export function overlap(a: Box, b: Box): number {
+  'worklet';
+  const area =
+    Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
+    Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+  return area / (a.width * a.height + b.width * b.height - area || 1);
+}
 
 export function parseDetections(outputs: readonly ArrayBuffer[]): Detection[] {
   'worklet';
@@ -52,11 +66,30 @@ export function parseDetections(outputs: readonly ArrayBuffer[]): Detection[] {
   }
   return result;
 }
-export function overlap(a: Box, b: Box): number {
-  const area =
-    Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
-    Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
-  return area / (a.width * a.height + b.width * b.height - area || 1);
+/** D-FINE rows are ymin, xmin, ymax, xmax, class, score. Repeats of one object are dropped. */
+export function parseStrongDetections(outputs: readonly ArrayBuffer[]): Detection[] {
+  'worklet';
+  if (outputs.length !== 1) return [];
+  const rows = new Float32Array(outputs[0]);
+  if (rows.length !== STRONG_ROWS * 6) return [];
+  const found: Detection[] = [];
+  for (let i = 0; i < rows.length; i += 6) {
+    const score = rows[i + 5];
+    if (!(score >= MIN_STRONG_SCORE && score <= 1)) continue;
+    const label = DENSE_LABELS[Math.round(rows[i + 4])];
+    const y = Math.max(0, rows[i]),
+      x = Math.max(0, rows[i + 1]),
+      height = Math.min(1, rows[i + 2]) - y,
+      width = Math.min(1, rows[i + 3]) - x;
+    if (label && width > 0 && height > 0)
+      found.push({ label, score, box: { x, y, width, height } });
+  }
+  found.sort((a, b) => b.score - a.score);
+  const result: Detection[] = [];
+  for (const d of found)
+    if (!result.some((kept) => kept.label === d.label && overlap(kept.box, d.box) > 0.5))
+      result.push(d);
+  return result;
 }
 export function position(box: Box): 'left' | 'centre' | 'right' {
   const x = box.x + box.width / 2;

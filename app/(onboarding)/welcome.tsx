@@ -1,7 +1,6 @@
-import { router, useIsFocused } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { VisionCamera } from 'react-native-vision-camera';
 import { APP_VERSION } from '@/config/app';
 import { nextInCycle, useSettings, type Appearance } from '@/store/settingsStore';
 import { AccessibleButton, Icon, Screen } from '@/components';
@@ -9,7 +8,6 @@ import { Eclipse, Viewfinder } from '@/components/Sapphire';
 import { useSettingFeedback } from '@/components/useSettingFeedback';
 import { finishOnboarding, nextOnboarding } from '@/features/onboarding/navigation';
 import { useNarration } from '@/features/onboarding/useNarration';
-import { useAppActive } from '@/hooks/useAppActive';
 import { strings } from '@/i18n';
 import { darkPalette, useTheme } from '@/theme';
 
@@ -21,15 +19,9 @@ export default function Welcome() {
   const appearance = useSettings((s) => s.appearance);
   const update = useSettings((s) => s.update);
   const announce = useSettingFeedback(t.appearance.label, t.appearance[appearance]);
-  // Both hooks redraw Home after the approvals page or phone settings change access.
-  useIsFocused();
-  useAppActive();
-  const cameraAllowed = VisionCamera.cameraPermissionStatus === 'authorized';
   const [focus, setFocus] = useState(false);
   const diameter = Math.min(width - 32, Math.max(224, height * 0.47), 480);
   const large = fontScale > 1.5;
-  // Two buttons share a row only while both labels fit on one line.
-  const stack = fontScale > 1.15 || width < 360;
   useNarration('tutorial.welcome', t.title + '. ' + t.intro);
   return (
     <Screen>
@@ -81,9 +73,7 @@ export default function Welcome() {
           testID="welcome-skip"
           accessible
           accessibilityRole="button"
-          accessibilityLabel={
-            cameraAllowed ? t.skip.label : `${t.skip.label}, ${t.needsApproval.toLowerCase()}`
-          }
+          accessibilityLabel={t.skip.label}
           accessibilityHint={t.skip.hint}
           onFocus={() => setFocus(true)}
           onBlur={() => setFocus(false)}
@@ -108,7 +98,7 @@ export default function Welcome() {
             <Icon
               name="camera-outline"
               color={darkPalette.textPrimary}
-              size={Math.min(66, diameter * 0.21)}
+              size={Math.min(58, diameter * 0.16)}
             />
             <Text
               style={[
@@ -123,44 +113,17 @@ export default function Welcome() {
             >
               {t.skip.label}
             </Text>
-            {!cameraAllowed ? (
-              <Text
-                style={[
-                  typography.caption,
-                  { color: darkPalette.textSecondary, textAlign: 'center', marginTop: 4 },
-                ]}
-              >
-                {t.needsApproval}
-              </Text>
-            ) : null}
-            {!large ? <Viewfinder side={28} inset={-16} /> : null}
+            {!large ? <Viewfinder side={26} inset={-14} /> : null}
           </View>
         </Pressable>
       </View>
-      <View
-        style={{
-          flexDirection: stack ? 'column' : 'row',
-          gap: stack ? 0 : spacing.sm,
-          width: '100%',
-          maxWidth: 420,
-          alignSelf: 'center',
-        }}
-      >
-        <AccessibleButton
-          icon="book-outline"
-          {...t.start}
-          style={stack ? undefined : { flex: 1 }}
-          onPress={() => nextOnboarding('/tutorial', false)}
-          testID="welcome-start"
-        />
-        <AccessibleButton
-          icon="shield-checkmark-outline"
-          {...t.approvals}
-          style={stack ? undefined : { flex: 1 }}
-          onPress={() => router.push({ pathname: '/permissions', params: { quick: '1' } })}
-          testID="welcome-approvals"
-        />
-      </View>
+      <AccessibleButton
+        icon="book-outline"
+        {...t.start}
+        onPress={() => nextOnboarding('/tutorial', false)}
+        style={{ width: '100%', maxWidth: 420, alignSelf: 'center' }}
+        testID="welcome-start"
+      />
       <View
         style={{
           flexDirection: large ? 'column' : 'row',
@@ -176,7 +139,7 @@ export default function Welcome() {
           accessibilityState={{ selected: true }}
           style={{ alignItems: 'center', flexShrink: 1, minWidth: 72 }}
         >
-          <Icon name="home" size={28} color={colors.accent} />
+          <Icon name="home" size={28} color={colors.textPrimary} />
           <Text style={[typography.label, { color: colors.textPrimary, marginTop: 4 }]}>
             {t.home.label}
           </Text>

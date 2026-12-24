@@ -72,3 +72,12 @@ export function cpuModelInput(frame: Frame, size: number): ArrayBuffer {
     format === 'yuv-420-8-bit-video',
   ).buffer as ArrayBuffer;
 }
+
+/** 0 to 255 bytes as the 0 to 1 floats the strong object model reads. */
+export function unitFloats(input: ArrayBuffer): ArrayBuffer {
+  'worklet';
+  const bytes = new Uint8Array(input);
+  const out = new Float32Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) out[i] = bytes[i] / 255;
+  return out.buffer as ArrayBuffer;
+}

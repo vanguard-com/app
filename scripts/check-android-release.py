@@ -58,6 +58,8 @@ assert sdk is not None
 assert int(sdk.attrib[android + 'minSdkVersion']) == 29
 assert int(sdk.attrib[android + 'targetSdkVersion']) >= 36
 models = json.loads(pathlib.Path('assets/models/mediapipe.json').read_text())
+models['files'].append({'name': 'dfine-m.tflite',
+                        **json.loads(pathlib.Path('assets/models/dfine-m.json').read_text())})
 for archive in archives:
     with zipfile.ZipFile(archive) as bundle:
         # Android resource names can be rewritten during packaging.
@@ -65,7 +67,7 @@ for archive in archives:
             assert any(hashlib.sha256(bundle.read(entry)).hexdigest() == model['sha256']
                        for entry in bundle.infolist() if entry.file_size == model['bytes']), (
                 f"Missing or corrupt {model['name']} in {archive}")
-        print(f'Both MediaPipe models verified in {archive}.')
+        print(f'MediaPipe and object models verified in {archive}.')
         libraries = [n for n in bundle.namelist() if '/arm64-v8a/' in n and n.endswith('.so')]
         assert libraries, f'No arm64 libraries in {archive}'
         for name in libraries:

@@ -19,66 +19,107 @@ const decoration = {
   importantForAccessibility: 'no-hide-descendants',
 } as const;
 
+// A lit planet with a dark moon sliding across it, inside wide dark rings. The middle stays black
+// so white labels keep full contrast.
 export const Eclipse = memo(function Eclipse() {
   return (
     <View {...decoration} style={StyleSheet.absoluteFill}>
       <Svg width="100%" height="100%" viewBox="0 0 400 400">
         <Defs>
-          <RadialGradient id="halo">
-            <Stop stopColor={s.ice} offset="0" />
-            <Stop stopColor={s.blue} stopOpacity={0.9} offset="0.21" />
-            <Stop stopColor={s.cobalt} stopOpacity={0.34} offset="0.53" />
-            <Stop stopColor={s.cobalt} stopOpacity={0} offset="1" />
+          <RadialGradient id="ring" cx="50%" cy="50%" rx="50%" ry="50%">
+            <Stop offset="0.6" stopColor={s.ring[0]} stopOpacity="0" />
+            <Stop offset="1" stopColor={s.ring[0]} stopOpacity="0.85" />
           </RadialGradient>
-          <LinearGradient id="rim" x1="12%" y1="88%" x2="86%" y2="14%">
-            <Stop offset="0" stopColor={s.sky} />
-            <Stop offset="0.13" stopColor={s.cobalt} />
-            <Stop offset="0.38" stopColor={s.midnight} />
-            <Stop offset="0.58" stopColor={s.midnight} />
-            <Stop offset="0.85" stopColor={s.blue} />
-            <Stop offset="0.96" stopColor={s.ice} />
-            <Stop offset="1" stopColor={darkPalette.textPrimary} />
+          <LinearGradient id="ringEdge" x1="0%" y1="100%" x2="100%" y2="0%">
+            <Stop offset="0" stopColor={s.ring[1]} stopOpacity="0.35" />
+            <Stop offset="1" stopColor={s.ring[1]} />
           </LinearGradient>
+          <RadialGradient id="corona" cx="50%" cy="50%" rx="50%" ry="50%">
+            <Stop offset="0.3" stopColor={s.blue} stopOpacity="0.75" />
+            <Stop offset="0.62" stopColor={s.cobalt} stopOpacity="0.3" />
+            <Stop offset="1" stopColor={s.cobalt} stopOpacity="0" />
+          </RadialGradient>
+          <RadialGradient id="planet" cx="76%" cy="22%" rx="92%" ry="92%">
+            <Stop offset="0" stopColor={s.ice} />
+            <Stop offset="0.16" stopColor={s.sky} />
+            <Stop offset="0.42" stopColor={s.blue} />
+            <Stop offset="0.72" stopColor={s.cobalt} />
+            <Stop offset="1" stopColor={s.midnight} />
+          </RadialGradient>
           <RadialGradient id="moon" cx="50%" cy="50%" rx="50%" ry="50%">
-            <Stop offset="0.2" stopColor={darkPalette.background} />
-            <Stop offset="0.78" stopColor={s.midnight} stopOpacity={0.26} />
-            <Stop offset="1" stopColor={s.blue} stopOpacity="0.13" />
+            <Stop offset="0" stopColor={darkPalette.background} />
+            <Stop offset="0.8" stopColor={darkPalette.background} />
+            <Stop offset="0.93" stopColor={darkPalette.background} stopOpacity="0.72" />
+            <Stop offset="1" stopColor={darkPalette.background} stopOpacity="0" />
           </RadialGradient>
-          <LinearGradient id="crescent" x1="15%" y1="85%" x2="85%" y2="15%">
-            <Stop offset="0" stopColor={s.blue} stopOpacity="0.46" />
-            <Stop offset="0.09" stopColor={s.midnight} stopOpacity="0.28" />
-            <Stop offset="0.4" stopColor={darkPalette.background} />
-            <Stop offset="0.81" stopColor={darkPalette.background} stopOpacity="0.2" />
-            <Stop offset="0.94" stopColor={s.cobalt} stopOpacity="0.55" />
-            <Stop offset="1" stopColor={s.sky} />
-          </LinearGradient>
         </Defs>
-        {[192, 173].map((r) => (
+        {[196, 179, 162].map((r) => (
           <Circle
             key={r}
             cx="200"
             cy="200"
             r={r}
-            stroke="url(#rim)"
-            strokeOpacity="0.32"
-            fill="url(#moon)"
-            opacity="0.58"
+            fill="url(#ring)"
+            stroke="url(#ringEdge)"
+            strokeWidth="1"
           />
         ))}
-        <Circle cx="310" cy="90" r="92" fill="url(#halo)" />
-        <Circle cx="90" cy="310" r="72" opacity="0.46" fill="url(#halo)" />
-        <Circle cx="200" cy="200" r="154" fill={darkPalette.background} />
-        <Circle cx="200" cy="200" r="154" fill="url(#moon)" />
-        <Circle
-          cx="200"
-          cy="200"
-          r="154"
-          fill="url(#crescent)"
-          stroke="url(#rim)"
-          strokeWidth="2"
-        />
-        <Circle cx="310" cy="90" r="39" opacity="0.37" fill="url(#halo)" />
+        <Circle cx="222" cy="178" r="168" fill="url(#corona)" />
+        <Circle cx="200" cy="200" r="142" fill="url(#planet)" />
+        <Circle cx="187" cy="213" r="145" fill="url(#moon)" />
       </Svg>
+    </View>
+  );
+});
+
+// Fixed positions, so the sky never moves or flickers. Each row is x, y and size.
+const STARS = [
+  [4, 9, 1.4],
+  [13, 21, 0.8],
+  [22, 5, 0.9],
+  [31, 16, 0.7],
+  [44, 11, 1],
+  [57, 4, 0.7],
+  [66, 18, 1.2],
+  [78, 9, 0.8],
+  [90, 15, 1.5],
+  [96, 27, 0.8],
+  [7, 34, 0.9],
+  [2, 47, 1.2],
+  [94, 41, 0.9],
+  [98, 55, 1.4],
+  [5, 61, 0.8],
+  [11, 70, 1.3],
+  [27, 66, 0.7],
+  [73, 68, 1],
+  [88, 63, 0.7],
+  [93, 74, 1.2],
+  [3, 81, 0.9],
+  [18, 86, 0.7],
+  [84, 84, 0.8],
+  [97, 90, 1.1],
+  [50, 71, 0.8],
+  [38, 78, 1],
+  [62, 80, 0.7],
+] as const;
+export const Stars = memo(function Stars() {
+  return (
+    <View {...decoration} style={StyleSheet.absoluteFill}>
+      {STARS.map(([x, y, size]) => (
+        <View
+          key={`${x}-${y}`}
+          style={{
+            position: 'absolute',
+            left: `${x}%`,
+            top: `${y}%`,
+            width: size * 2,
+            height: size * 2,
+            borderRadius: size,
+            backgroundColor: s.ice,
+            opacity: 0.2 + size * 0.25,
+          }}
+        />
+      ))}
     </View>
   );
 });
@@ -91,24 +132,32 @@ export const Underlight = memo(function Underlight({ small = false }: { small?: 
         position: 'absolute',
         left: 0,
         right: 0,
-        height: small ? 26 : 104,
+        height: small ? 26 : 190,
         bottom: small ? -13 : 0,
       }}
     >
       <Svg width="100%" height="100%" viewBox="0 0 360 100" preserveAspectRatio="none">
         <Defs>
           <RadialGradient id="light">
-            <Stop offset="0" stopColor={s.sky} stopOpacity="0.88" />
-            <Stop offset="0.21" stopColor={s.blue} stopOpacity="0.68" />
-            <Stop offset="0.58" stopColor={s.cobalt} stopOpacity="0.26" />
+            <Stop
+              offset="0"
+              stopColor={small ? s.sky : s.blue}
+              stopOpacity={small ? '0.88' : '0.95'}
+            />
+            <Stop
+              offset="0.21"
+              stopColor={small ? s.blue : s.cobalt}
+              stopOpacity={small ? '0.68' : '0.86'}
+            />
+            <Stop offset="0.58" stopColor={s.cobalt} stopOpacity={small ? '0.26' : '0.42'} />
             <Stop offset="1" stopColor={s.cobalt} stopOpacity="0" />
           </RadialGradient>
         </Defs>
         <Ellipse
           cx="180"
-          cy={small ? 50 : 109}
-          rx={small ? 117 : 180}
-          ry={small ? 50 : 109}
+          cy={small ? 50 : 104}
+          rx={small ? 117 : 260}
+          ry={small ? 50 : 100}
           fill="url(#light)"
         />
         {small ? <Ellipse cx="180" cy="50" rx="76" ry="5" fill="url(#light)" /> : null}

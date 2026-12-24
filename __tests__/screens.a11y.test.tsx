@@ -15,7 +15,7 @@ const INTERACTIVE_ROLES = ['button', 'switch', 'adjustable', 'link'] as const;
 
 // The camera has one status preview and eight controls.
 const SCREENS: { url: string; maxControls: number; minControls?: number }[] = [
-  { url: '/welcome', maxControls: 5, minControls: 5 },
+  { url: '/welcome', maxControls: 4, minControls: 4 },
   { url: '/tutorial', maxControls: 5 },
   { url: '/practice', maxControls: 4 },
   { url: '/permissions', maxControls: 6 },
@@ -25,7 +25,7 @@ const SCREENS: { url: string; maxControls: number; minControls?: number }[] = [
   { url: '/review', maxControls: 4 },
   { url: '/playback', maxControls: 4 },
   { url: '/benchmark', maxControls: 4 },
-  { url: '/settings', maxControls: 4 },
+  { url: '/settings', maxControls: 5 },
   { url: '/settings/sound', maxControls: 4 },
   { url: '/settings/feedback', maxControls: 4 },
   { url: '/settings/feedback-types', maxControls: 4 },
@@ -111,20 +111,19 @@ describe('large text and short camera layouts', () => {
     await act(async () => {});
     expect(screen.getByTestId('camera-scroll-controls')).toBeTruthy();
     const rail = within(screen.getByTestId('camera-toolbar'));
-    expect(Boolean(screen.queryByTestId('floating-shutter'))).toBe(size.width === 390);
+    // Every phone gets the same bottom bar and shutter row.
+    expect(rail.getByTestId('camera-shutter')).toBeTruthy();
     const modes = ['framing', 'lighting', 'feedback', 'background'];
     for (const name of ['background', 'lighting', 'framing', 'feedback']) {
       fireEvent.press(rail.getByTestId('camera-mode-' + name));
       expect(useSession.getState().mode).toBe(name);
       const strip = screen.getByTestId('camera-scroll-controls');
-      expect(Boolean(strip.props.horizontal)).toBe(size.width === 390);
+      expect(strip.props.horizontal).toBe(true);
       const actions = within(strip)
         .getAllByRole('button')
         .map((item) => item.props.testID);
       const expectedModes = modes.map((m) => 'camera-mode-' + m);
-      expect(actions).toEqual(
-        size.width === 390 ? expectedModes : ['camera-home', ...expectedModes, 'camera-tools'],
-      );
+      expect(actions).toEqual(expectedModes);
       expect(within(strip).queryByTestId('camera-flip')).toBeNull();
       expect(screen.getAllByTestId('camera-flip')).toHaveLength(1);
       expect(interactiveElements()).toHaveLength(9);
@@ -171,15 +170,15 @@ describe('large text and short camera layouts', () => {
 });
 
 describe('first launch', () => {
-  it('sends new users to onboarding', async () => {
+  it('sends new users to approvals', async () => {
     useSettings.getState().reset();
-    expect(renderRouter('./app', { initialUrl: '/' }).getPathname()).toBe('/welcome');
+    expect(renderRouter('./app', { initialUrl: '/' }).getPathname()).toBe('/permissions');
     await act(async () => {});
   });
 
-  it('keeps instructions available after onboarding', async () => {
+  it('opens Home once approvals are settled', async () => {
     useSettings.getState().reset();
-    useSettings.getState().update({ onboardingComplete: true });
+    useSettings.getState().update({ permissionsReviewed: true });
     expect(renderRouter('./app', { initialUrl: '/' }).getPathname()).toBe('/welcome');
     await act(async () => {});
   });

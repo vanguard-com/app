@@ -71,7 +71,7 @@ async function skipAccess() {
 }
 
 it('completes lessons, skippable access and safe practice without making a recording', async () => {
-  const view = renderRouter('./app', { initialUrl: '/' });
+  const view = renderRouter('./app', { initialUrl: '/welcome' });
   await act(async () => {});
   await press('welcome-start');
   const total = strings.onboarding.lessons.length;
@@ -200,7 +200,7 @@ it('leaves a retry and navigation available after a native permission error', as
   );
 });
 it('opens the access page for a missing camera without prompting for other permissions', async () => {
-  const view = renderRouter('./app', { initialUrl: '/' });
+  const view = renderRouter('./app', { initialUrl: '/welcome' });
   await act(async () => {});
   await press('welcome-skip');
   expect(view.getPathname()).toBe('/permissions');
@@ -214,30 +214,41 @@ it('opens the access page for a missing camera without prompting for other permi
   expect(permissions.ensureSpeechPermission).not.toHaveBeenCalled();
 });
 
-it('opens approvals from Home and says when the camera still needs one', async () => {
+it('asks a new user for every approval in turn, then opens Home even after refusals', async () => {
   const view = renderRouter('./app', { initialUrl: '/' });
   await act(async () => {});
-  const camera = () => screen.getByTestId('welcome-skip');
-  expect(camera().props.accessibilityLabel).toBe('Camera, needs approval');
-  expect(screen.getByText('Needs approval')).toBeTruthy();
-  await press('welcome-approvals');
   expect(view.getPathname()).toBe('/permissions');
-  for (const kind of permissions.PERMISSION_KINDS)
-    expect(screen.getByTestId('permission-' + kind)).toBeTruthy();
+  expect(screen.queryByTestId('header-back')).toBeNull();
+  expect(screen.queryByTestId('onboarding-home')).toBeNull();
   expect(permissions.requestPermission).not.toHaveBeenCalled();
-  (VisionCamera as unknown as { cameraPermissionStatus: string }).cameraPermissionStatus =
-    'authorized';
-  await press('onboarding-home');
+  jest.mocked(permissions.requestPermission).mockRejectedValueOnce(new Error('phone error'));
+  jest
+    .mocked(permissions.getPermissionStatus)
+    .mockImplementation(async (kind) => ({ granted: kind === 'microphone', canAskAgain: true }));
+  await press('permission-next');
+  expect(jest.mocked(permissions.requestPermission).mock.calls.map(([kind]) => kind)).toEqual([
+    'camera',
+    'speech',
+    'photos',
+  ]);
   expect(view.getPathname()).toBe('/welcome');
-  expect(camera().props.accessibilityLabel).toBe('Camera');
-  expect(screen.queryByText('Needs approval')).toBeNull();
+  expect(useSettings.getState().permissionsReviewed).toBe(true);
+});
+
+it('keeps approvals in Settings and off Home', async () => {
+  const view = renderRouter('./app', { initialUrl: '/welcome' });
+  await act(async () => {});
+  expect(screen.queryByText('Approvals')).toBeNull();
+  await press('welcome-settings');
+  await press('setting-permissions');
+  expect(view.getPathname()).toBe('/settings/permissions');
 });
 
 it('returns to every Home choice from camera, tools, later lessons, approvals and practice', async () => {
   useSettings.getState().update({ onboardingComplete: true, permissionsReviewed: true });
   (VisionCamera as unknown as { cameraPermissionStatus: string }).cameraPermissionStatus =
     'authorized';
-  const view = renderRouter('./app', { initialUrl: '/' });
+  const view = renderRouter('./app', { initialUrl: '/welcome' });
   await act(async () => {});
   const expectHome = () => {
     expect(view.getPathname()).toBe('/welcome');
@@ -245,7 +256,6 @@ it('returns to every Home choice from camera, tools, later lessons, approvals an
       'Appearance, Midnight',
       'Camera',
       'Tutorial',
-      'Approvals',
       'Settings',
     ]);
     expect(screen.getByTestId('welcome-version')).toBeTruthy();
@@ -296,7 +306,7 @@ it('recovers a stuck camera without leaving the app and ignores the old camera c
 });
 
 it('cycles colours with spoken labels and opens Settings from Home without starting setup', async () => {
-  const view = renderRouter('./app', { initialUrl: '/' });
+  const view = renderRouter('./app', { initialUrl: '/welcome' });
   await act(async () => {});
   for (const [mode, name] of [
     ['light', 'Light'],

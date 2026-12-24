@@ -6,6 +6,7 @@ import {
   backgroundWarnings,
   containsFace,
   parseDetections,
+  parseStrongDetections,
   position,
   type Detection,
   type TrackedObject,
@@ -53,6 +54,41 @@ describe('bundled COCO output contract', () => {
     const bad = outputs();
     new Float32Array(bad[0])[0] = NaN;
     expect(parseDetections(bad)).toEqual([]);
+  });
+});
+describe('strong model rows', () => {
+  const rows = (...items: number[][]) => {
+    const data = new Float32Array(1800);
+    items.forEach((item, i) => data.set(item, i * 6));
+    return [data.buffer];
+  };
+  it('reads dense classes, clamps edges and drops repeats of one object', () => {
+    const found = parseStrongDetections(
+      rows(
+        [0.1, 0.2, 0.5, 0.6, 39, 0.8],
+        [0.11, 0.21, 0.5, 0.6, 39, 0.9],
+        [0.1, 0.7, 0.5, 0.9, 39, 0.7],
+        [-0.1, 0, 1.2, 0.4, 0, 0.95],
+        [0, 0, 1, 1, 79, 0.7],
+      ),
+    );
+    expect(found.map((d) => d.label)).toEqual(['person', 'bottle', 'bottle', 'toothbrush']);
+    expect(found[0].box).toMatchObject({ y: 0, height: 1 });
+    expect(found[1].score).toBeCloseTo(0.9);
+  });
+  it('rejects malformed tensors, unknown classes, low scores and NaN', () => {
+    expect(parseStrongDetections([])).toEqual([]);
+    expect(parseStrongDetections([new Float32Array(6).buffer])).toEqual([]);
+    expect(
+      parseStrongDetections(
+        rows(
+          [0, 0, 1, 1, 80, 0.9],
+          [0, 0, 1, 1, 39, 0.6],
+          [NaN, 0, 1, 1, 39, 0.9],
+          [0, 0, 1, 1, 39, NaN],
+        ),
+      ),
+    ).toEqual([]);
   });
 });
 describe('stable background list', () => {
