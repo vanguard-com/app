@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { VisionCamera } from 'react-native-vision-camera';
-import { AccessibleButton, Icon, Screen, ScreenHeader, type IconName } from '@/components';
+import { AccessibleButton, IconTile, Screen, ScreenHeader, type IconName } from '@/components';
 import { cardStyle } from '@/components/cardStyle';
 import { cues } from '@/cues';
 import { finishOnboarding } from '@/features/onboarding/navigation';
@@ -29,7 +29,7 @@ export default function PermissionSetup() {
   const job = useRef<AbortController | null>(null);
   useEffect(() => () => job.current?.abort(), []);
   const theme = useTheme();
-  const { colors, typography, spacing, layout } = theme;
+  const { colors, typography, spacing } = theme;
   const t = strings.onboarding;
   const action = firstRun ? t.firstFinish : t.finish;
   const intro = firstRun ? t.firstIntro : t.accessIntro;
@@ -60,11 +60,7 @@ export default function PermissionSetup() {
         <View
           style={[
             cardStyle(theme),
-            {
-              paddingHorizontal: spacing.md,
-              marginBottom: spacing.lg,
-              borderColor: colors.divider,
-            },
+            { paddingHorizontal: spacing.md, marginBottom: spacing.lg, borderRadius: 28 },
           ]}
         >
           {PERMISSION_KINDS.map((kind, index) => (
@@ -81,7 +77,7 @@ export default function PermissionSetup() {
                 borderTopColor: colors.divider,
               }}
             >
-              <Icon name={ICONS[kind]} color={colors.accent} size={layout.iconSize} />
+              <IconTile name={ICONS[kind]} />
               <View style={{ flex: 1 }}>
                 <Text style={[typography.label, { color: colors.textPrimary }]}>
                   {strings.permissions.names[kind]}

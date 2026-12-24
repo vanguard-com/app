@@ -74,26 +74,40 @@ export const sapphire = {
   blue: '#187CFF',
   cobalt: '#0648CC',
   midnight: '#02102B',
-  glass: 'linear-gradient(176deg, #242B36 0%, #10141B 38%, #05070A 86%, #101722 100%)',
-  primary: 'linear-gradient(176deg, #28426A 0%, #101E34 38%, #050C18 79%, #0B3472 100%)',
-  selected: 'linear-gradient(180deg, #133D77 0%, #092452 48%, #041433 100%)',
-  play: 'linear-gradient(180deg, #102B50 0%, #040B18 100%)',
-  charcoal: 'linear-gradient(180deg, #15171B 0%, #08090B 100%)',
   backplate: '#07090D',
-  // Camera glass. The tint lies over Apple's glass. Smoke stands in where the system has none.
-  glassTint: 'rgba(3,6,12,0.68)',
-  smoke: 'rgba(3,6,12,0.8)',
-  sheen:
-    'linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.02) 46%, rgba(255,255,255,0) 100%)',
-  glassRim: 'rgba(255,255,255,0.5)',
+  // Glass is clear in the middle and lit along its edges: bright at the top left, softer at the
+  // bottom right, with a faint glow inside and a shadow below. No gradients across the face.
+  glassBody: 'rgba(140,175,255,0.08)',
+  glassEdge: 'rgba(214,230,255,0.46)',
+  glassLight:
+    'inset 1px 1.5px 1px 0px rgba(255,255,255,0.5), inset -1px -1.5px 1px 0px rgba(255,255,255,0.2), inset 0px 0px 16px 0px rgba(160,205,255,0.14), 0px 10px 24px 0px rgba(0,0,0,0.45)',
+  // Over live video. The tint alone keeps white text at 7:1 on a white picture.
+  cameraGlass: 'rgba(5,9,18,0.69)',
+  cameraEdge: 'rgba(255,255,255,0.5)',
+  cameraLight:
+    'inset 1.5px 2px 1.5px 0px rgba(255,255,255,0.75), inset -1.5px -2px 1.5px 0px rgba(255,255,255,0.35), inset 0px 0px 18px 0px rgba(255,255,255,0.16), 0px 8px 22px 0px rgba(0,0,0,0.35)',
+  // Blue glass for the main action, a chosen mode and icon tiles.
+  tint: '#1646CC',
+  tintEdge: '#7DB9FF',
+  tintLight:
+    'inset 1px 2px 1.5px 0px rgba(255,255,255,0.6), inset -1px -2px 2px 0px rgba(130,190,255,0.5), inset 0px 0px 18px 0px rgba(110,175,255,0.35), 0px 8px 26px 0px rgba(24,110,255,0.4)',
+  // The same without a glow outside, for a chosen mode that sits inside other glass.
+  chipLight:
+    'inset 1px 2px 1.5px 0px rgba(255,255,255,0.6), inset -1px -2px 2px 0px rgba(130,190,255,0.5), inset 0px 0px 18px 0px rgba(110,175,255,0.35)',
+  tileLight:
+    'inset 0.5px 1px 1px 0px rgba(255,255,255,0.6), inset -0.5px -1px 1px 0px rgba(150,200,255,0.45), 0px 3px 8px 0px rgba(0,20,80,0.35)',
+  orbLight:
+    'inset 2px 3px 5px 0px rgba(255,255,255,0.35), inset -2px -3px 6px 0px rgba(76,186,255,0.4), inset 0px 0px 46px 0px rgba(24,124,255,0.3), 0px 18px 50px 0px rgba(0,60,200,0.35)',
+  // Coloured light behind glass, so there is something to see through it.
+  ambient: ['#0A3FB5', '#3A2CC0', '#0070AC'],
+  ambientOpacity: 0.5,
   statusShade:
     'linear-gradient(180deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.58) 74%, rgba(0,0,0,0) 100%)',
-  edge: '#69B8FF',
   track: '#151C28',
   disk: ['#B9F5FF', '#39CFFF', '#0066FF', '#001C50', '#000000'],
   progress: ['#70E7FF', '#119CFF', '#075BFF'],
   floor: ['#37CEFF', '#0065FF', '#00318D'],
-  light: 'linear-gradient(175deg, #FFFFFF 35%, #EAF2FF 100%)',
+  lightGlass: 'inset 0px 1px 0px 0px rgba(255,255,255,1), 0px 6px 18px 0px rgba(11,27,63,0.1)',
 } as const;
 
 export const palettes: Record<ColorScheme, Palette> = {

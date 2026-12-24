@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react-native';
 import { Circle } from 'react-native-svg';
-import { FloorLight, Meter, RimLight, Stars } from '../Sapphire';
+import { Ambient, FloorLight, Meter, Stars } from '../Sapphire';
 
 it.each([0, 50, 92, 100])('paints only the measured portion at %i percent', (value) => {
   const view = render(<Meter value={value} light={false} />);
@@ -28,7 +28,7 @@ it('keeps the indicator when decorative light is reduced', () => {
 it.each([
   <Meter key="meter" value={50} light={false} />,
   <FloorLight key="floor" camera />,
-  <RimLight key="rim" />,
+  <Ambient key="ambient" />,
   <Stars key="stars" />,
 ])('keeps decorative layers out of navigation and touch handling %#', (element) => {
   expect(render(element).root.props).toMatchObject({

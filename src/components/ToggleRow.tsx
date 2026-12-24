@@ -6,7 +6,8 @@ import { strings } from '@/i18n';
 import { useTheme } from '@/theme';
 
 import { cardStyle } from './cardStyle';
-import { Icon, type IconName } from './Icon';
+import type { IconName } from './Icon';
+import { IconTile } from './IconTile';
 import { usePressMotion, useToggleProgress } from './usePressMotion';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -68,7 +69,7 @@ export function ToggleRow({ label, value, onChange, hint, icon, testID }: Toggle
           minWidth: layout.minTouchTarget,
           flexDirection: stacked ? 'column' : 'row',
           alignItems: stacked ? 'stretch' : 'center',
-          borderColor: pressed || focused ? colors.accent : colors.secondaryButton.border,
+          ...(pressed || focused ? { borderColor: colors.accent } : null),
           borderWidth: focused ? layout.focusRingWidth : layout.buttonBorderWidth,
           paddingHorizontal: spacing.md,
           paddingVertical: spacing.sm,
@@ -80,7 +81,7 @@ export function ToggleRow({ label, value, onChange, hint, icon, testID }: Toggle
       <View style={[styles.labelRow, { flex: stacked ? 0 : 1 }]}>
         {icon ? (
           <View style={{ marginRight: spacing.md }}>
-            <Icon name={icon} color={colors.accent} size={layout.iconSize} />
+            <IconTile name={icon} />
           </View>
         ) : null}
         <Text style={[typography.label, styles.label, { color: colors.textPrimary }]}>{label}</Text>

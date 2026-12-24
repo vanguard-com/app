@@ -46,7 +46,7 @@ import { useHardwareButton } from '@/hooks/useHardwareButton';
 import { strings } from '@/i18n';
 import { GUIDANCE_MODES, useSession, type GuidanceMode } from '@/store/sessionStore';
 import { useSettings } from '@/store/settingsStore';
-import { FloorLight, RimLight, Viewfinder } from '@/components/Sapphire';
+import { FloorLight, Viewfinder } from '@/components/Sapphire';
 import { captureType, captureFont, sapphire, useSolidControls, useTheme } from '@/theme';
 import { useScreenAnnouncement, useScreenReaderEnabled } from '@/utils/accessibility';
 import { formatClock, splitDuration } from '@/utils/time';
@@ -54,7 +54,7 @@ import { formatClock, splitDuration } from '@/utils/time';
 import { isHardwareButtonSupported } from '../modules/lumi-hardware-buttons';
 
 const t = strings.camera;
-const GLASS_RADIUS = 24;
+const GLASS_RADIUS = 32;
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const MODE_ICONS: Record<keyof typeof t.modes, IconName> = {
   framing: 'scan-outline',
@@ -66,7 +66,7 @@ const MODE_ICONS: Record<keyof typeof t.modes, IconName> = {
 export default function CameraScreen() {
   const { colors, typography, spacing, layout } = useTheme('dark');
   const solid = useSolidControls();
-  const outline = solid ? colors.textPrimary : sapphire.glassRim;
+  const outline = solid ? colors.textPrimary : sapphire.cameraEdge;
   const surface = solid ? sapphire.backplate : 'transparent';
   const glass = solid ? null : <Glass radius={GLASS_RADIUS} />;
   const insets = useSafeAreaInsets();
@@ -777,7 +777,7 @@ export default function CameraScreen() {
     backgroundColor: surface,
   };
   // Four equal modes. Large text widens all of them together and the bar scrolls.
-  const modeWidth = Math.max(72, (stripWidth - 12) / 4, 80 * viewport.fontScale);
+  const modeWidth = Math.max(72, (stripWidth - 16) / 4, 80 * viewport.fontScale);
   const locked = phase !== 'idle';
   const calibration =
     mode === 'feedback' && feedback.canCalibrate ? (
@@ -1027,6 +1027,7 @@ export default function CameraScreen() {
             borderWidth: 3,
             borderColor: colors.textPrimary,
             backgroundColor: colors.background,
+            boxShadow: solid ? undefined : sapphire.cameraLight,
           },
         ]}
       >
@@ -1352,7 +1353,7 @@ function CameraAction({
   const [focused, setFocused] = useState(false);
   const { fontScale } = useWindowDimensions();
   const palette = selected ? colors.primaryButton : colors.secondaryButton;
-  const edge = solid ? colors.textPrimary : selected ? sapphire.edge : palette.border;
+  const edge = solid ? colors.textPrimary : selected ? sapphire.tintEdge : palette.border;
   return (
     <Pressable
       accessible
@@ -1371,11 +1372,11 @@ function CameraAction({
           minWidth: layout.minTouchTarget,
           minHeight: layout.minTouchTarget,
           width: stripWidth,
-          borderRadius: layout.cornerRadius,
+          borderRadius: stripWidth ? GLASS_RADIUS - 5 : GLASS_RADIUS - 1,
           paddingVertical: 4,
           paddingHorizontal: 2,
-          backgroundColor: selected ? palette.background : 'transparent',
-          experimental_backgroundImage: selected && !solid ? sapphire.selected : undefined,
+          backgroundColor: !selected ? 'transparent' : solid ? palette.background : sapphire.tint,
+          boxShadow: selected && !solid ? sapphire.chipLight : undefined,
           borderColor:
             focused || pressed ? colors.textPrimary : selected || disabled ? edge : 'transparent',
           borderWidth: focused || pressed ? layout.focusRingWidth : layout.buttonBorderWidth,
@@ -1383,7 +1384,6 @@ function CameraAction({
         },
       ]}
     >
-      {selected && !solid ? <RimLight /> : null}
       <Icon name={icon} color={palette.text} size={stripWidth ? 20 : 22} />
       {selected ? (
         <View style={{ position: 'absolute', top: 4, right: 4 }}>
@@ -1424,15 +1424,15 @@ const styles = StyleSheet.create({
   timer: { alignSelf: 'center', borderRadius: 14, overflow: 'hidden', paddingHorizontal: 12 },
   toolbar: {
     alignSelf: 'center',
-    borderRadius: 24,
+    borderRadius: GLASS_RADIUS,
     borderWidth: 1,
-    padding: 2,
+    padding: 3,
   },
   layerControls: { zIndex: 2, gap: 8 },
   guidance: {
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderRadius: 24,
+    borderRadius: GLASS_RADIUS,
     borderWidth: 1,
     alignItems: 'center',
     maxWidth: '100%',

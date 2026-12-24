@@ -3,13 +3,13 @@ import { useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { APP_VERSION } from '@/config/app';
 import { nextInCycle, useSettings, type Appearance } from '@/store/settingsStore';
-import { AccessibleButton, Icon, Screen } from '@/components';
+import { AccessibleButton, Glass, Icon, Screen } from '@/components';
 import { Eclipse, Viewfinder } from '@/components/Sapphire';
 import { useSettingFeedback } from '@/components/useSettingFeedback';
 import { finishOnboarding } from '@/features/onboarding/navigation';
 import { useNarration } from '@/features/onboarding/useNarration';
 import { strings } from '@/i18n';
-import { darkPalette, useTheme } from '@/theme';
+import { darkPalette, sapphire, useSolidControls, useTheme } from '@/theme';
 
 const choices: Appearance[] = ['dark', 'light', 'system'];
 export default function Welcome() {
@@ -22,6 +22,8 @@ export default function Welcome() {
   const [focus, setFocus] = useState(false);
   const diameter = Math.min(width - 32, Math.max(224, height * 0.47), 480);
   const large = fontScale > 1.5;
+  const solid = useSolidControls();
+  const glass = scheme === 'dark' && !solid;
   useNarration('tutorial.welcome', t.title + '. ' + t.intro);
   return (
     <Screen stars>
@@ -90,7 +92,7 @@ export default function Welcome() {
             borderRadius: diameter / 2,
             borderWidth: 4,
             borderColor: pressed || focus ? colors.accent : 'transparent',
-            backgroundColor: darkPalette.background,
+            backgroundColor: glass ? 'transparent' : darkPalette.background,
           })}
         >
           <Eclipse />
@@ -131,8 +133,15 @@ export default function Welcome() {
           justifyContent: 'space-around',
           gap: spacing.sm,
           marginTop: spacing.md,
+          paddingHorizontal: spacing.md,
+          paddingVertical: 2,
+          borderRadius: 40,
+          borderWidth: 1,
+          borderColor: glass ? sapphire.glassEdge : colors.divider,
+          backgroundColor: glass ? 'transparent' : colors.surface,
         }}
       >
+        {glass ? <Glass radius={40} tone="page" /> : null}
         <View
           accessible
           accessibilityLabel={t.home.label}

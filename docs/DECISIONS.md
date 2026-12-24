@@ -607,8 +607,12 @@ Beep loudness and clarity on phone speakers are unmeasured.
   carry a tint that keeps white text at 7:1 over a white picture. Increase Contrast and Reduce Transparency
   bring back solid panels.
 - The 4 modes have equal widths.
-- Home, first run Approvals and the camera carry the same night look: faint fixed stars on Home and first run,
-  the blue ring around each tutorial icon, and a lit edge under the chosen mode. Pages with much to read stay
-  plain. Stars disappear with Increase Contrast or Reduce Transparency.
+- One glass surface is used on every dark page: a clear face, light along its edges, a soft glow inside and a
+  shadow below. It has no gradient across it. Coloured light sits behind pages so the glass has something to show.
+  Main actions and the chosen mode are blue glass, and rows carry a white icon on a raised blue tile.
+- White text keeps 7:1 on glass over a white picture, and edges keep 3:1. That is why camera glass is darker than
+  Apple's own. Coloured light, stars and clear camera glass disappear with Increase Contrast or Reduce
+  Transparency.
+- Faint fixed stars appear on Home and first run only.
 
 Liquid Glass over a live camera and the timing of the phone's questions are untested on a real iPhone.

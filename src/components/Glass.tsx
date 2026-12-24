@@ -7,12 +7,13 @@ import { sapphire } from '@/theme';
 const liquid = isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
 
 /**
- * Glass behind camera controls. Place it first inside a rounded parent. The dark tint keeps white
- * text at 7:1 over a white picture. Callers draw a solid background instead when the phone asks
- * for more contrast or less transparency.
+ * Glass behind controls. Place it first inside a rounded parent. `camera` carries a dark tint that
+ * keeps white text at 7:1 over a white picture. `page` is clearer, for our own dark screens.
+ * Callers draw a solid background instead when the phone asks for more contrast.
  */
-export function Glass({ radius }: { radius: number }) {
+export function Glass({ radius, tone = 'camera' }: { radius: number; tone?: 'camera' | 'page' }) {
   const fill = [StyleSheet.absoluteFill, { borderRadius: radius }];
+  const camera = tone === 'camera';
   return (
     <View
       style={StyleSheet.absoluteFill}
@@ -26,12 +27,10 @@ export function Glass({ radius }: { radius: number }) {
       <View
         style={[
           fill,
-          liquid
-            ? { backgroundColor: sapphire.glassTint }
-            : {
-                backgroundColor: sapphire.smoke,
-                experimental_backgroundImage: sapphire.sheen,
-              },
+          {
+            backgroundColor: camera ? sapphire.cameraGlass : sapphire.glassBody,
+            boxShadow: camera ? sapphire.cameraLight : sapphire.glassLight,
+          },
         ]}
       />
     </View>
