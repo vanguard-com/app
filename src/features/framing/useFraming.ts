@@ -192,7 +192,8 @@ export function useFraming(
   /* eslint-enable react-hooks/refs */
 
   useEffect(() => {
-    tracker.current = new FramingTracker(Date.now());
+    // On the back camera, brief glimpses of a face made 2 messages cut each other off. Keep 1.
+    tracker.current = new FramingTracker(Date.now(), facing === 'front');
     zoom.current = new AutoZoom();
     failure.current = false;
     metrics.current = { start: Date.now(), count: 0 };

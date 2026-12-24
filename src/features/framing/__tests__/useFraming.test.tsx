@@ -144,4 +144,36 @@ describe('preview-to-phone guidance integration', () => {
     expect(cues.say).toHaveBeenCalledWith(expect.objectContaining({ text }));
     unmount();
   });
+
+  it('keeps 1 steady message on the back camera when a face flickers at the edge', () => {
+    const camera = {
+      current: {
+        preview: {},
+        convertCameraPointToViewPoint: (p: unknown) => p,
+      } as unknown as CameraRef,
+    };
+    const { result, unmount } = renderHook(() =>
+      useFraming(camera, 'back', true, { width: 1000, height: 1000 }, true),
+    );
+    const edge = { bounds: { x: 800, y: 300, width: 250, height: 350 }, trackingId: 1 } as Face;
+    const shown = new Set<string>();
+    act(() => jest.advanceTimersByTime(1500));
+    jest.mocked(cues.clearCategory).mockClear();
+    for (let i = 0; i < 100; i++)
+      act(() => {
+        // 1 glimpse every 2 seconds.
+        result.current.receiveFaces(i % 20 === 0 ? [edge] : []);
+        jest.advanceTimersByTime(100);
+        shown.add(result.current.statusText);
+      });
+    const text =
+      'Face not found. You are on the back camera. To film yourself, choose Flip camera.';
+    expect([...shown]).toEqual([text]);
+    expect(new Set(jest.mocked(cues.say).mock.calls.map(([cue]) => cue.text))).toEqual(
+      new Set([text]),
+    );
+    // Nothing cut the sentence off.
+    expect(cues.clearCategory).not.toHaveBeenCalled();
+    unmount();
+  });
 });
