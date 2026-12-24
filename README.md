@@ -87,7 +87,7 @@ npm run check        # typecheck + lint + tests
 
 ### Easiest: Android test APK from GitHub (no computer setup, $0)
 
-Every update merged to `main` is built by GitHub Actions (`.github/workflows/android-apk.yml`) and
+Every app update merged to `main` is built by GitHub Actions (`.github/workflows/android-apk.yml`) and
 published as a pre-release.
 
 1. On your Android phone, open
@@ -154,7 +154,7 @@ checksums/backup exclusion. Expo links them automatically. After pulling changes
 native code, rebuild the app (`npx expo run:ios --device` / `npx expo run:android --device`, or
 install the new APK); `npm start` alone is not enough.
 
-CI compiles both native apps on every pull request (`.github/workflows/android-apk.yml` and
+CI compiles both native apps on every pull request that changes more than documents (`.github/workflows/android-apk.yml` and
 `ios-build.yml`), so native build errors show up before anyone builds on a phone.
 
 ## Project structure

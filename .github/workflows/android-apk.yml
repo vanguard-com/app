@@ -6,10 +6,14 @@ name: Android APK
 #   downloaded straight onto a phone:
 #   https://github.com/vanguard-com/app/releases/download/android-latest/lumi-latest.apk
 
+# Changes to documents alone do not start a build.
+
 on:
   pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 
 concurrency:
@@ -23,6 +27,13 @@ jobs:
     timeout-minutes: 90
     env:
       LUMI_BUILD_PROFILE: production
+      # Reuse compiled C++ between builds. Most build time goes on libraries that rarely change.
+      # Hash the compiler itself, because every runner installs it with a new date.
+      CCACHE_DIR: /home/runner/.cache/ccache
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 2G
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
     permissions:
       contents: write
     steps:
@@ -40,6 +51,16 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Install ccache
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ccache
+
+      # Pull requests read the cache saved by main. A new key saves only when native code may differ.
+      - uses: actions/cache@v4
+        with:
+          path: /home/runner/.cache/ccache
+          key: ccache-android-${{ hashFiles('package-lock.json', 'app.json', 'app.config.js', 'plugins/**', 'modules/**') }}
+          restore-keys: ccache-android-
+
       - name: Install
         run: npm ci
 
@@ -51,7 +72,10 @@ jobs:
       # arm64 only keeps the build fast; every phone Lumi supports is 64 bit ARM.
       - name: Build APK and AAB
         working-directory: android
-        run: ./gradlew assembleRelease bundleRelease --no-daemon
+        run: |
+          ccache --zero-stats
+          ./gradlew assembleRelease bundleRelease --no-daemon
+          ccache --show-stats
 
       - name: Check release permissions and 16 KB support
         run: |
