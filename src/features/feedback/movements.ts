@@ -1,7 +1,8 @@
 import type { Movements } from './faceLandmarker';
 import { FEEDBACK } from './config';
 
-export type Expression = keyof Movements | 'angry' | 'surprised';
+export type Expression =
+  Exclude<keyof Movements, 'innerUp' | 'stretch'> | 'angry' | 'surprised' | 'sad' | 'scared';
 const thresholds: Movements = {
   wide: 0.35,
   squint: 0.62,
@@ -10,6 +11,9 @@ const thresholds: Movements = {
   frown: 0.38,
   jaw: 0.4,
   smile: 0.6,
+  // Only used together with other movements, never described alone.
+  innerUp: 0.45,
+  stretch: 0.35,
 };
 const keys = Object.keys(thresholds) as (keyof Movements)[];
 
@@ -24,7 +28,10 @@ export function strongestMovement(
   // Looks need two matching movements. They describe appearance, never how someone feels.
   if (!strong('smile') && !smiling) {
     if (strong('browsDown') && (strong('frown') || strong('wide'))) return 'angry';
+    // Tense, stretched lips separate scared from surprised.
+    if (strong('browsUp') && strong('wide') && strong('stretch')) return 'scared';
     if (strong('browsUp') && (strong('wide') || strong('jaw'))) return 'surprised';
+    if (strong('innerUp') && strong('frown')) return 'sad';
   }
   if (strong('wide')) return 'wide';
   // A broad smile also lifts cheeks, narrows eyes and can pull brows down.

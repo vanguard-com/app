@@ -39,6 +39,7 @@ jest.mock('@/cues', () => ({
   cues: {
     say: jest.fn(),
     configure: jest.fn(),
+    getState: jest.fn(() => ({ screenReaderOn: false, earphonesConnected: false })),
     clear: jest.fn(),
     clearCategory: jest.fn(),
     clearIds: jest.fn(),
@@ -332,6 +333,53 @@ it('asks before capturing screen-reader speech and can start a guided clip with 
       await finish('/temp/silent.mp4');
     });
     expect(useSession.getState().lastRecording?.hasAudio).toBe(false);
+  } finally {
+    reader.mockRestore();
+    alert.mockRestore();
+  }
+}, 15000);
+
+it('leaves only an unchanging Stop for the screen reader while the microphone records', async () => {
+  const reader = jest
+    .spyOn(Native.AccessibilityInfo, 'isScreenReaderEnabled')
+    .mockResolvedValue(true);
+  const alert = jest.spyOn(Native.Alert, 'alert').mockImplementation(() => {});
+  try {
+    renderRouter('./app', { initialUrl: '/camera' });
+    await act(async () => {});
+    const output = jest.mocked(useVideoOutput).mock.results.at(-1)!.value;
+    const native = {
+      startRecording: jest.fn(async () => {}),
+      stopRecording: jest.fn(async () => {}),
+    };
+    jest
+      .mocked(output.createRecorder)
+      .mockResolvedValue(native as unknown as Awaited<ReturnType<typeof output.createRecorder>>);
+    const camera = () => screen.getByTestId('vision-camera', { includeHiddenElements: true }).props;
+    act(() => camera().onStarted());
+    expect(screen.getAllByRole('button').length).toBeGreaterThan(1);
+    fireEvent.press(screen.getByTestId('camera-record'));
+    const onlyStop = () => {
+      const buttons = screen.getAllByRole('button');
+      expect(buttons.map((b) => b.props.testID)).toEqual(['camera-record']);
+      const { accessibilityLabel, accessibilityHint, accessibilityState } = buttons[0].props;
+      return { accessibilityLabel, accessibilityHint, accessibilityState };
+    };
+    await act(async () => {
+      alert.mock.calls[0][2]![2].onPress?.();
+    });
+    expect(useSession.getState().recordingPhase).toBe('starting');
+    const before = onlyStop();
+    expect(before.accessibilityLabel).toBe('Stop');
+    await act(async () => {
+      camera().onConfigured();
+    });
+    expect(useSession.getState().recordingPhase).toBe('recording');
+    expect(onlyStop()).toEqual(before);
+    fireEvent.press(screen.getByTestId('camera-record'));
+    await act(async () => {});
+    expect(native.stopRecording).toHaveBeenCalledTimes(1);
+    expect(onlyStop()).toEqual(before);
   } finally {
     reader.mockRestore();
     alert.mockRestore();

@@ -37,8 +37,8 @@ this script.
 
 ### 0.2 Home and setup in Lumi 2.0
 
-1. Open Lumi after an update and after a fresh install. The start screen must show Camera, Tutorial, Approvals, Settings and the installed version. Cycle Appearance through Midnight, Light and Device colours. Relaunch and verify the choice persists.
-2. Check that Camera shows “Needs approval” until camera access is allowed. Open Approvals, then return and tap Camera with access denied. Check that camera, microphone, speech and Photos have separate explanations and choices on one page. Only camera access is required to film.
+1. Open Lumi after an update and after a fresh install. The start screen must show Camera, Tutorial, Settings and the installed version. Cycle Appearance through Midnight, Light and Device colours. Relaunch and verify the choice persists. On a fresh install, Approvals must open first. Continue must ask for camera, microphone, speech and Photos one at a time, then open Home, even if you refuse some.
+2. Check that Approvals is first in Settings and absent from Home. Tap Camera with access denied. Check that camera, microphone, speech and Photos have separate explanations and choices on one page. Only camera access is required to film.
 3. Return Home. Open Tutorial and try an example. Return Home from a later lesson, the access screen and practice. Verify both start buttons every time.
 4. Open Camera with permission, return Home and open Camera again. Check that no recording starts and no permission dialog repeats.
 
@@ -50,7 +50,7 @@ On tall portrait screens, check Home and Tools at the top, four modes in a horiz
 
 1. Select Lighting in even light. Wait for the initial reading without tapping again. Repeat in a dim room and with the light behind your face. Light scan belongs inside Tools.
 2. Select Background. Check for one Background control, automatic object speech and another person entering the shot. Compare a remote and a phone. Describe scene belongs inside Tools.
-3. Select Feedback. Check smile, wink and sustained eye closure. With facial expression enabled, face the camera alone in airplane mode. Hold each movement for several seconds and check the spoken and visible descriptions for wide eyes, squinting, raised and lowered brows, downturned mouth corners and an open mouth. A broad smile should take precedence over narrowed eyes. Check both cameras, glasses, differing light levels and skin tones. Lower your brows with a frown and expect “You may look angry”. Raise them with wide eyes or an open mouth and expect “You may look surprised”. No cue should say how you feel.
+3. Select Feedback. Check smile, wink and sustained eye closure. With facial expression enabled, face the camera alone in airplane mode. Hold each movement for several seconds and check the spoken and visible descriptions for wide eyes, squinting, raised and lowered brows, downturned mouth corners and an open mouth. A broad smile should take precedence over narrowed eyes. Check both cameras, glasses, differing light levels and skin tones. Lower your brows with a frown and expect “You may look angry”. Raise them with wide eyes or an open mouth and expect “You may look surprised”. No cue should say how you feel. Also try sad (inner brows up, mouth corners down) and scared (brows up, eyes wide, lips stretched) on several faces.
    - Open Tools, choose Calibrate face and relax until confirmation. Check that a resting face no longer triggers the same movement and a deliberate change still registers. Repeat with the lens covered and listen for the retry prompt. Ensure a camera change or leaving Feedback clears calibration.
    - Check that two people in frame or turning sideways pauses detailed movements. Disable Facial expression and check that these cues and calibration disappear. Return to Framing and check for alignment guidance only. Record and play back a clip to check for guidance leakage, preview stalls and dropped frames on an older phone.
 4. Switch rapidly back to Framing. Listen for face alignment alone. Move the phone in the indicated direction and verify improvement with both cameras. With the default sound setting, hold an error for four seconds to hear a beep between spoken directions.
@@ -105,7 +105,7 @@ Before each step, note whether earphones are connected. New installations use Ea
 
 1. With TalkBack or VoiceOver on, start by touch, volume key and voice in turn. Verify the sound choice opens once and Cancel never starts recording.
 2. Choose Video only. Speak and move out of frame and back. Confirm the guidance is audible with Tone and voice selected. Check that the saved file has no audio stream and Review reports no sound. Repeat with Video only with cues in Settings.
-3. Repeat with Use microphone. With the phone speaker, the microphone may pick up screen reader speech. With earphones, confirm your voice is present and guidance stays in the earphones. Test both wired and Bluetooth devices. Repeat after switching audio output, disconnecting and reconnecting.
+3. Repeat with Use microphone. Without earphones, wait about 3 seconds for the vibration before speaking. Swipe through the screen and confirm only Stop is reachable. Double tap anywhere to stop. Play the clip and listen for any screen reader speech at the start and end. Confirm it ends about 1 second before you stopped, plays in the right orientation and keeps sound in step with picture. Stop another take with a volume key and confirm nothing is cut. With earphones, confirm your voice is present and guidance stays in the earphones. Test both wired and Bluetooth devices. Repeat after switching audio output, disconnecting and reconnecting.
 4. Switch lenses twice during a take. Check continuous timestamps, orientation, framing, and a single final file. Confirm that Stop remains available during a switch and switching modes stays disabled.
 5. With Photos access granted, verify one copy and a static Saved to Photos message. Deny access, then verify that Save and Share still work from the local copy.
 
@@ -268,3 +268,9 @@ phone; cloud tests reproduce callback timing but cannot establish native microph
 
 Record phone/OS, actual build commit, the point of interruption and observed camera/mic
 indicators. Signed distribution and the remaining Phase 8 phone/store gates still apply.
+
+### Strong object model
+
+1. On a recent and an older phone, open Background and point the camera at a room for 5 minutes. Check named objects, heat, battery and that the preview stays smooth.
+2. On a slow phone, results should pause briefly once, then continue with a lighter model. Very slow phones pause twice.
+3. Rotate the phone and use small and large text. Modes, Record and Flip must stay along the bottom.

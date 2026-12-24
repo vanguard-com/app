@@ -2,17 +2,21 @@ import { act, renderHook } from '@testing-library/react-native';
 import { useVideoOutput, type Recorder } from 'react-native-vision-camera';
 import { cues, waitForPreviewAudio } from '@/cues';
 import { useSession } from '@/store/sessionStore';
-import { deleteRecording, keepRecording, saveToPhotos } from '../files';
+import { deleteRecording, keepRecording, saveToPhotos, trimRecording } from '../files';
 import { useRecorder, type RecorderCallbacks } from '../useRecorder';
 
 jest.mock('@/cues', () => ({
-  cues: { configure: jest.fn() },
+  cues: {
+    configure: jest.fn(),
+    getState: jest.fn(() => ({ screenReaderOn: false, earphonesConnected: false })),
+  },
   waitForPreviewAudio: jest.fn(async () => {}),
 }));
 jest.mock('../files', () => ({
   keepRecording: jest.fn(() => 'file:///documents/clip.mp4'),
   saveToPhotos: jest.fn(async () => 'saved'),
   deleteRecording: jest.fn(),
+  trimRecording: jest.fn(async () => true),
 }));
 
 function deferred<T>() {
@@ -366,4 +370,59 @@ it('prevents another start until native cancellation has resolved', async () => 
   });
   expect(useSession.getState().recordingPhase).toBe('idle');
   expect(callbacks.onStarted).not.toHaveBeenCalled();
+});
+
+describe('cutting the screen reader off the end', () => {
+  const state = (screenReaderOn: boolean, earphonesConnected = false) =>
+    jest.mocked(cues.getState).mockReturnValue({
+      screenReaderOn,
+      earphonesConnected,
+    } as ReturnType<typeof cues.getState>);
+  afterEach(() => state(false));
+  async function take({ mic = true, ms = 5000, touched = true } = {}) {
+    const { result } = mount(mic);
+    let start!: Promise<void>;
+    act(() => {
+      start = result.current.start();
+    });
+    await act(async () => {
+      result.current.onConfigured();
+      await start;
+    });
+    act(() => jest.advanceTimersByTime(ms));
+    await act(async () => {
+      await result.current.stop(touched);
+    });
+    await act(async () => {
+      finished('/temporary/clip.mp4');
+    });
+    return useSession.getState().lastRecording;
+  }
+  it('removes 1 second before a touched Stop, before saving to Photos', async () => {
+    state(true);
+    expect((await take())?.durationMs).toBe(4000);
+    expect(trimRecording).toHaveBeenCalledWith('file:///documents/clip.mp4', 4000);
+    expect(jest.mocked(trimRecording).mock.invocationCallOrder[0]).toBeLessThan(
+      jest.mocked(saveToPhotos).mock.invocationCallOrder[0],
+    );
+  });
+  it.each([
+    ['no screen reader', false, false, {}],
+    ['earphones', true, true, {}],
+    ['a volume key or voice stop', true, false, { touched: false }],
+    ['a silent clip', true, false, { mic: false }],
+    ['a very short clip', true, false, { ms: 1500 }],
+  ])('keeps the whole clip with %s', async (_name, reader, earphones, options) => {
+    state(reader, earphones);
+    const clip = await take(options);
+    expect(clip?.durationMs).toBe('ms' in options ? 1500 : 5000);
+    expect(trimRecording).not.toHaveBeenCalled();
+  });
+  it('saves the full clip if trimming fails', async () => {
+    state(true);
+    jest.mocked(trimRecording).mockResolvedValueOnce(false);
+    expect((await take())?.durationMs).toBe(5000);
+    expect(saveToPhotos).toHaveBeenCalledTimes(1);
+    expect(callbacks.onError).not.toHaveBeenCalled();
+  });
 });

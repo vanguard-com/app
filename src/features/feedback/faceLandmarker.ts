@@ -23,6 +23,8 @@ export interface Movements {
   frown: number;
   jaw: number;
   smile: number;
+  innerUp: number;
+  stretch: number;
 }
 
 // ML Kit supplies camera coordinates. Map back to the sensor once, and use
@@ -123,5 +125,7 @@ export function measureMovements(input: Float32Array, models: ExpressionModels):
     frown: Math.min(scores[30], scores[31]),
     jaw: scores[25],
     smile: Math.min(scores[44], scores[45]),
+    innerUp: scores[3],
+    stretch: Math.min(scores[46], scores[47]),
   };
 }

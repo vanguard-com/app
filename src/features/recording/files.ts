@@ -3,6 +3,7 @@ import * as MediaLibrary from 'expo-media-library/legacy';
 
 import { ensurePhotosPermission } from '@/features/permissions/permissions';
 import { useSettings } from '@/store/settingsStore';
+import { keepVideoStart } from '../../../modules/lumi-video-trim';
 
 // Recordings live in the app's documents folder until saved to Photos or retaken.
 const RECORDINGS_DIR = 'recordings';
@@ -21,6 +22,17 @@ export function keepRecording(tempPath: string, now = new Date()): string {
   const target = new File(dir, `lumi-${stamp}${extension}`);
   file.move(target);
   return target.uri;
+}
+
+/** Cut the last moments off a kept recording. A failure keeps the full clip. */
+export async function trimRecording(uri: string, keepMs: number): Promise<boolean> {
+  try {
+    await keepVideoStart(uri, keepMs);
+    return true;
+  } catch (error) {
+    console.warn('Could not trim recording', error);
+    return false;
+  }
 }
 
 export function deleteRecording(uri: string): void {

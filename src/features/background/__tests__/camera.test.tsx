@@ -45,6 +45,7 @@ function resources() {
     dispose: jest.fn(),
   };
   return {
+    kind: 'fast',
     model: {
       runSync: jest.fn(() => [
         boxes.buffer,

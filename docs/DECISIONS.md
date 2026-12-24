@@ -507,3 +507,62 @@ indoor COCO val2017 photos, counting 706 objects over 0.5% of the photo and excl
 Lite2 took about 2.5 times longer on a desktop CPU (40 ms against 16 ms). It still runs once per
 second. Speed and heat on phones are unmeasured. A 600-type Open Images SSD found 4% of the same objects and was
 rejected.
+
+### Keeping TalkBack and VoiceOver out of recordings
+
+Testers rarely use earphones, so a microphone take with a screen reader on now does 3 things.
+
+- Recording starts 2.5 seconds after the sound choice (was 1.2), once the reader has read Stop.
+- Everything except Stop is hidden from the reader. Stop keeps one label and state for the whole take
+  and has no hint. Flip and status are therefore unreachable by touch with a reader on. Voice
+  commands still work if the owner has enabled them while recording.
+- Touching Stop without earphones removes the last second. The native `lumi-video-trim` module copies
+  encoded samples, so quality is unchanged. If it fails, llumi keeps the full clip. Clips under
+  2 seconds, silent clips, and stops by volume key, voice or interruption are never cut.
+
+Notifications read aloud, and Stop being read again when someone touches it to find it, can still be
+heard if they fall outside that last second. Needs phone checks on both platforms.
+
+### Stronger objects, sad and scared, one camera layout
+
+The owner asked for a stronger object model and allowed an app of up to 1 GB.
+
+D-FINE large (Apache 2.0, trained on Objects365 then COCO) now runs first, with D-FINE medium and then
+EfficientDet-Lite2 as backups. The owner chose large after seeing these results. Same 160 photos and 706
+objects as above:
+
+| Model and app threshold              | Size   | Objects found | Names something absent |
+| ------------------------------------ | ------ | ------------- | ---------------------- |
+| EfficientDet-Lite2 at 0.50 (before)  | 7 MB   | 46%           | 5%                     |
+| D-FINE large as bundled at 0.65      | 61 MB  | 72%           | 5%                     |
+| D-FINE medium as bundled at 0.65     | 41 MB  | 65% to 67%    | 6%                     |
+| D-FINE large at 0.65, not compressed | 124 MB | 73%           | 6%                     |
+| D-FINE medium at 0.60, uncompressed  | 78 MB  | 73%           | 6%                     |
+| YOLOX large at 0.60                  | 217 MB | 66%           | 7%                     |
+| D-FINE medium, 365 types, at 0.60    | 78 MB  | 65%           | 15%                    |
+
+- On a computer, bundled large takes about 1.5 times as long as bundled medium. Extra large (97 MB,
+  compressed the same way) finds 73% with 5% absent and takes about 2 times as long as medium.
+- RF-DETR Large (Apache 2.0) finds 73% with 5% absent, uncompressed. Its XL sizes need a paid licence.
+- Uncompressed rows stretch the photo. The bundled rows use the letterbox the app uses. They cover
+  the TensorFlow Lite 2.17 runtime on iPhone and a newer one.
+- The 365-type version named absent things too often for people who cannot check the screen.
+- Only convolutions are 8-bit. With 8-bit fully connected layers too, TensorFlow Lite 2.17 returned
+  wrong objects while a newer runtime did not. Always check a converted model on both.
+- The postinstall script gives models over 16 MB 2 threads on iPhone and 4 on Android.
+- After each check llumi rests for at least twice as long as the check took. 2 checks in a row over 1 second
+  move the phone to the next lighter model until the app closes. A failed load does the same.
+- Results stay on screen for 2.5 seconds plus the time of the last check, so a slower phone does not lose
+  its list between checks.
+- Phone speed and heat are unmeasured.
+
+“You may look sad” needs raised inner brows with lowered mouth corners. “You may look scared” needs raised
+brows, wide eyes and stretched lips. Thresholds are untested on real faces. Disgust is left out.
+
+New users see Approvals before Home. Continue asks for each access in turn and never blocks on a
+refusal. Approvals moved from Home and More to the top of Settings.
+
+The owner compared a redrawn eclipse with stars against the 2.0 glass ring and kept the 2.0 look.
+
+Small phones no longer get a side bar. Every phone has Home and Tools on top, with modes, Record and Flip
+along the bottom.

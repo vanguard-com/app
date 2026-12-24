@@ -30,14 +30,6 @@ export default function MoreSettings() {
       />
       <AccessibleButton
         navigation
-        icon="grid-outline"
-        label={strings.permissions.title}
-        hint={strings.permissions.detailHint}
-        onPress={() => router.push('/settings/permissions')}
-        testID="setting-permissions"
-      />
-      <AccessibleButton
-        navigation
         icon="information-circle-outline"
         label={strings.background.information.label}
         hint={strings.background.information.hint}

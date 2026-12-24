@@ -11,6 +11,8 @@ const movements = {
   smile: 'Smiling.',
   angry: 'You may look angry.',
   surprised: 'You may look surprised.',
+  sad: 'You may look sad.',
+  scared: 'You may look scared.',
 };
 function expressionText(value: FeedbackObservation) {
   if (value.eyesClosed) return 'Eyes appear closed.';
@@ -236,12 +238,9 @@ export const en = {
     tutorialTitle: 'Tutorial',
     nextStep: 'Next',
     screenAnnouncement: 'Welcome to llumi',
-    intro:
-      'Choose Camera to start filming, Tutorial to practise, or Approvals to choose what llumi can use.',
+    intro: 'Choose Camera to start filming or Tutorial to practise. Approvals are in Settings.',
     home: { label: 'Home', hint: 'Returns to Tutorial and Camera' },
     start: { label: 'Tutorial', hint: 'Short lessons, one per mode' },
-    approvals: { label: 'Approvals', hint: 'Explains and allows camera, microphone and Photos' },
-    needsApproval: 'Needs approval',
     skip: { label: 'Camera', hint: 'Opens the camera or helps you allow camera access' },
     again: { label: 'Listen again', hint: 'Reads this page aloud' },
     next: { label: 'Continue', hint: 'Next step' },
@@ -304,6 +303,9 @@ export const en = {
     practiceLink: { label: 'Practise the controls', hint: 'Nothing is recorded' },
     accessIntro:
       'Camera access is needed to film. The rest is optional. Choose each permission separately.',
+    firstIntro:
+      'llumi needs your approval for these 4 things. Continue asks for each one in turn. Only the camera is needed to film.',
+    firstFinish: { label: 'Continue', hint: 'Asks for each access still off, then opens Home' },
     needCamera: 'Allow the camera above to start filming.',
     accessTitle: 'Approvals',
     accessStep: (step: number, total: number) => `Access ${step} of ${total}`,
@@ -351,7 +353,7 @@ export const en = {
     audioChoice: {
       title: 'Record sound?',
       message:
-        'The microphone can pick up TalkBack or VoiceOver from the speaker. Use earphones to keep your voice, or choose video only to leave all sound out of the clip.',
+        'With microphone, wait about 3 seconds for the vibration, then speak. Only Stop stays on screen for TalkBack or VoiceOver. Double tap anywhere to stop. Without earphones, your last second is cut to remove the screen reader.',
       silent: 'Video only',
       microphone: 'Use microphone',
       cancel: 'Cancel',
@@ -653,7 +655,7 @@ export const en = {
     allow: { label: 'Allow access', hint: 'Asks your phone for permission' },
     skip: { label: 'Skip', hint: 'Continues without this access' },
     granted: 'Access allowed',
-    failed: 'Access could not be requested. Try again in Approvals on Home.',
+    failed: 'Access could not be requested. Try again in Settings, Approvals.',
     speechRequiresMic: 'Spoken commands need the microphone first.',
     optional: 'Optional.',
     manageIntro: 'Choose an access type. Your phone settings have the final say.',
@@ -774,7 +776,7 @@ export const en = {
     aboutBody:
       'llumi analyses video on your phone. Face detection by Google ML Kit may send usage data to Google. Spoken commands may use Apple or Google speech services. Optional model downloads come from Hugging Face. See the Privacy policy for details.',
     licences:
-      'Licences: MoveNet Lightning, EfficientDet-Lite2 and SmolVLM2 under Apache 2.0. Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use at ai.google.dev/gemma/terms. Google does not endorse llumi.',
+      'Licences: MoveNet Lightning, D-FINE, EfficientDet-Lite2 and SmolVLM2 under Apache 2.0. Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use at ai.google.dev/gemma/terms. Google does not endorse llumi.',
     debugEnabled: 'Debug overlay on',
     debugDisabled: 'Debug overlay off',
   },

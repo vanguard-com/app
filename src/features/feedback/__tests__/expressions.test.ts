@@ -16,6 +16,8 @@ const neutral: Movements = {
   frown: 0,
   jaw: 0,
   smile: 0,
+  innerUp: 0,
+  stretch: 0,
 };
 const tensor = (...shape: number[]) => ({ shape, dataType: 'float32' });
 const model = (inputs: number[][], outputs: number[][]) =>
@@ -80,7 +82,7 @@ it('passes the ordered XY subset, rejects low confidence and mismatched faces an
   xyz.set([12, 34, 56], 477 * 3);
   const presence = new Float32Array([20]);
   const scores = new Float32Array(52);
-  for (const i of [1, 2, 3, 19, 20, 21, 22, 25, 30, 31, 44, 45]) scores[i] = 0.75;
+  for (const i of [1, 2, 3, 19, 20, 21, 22, 25, 30, 31, 44, 45, 46, 47]) scores[i] = 0.75;
   scores[22] = 0.5;
   const blends = jest.fn((_inputs: ArrayBuffer[]) => [scores.buffer]);
   const pair = {
@@ -96,6 +98,8 @@ it('passes the ordered XY subset, rejects low confidence and mismatched faces an
     frown: 0.75,
     jaw: 0.75,
     smile: 0.75,
+    innerUp: 0.75,
+    stretch: 0.75,
   });
   const xy = new Float32Array(blends.mock.calls[0][0][0]);
   expect(xy.length).toEqual(292);
@@ -131,6 +135,8 @@ it.each([
   [{ browsDown: 0.8, wide: 0.6 }, 'angry', 'You may look angry.'],
   [{ browsUp: 0.8, wide: 0.6 }, 'surprised', 'You may look surprised.'],
   [{ browsUp: 0.8, jaw: 0.6 }, 'surprised', 'You may look surprised.'],
+  [{ innerUp: 0.7, frown: 0.6 }, 'sad', 'You may look sad.'],
+  [{ browsUp: 0.8, innerUp: 0.8, wide: 0.6, stretch: 0.6 }, 'scared', 'You may look scared.'],
 ])('combines %j into a hedged look', (scores, look, label) => {
   const movement = strongestMovement({ ...neutral, ...scores }, null, false);
   expect(movement).toBe(look);
@@ -144,6 +150,13 @@ it.each([
   expect(
     strongestMovement({ ...neutral, ...scores }, { ...neutral, ...scores }, false),
   ).toBeUndefined();
+});
+it('never describes raised inner brows or stretched lips alone', () => {
+  expect(strongestMovement({ ...neutral, innerUp: 0.9 }, null, false)).toBeUndefined();
+  expect(strongestMovement({ ...neutral, stretch: 0.9 }, null, false)).toBeUndefined();
+  expect(
+    strongestMovement({ ...neutral, browsDown: 0.8, innerUp: 0.7, frown: 0.6 }, null, false),
+  ).toBe('angry');
 });
 it('avoids misreading broad smiles as lowered brows or squints', () => {
   expect(

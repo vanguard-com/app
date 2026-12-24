@@ -13,6 +13,10 @@ Feedback uses the two unmodified TFLite files listed in `mediapipe.json` (3,508,
 
 ML Kit supplies eye and nose positions for an aligned 256-pixel crop. The existing TFLite runtime runs the 478-point mesh and then the 52-score blendshape model locally. Lumi describes a subset of visible movements. Estimates depend on face angle, occlusion and lighting. Framing continues to use its own tracking path.
 
+## D-FINE large and medium
+
+Background uses `dfine-l.tflite` (61 MB, Apache 2.0) first and `dfine-m.tflite` (41 MB) on slower phones. `dfine-l.json` and `dfine-m.json` record the official checkpoints, SHA-256 values and tensor contracts. `scripts/convert-object-model.py` converts them. Licence text is in `LICENSE-DFINE.txt`. These are modified copies: converted to TensorFlow Lite with 8-bit convolutions.
+
 ## EfficientDet-Lite2
 
-Background uses the unmodified `efficientdet-lite2.tflite` (7.2 MB, Apache 2.0) for nearby objects. `efficientdet-lite2.json` records the official TensorFlow source, SHA-256 and tensor contract. Licence text is in `LICENSE-EfficientDet.txt`. Restore the exact model with `node scripts/install-object-model.cjs`. `docs/DECISIONS.md` lists its measured accuracy against the model it replaced.
+The slowest phones use the unmodified `efficientdet-lite2.tflite` (7.2 MB, Apache 2.0) for nearby objects. `efficientdet-lite2.json` records the official TensorFlow source, SHA-256 and tensor contract. Licence text is in `LICENSE-EfficientDet.txt`. Restore the exact model with `node scripts/install-object-model.cjs`. `docs/DECISIONS.md` lists its measured accuracy against the model it replaced.
