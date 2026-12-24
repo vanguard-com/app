@@ -1,3 +1,4 @@
+import { MIN_GUIDE_INTERVAL_MS } from '@/cues/guideTones';
 import { defaultShot, type Composition } from './composition';
 /** Pure framing logic. All boxes use normalized, visible-preview coordinates, without clamping. */
 export interface Box {
@@ -18,7 +19,6 @@ export interface Framing {
   status: 'good' | 'adjust' | 'problem';
   edges: ('left' | 'right' | 'top' | 'bottom')[];
   pan: number;
-  frequency: number;
   intervalMs: number;
   box: Box | null;
   /** Where to move the phone after the face leaves the picture. */
@@ -70,7 +70,6 @@ export function analyseBox(
     status: 'adjust',
     edges: [],
     pan: 0,
-    frequency: 440,
     intervalMs: 900,
     box: null,
   };
@@ -127,8 +126,7 @@ export function analyseBox(
     edges,
     box,
     pan: state === 'left' ? -1 : state === 'right' ? 1 : 0,
-    frequency: state === 'up' ? 880 : state === 'down' ? 220 : 440,
-    intervalMs: 180 + clamp(Math.hypot(dx, dy) / 0.7, 0, 1) * 720,
+    intervalMs: MIN_GUIDE_INTERVAL_MS + clamp(Math.hypot(dx, dy) / 0.7, 0, 1) * 600,
   };
 }
 

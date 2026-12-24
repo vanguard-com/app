@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { DeviceMotion } from 'expo-sensors';
 
 import { cues, speakAndWait } from '@/cues';
+import { GUIDE_TONES, MIN_GUIDE_INTERVAL_MS } from '@/cues/guideTones';
 import { strings } from '@/i18n';
 
 import { LightScan, type ScanResult } from './scan';
@@ -103,14 +104,13 @@ export function useLightScan(active: boolean, idle: boolean) {
       const next = model.current.tick(Date.now());
       publish(next);
       if (next.phase !== 'guiding') return;
-      const interval = 180 + Math.min(1, Math.abs(next.turn) / 180) * 720;
+      const interval = MIN_GUIDE_INTERVAL_MS + Math.min(1, Math.abs(next.turn) / 180) * 600;
       if (
         Date.now() - lastTone >= interval &&
         cues.guideTone(
           {
-            frequency: 440,
+            ...GUIDE_TONES[next.turn < 0 ? 'left' : 'right'],
             pan: Math.max(-1, Math.min(1, next.turn / 90)),
-            durationS: 0.08,
           },
           'lighting',
         )

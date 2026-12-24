@@ -9,6 +9,7 @@ import {
 import { applyAudioSession } from '@/audio/audioSession';
 import { cues, waitForPreviewAudio } from '@/cues';
 import { useSession, type RecordingInfo } from '@/store/sessionStore';
+import { useSettings } from '@/store/settingsStore';
 
 import { deleteRecording, keepRecording, saveToPhotos, trimRecording } from './files';
 
@@ -179,10 +180,12 @@ export function useRecorder(micAllowed: boolean, callbacks: RecorderCallbacks, a
                 : base;
             releaseAudio();
             setPhase('stopping');
-            const saved = await saveToPhotos(uri, false, attempt.photos.signal);
-            // Leaving during a save is not evidence that Photos permission was denied.
-            if (saved === 'saved' || !attempt.photos.signal.aborted) info.autoSaveResult = saved;
-            info.savedToPhotos = saved === 'saved';
+            if (useSettings.getState().autoSave) {
+              const saved = await saveToPhotos(uri, false, attempt.photos.signal);
+              // Leaving during a save is not evidence that Photos permission was denied.
+              if (saved === 'saved' || !attempt.photos.signal.aborted) info.autoSaveResult = saved;
+              info.savedToPhotos = saved === 'saved';
+            }
             setLastRecording(info);
             complete(attempt);
             if (mounted.current) {
@@ -216,7 +219,7 @@ export function useRecorder(micAllowed: boolean, callbacks: RecorderCallbacks, a
         attempt.startedAt = Date.now();
         markStarted(attempt.startedAt);
         applyAudioSession();
-        if (videoOnly && !hasAudio) cues.configure({ guidedVideoOnly: true });
+        if (!hasAudio) cues.configure({ guidedVideoOnly: true });
         callbacksRef.current.onStarted(hasAudio);
       } catch (error) {
         if (attempt.cancelled) complete(attempt);

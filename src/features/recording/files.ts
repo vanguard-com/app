@@ -2,10 +2,12 @@ import { Directory, File, Paths } from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library/legacy';
 
 import { ensurePhotosPermission } from '@/features/permissions/permissions';
+import { useRecordingHistory } from '@/store/recordingHistory';
+import type { RecordingInfo } from '@/store/sessionStore';
 import { useSettings } from '@/store/settingsStore';
 import { keepVideoStart } from '../../../modules/lumi-video-trim';
 
-// Recordings live in the app's documents folder until saved to Photos or retaken.
+// Recordings live in the app's documents folder until retaken or deleted.
 const RECORDINGS_DIR = 'recordings';
 
 function toUri(path: string): string {
@@ -41,6 +43,20 @@ export function deleteRecording(uri: string): void {
     if (file.exists) file.delete();
   } catch (error) {
     console.warn('Could not delete recording', error);
+  }
+}
+
+/** A clip still waiting for Save, Share or Retake, e.g. after llumi closed on the Review screen. */
+export function unsavedRecording(): RecordingInfo | null {
+  const last = useRecordingHistory.getState().recordings[0];
+  if (!last || last.savedToPhotos) return null;
+  try {
+    // iOS can move the app's folder during an update, so look the clip up by name.
+    const file = new File(Paths.document, RECORDINGS_DIR, last.uri.split('/').pop() ?? '');
+    return file.exists ? { ...last, uri: file.uri } : null;
+  } catch (error) {
+    console.warn('Could not look for an unsaved recording', error);
+    return null;
   }
 }
 

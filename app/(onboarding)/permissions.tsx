@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { VisionCamera } from 'react-native-vision-camera';
 import { AccessibleButton, Screen, ScreenHeader } from '@/components';
 import { cues } from '@/cues';
-import { finishOnboarding, nextOnboarding } from '@/features/onboarding/navigation';
+import { finishOnboarding } from '@/features/onboarding/navigation';
 import { HomeButton } from '@/features/onboarding/HomeButton';
 import { useNarration } from '@/features/onboarding/useNarration';
 import { useSettings } from '@/store/settingsStore';
@@ -16,17 +16,13 @@ import { useTheme } from '@/theme';
 
 export default function PermissionSetup() {
   const [busy, setBusy] = useState(false);
-  const { replay, quick, first } = useLocalSearchParams<{
-    replay?: string;
-    quick?: string;
-    first?: string;
-  }>();
+  const { first } = useLocalSearchParams<{ first?: string }>();
   const firstRun = first === '1';
   const job = useRef<AbortController | null>(null);
   useEffect(() => () => job.current?.abort(), []);
   const { colors, typography, spacing } = useTheme();
   const t = strings.onboarding;
-  const action = firstRun ? t.firstFinish : quick === '1' ? t.finish : t.practiceLink;
+  const action = firstRun ? t.firstFinish : t.finish;
   const intro = firstRun ? t.firstIntro : t.accessIntro;
   const narration = useNarration('access.intro', intro);
   const finishFirstRun = async () => {
@@ -64,7 +60,7 @@ export default function PermissionSetup() {
             void finishFirstRun();
             return;
           }
-          if (quick === '1' && VisionCamera.cameraPermissionStatus !== 'authorized') {
+          if (VisionCamera.cameraPermissionStatus !== 'authorized') {
             cues.say({
               id: 'access.required',
               category: 'system',
@@ -74,8 +70,7 @@ export default function PermissionSetup() {
             return;
           }
           useSettings.getState().update({ permissionsReviewed: true });
-          if (quick === '1') finishOnboarding(false);
-          else nextOnboarding('/practice', replay === '1');
+          finishOnboarding();
         }}
         testID="permission-next"
       />

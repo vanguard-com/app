@@ -28,6 +28,8 @@ export interface Settings {
   /** 0..1 */
   cueVolume: number;
   recordingCues: RecordingCueMode;
+  /** Add every finished video to Photos without asking. */
+  autoSave: boolean;
   autoLens: boolean;
   reverseSelfieCues: boolean;
   /** Seconds between spoken elapsed time while recording. 0 = off. */
@@ -54,8 +56,9 @@ export const defaultSettings: Settings = {
   cueType: 'both',
   voiceRate: 1,
   cueVolume: 0.8,
-  // Default to audible guidance on earphones and vibration on the speaker.
+  // With a microphone: vibration, plus sound only if earphones are in. Without one: sound aloud.
   recordingCues: 'earphonesOnly',
+  autoSave: false,
   autoLens: true,
   reverseSelfieCues: false,
   elapsedTimeInterval: 30,

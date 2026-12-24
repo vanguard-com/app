@@ -2,6 +2,7 @@ import * as Native from 'react-native';
 import { fireEvent } from '@testing-library/react-native';
 import { useRef } from 'react';
 import * as Reanimated from 'react-native-reanimated';
+import { router } from 'expo-router';
 import { act, renderRouter, screen } from 'expo-router/testing-library';
 import { useVideoOutput } from 'react-native-vision-camera';
 import { cues } from '@/cues';
@@ -32,6 +33,7 @@ jest.mock('@/features/recording/files', () => ({
   keepRecording: jest.fn(() => 'file:///documents/clip.mp4'),
   saveToPhotos: jest.fn(async () => 'denied'),
   deleteRecording: jest.fn(),
+  unsavedRecording: jest.fn(() => null),
 }));
 jest.mock('@/features/recording/share', () => ({ shareRecording: jest.fn(async () => 'opened') }));
 jest.mock('@/cues', () => ({
@@ -69,6 +71,7 @@ beforeEach(() => {
 
 // This path mounts the full router, camera, review and share sheet on a cold CI worker.
 it('keeps the video before saving to Photos, then reaches Review and hands the local file to sharing', async () => {
+  useSettings.getState().update({ autoSave: true });
   let captured!: (path: string) => Promise<void>;
   const recorder = {
     startRecording: jest.fn(async (done) => {
@@ -175,6 +178,50 @@ it('saves once, updates history, and retakes without removing the Photos copy', 
   expect(deleteRecording).toHaveBeenCalledWith(info.uri);
   expect(useSession.getState().lastRecording).toBeNull();
   expect(useRecordingHistory.getState().recordings).toEqual([]);
+});
+
+it('asks before Retake or Back loses an unsaved video, then does what was chosen', async () => {
+  const alert = jest.spyOn(Native.Alert, 'alert').mockImplementation(() => {});
+  try {
+    const view = renderRouter('./app', { initialUrl: '/welcome' });
+    await act(async () => {});
+    act(() => router.push('/review'));
+    const choose = async (label: string) => {
+      const button = alert.mock.calls.at(-1)![2]!.find((choice) => choice.text === label)!;
+      await act(async () => button.onPress?.());
+    };
+    command({ type: 'retakeVideo' });
+    fireEvent.press(screen.getByTestId('review-retake'));
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert.mock.calls[0][0]).toBe('Video not saved');
+    expect(alert.mock.calls[0][2]!.map((choice) => choice.text)).toEqual([
+      'Cancel',
+      'Delete video',
+      'Save to Photos',
+    ]);
+    await choose('Cancel');
+    expect(deleteRecording).not.toHaveBeenCalled();
+    // A refused save must keep both the clip and this screen.
+    act(() => router.back());
+    expect(alert).toHaveBeenCalledTimes(2);
+    await choose('Save to Photos');
+    expect(view.getPathname()).toBe('/review');
+    expect(useSession.getState().lastRecording?.uri).toBe(info.uri);
+    jest.mocked(saveToPhotos).mockResolvedValue('saved');
+    act(() => router.back());
+    await choose('Save to Photos');
+    expect(view.getPathname()).toBe('/welcome');
+    expect(deleteRecording).not.toHaveBeenCalled();
+    act(() => useSession.getState().setLastRecording(info));
+    act(() => router.push('/review'));
+    act(() => router.back());
+    await choose('Delete video');
+    expect(view.getPathname()).toBe('/welcome');
+    expect(deleteRecording).toHaveBeenCalledWith(info.uri);
+    expect(useSession.getState().lastRecording).toBeNull();
+  } finally {
+    alert.mockRestore();
+  }
 });
 
 it('cancels a pending share launch if Review unmounts before the sheet opens', async () => {

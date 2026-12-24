@@ -1,4 +1,5 @@
 import type { FeedbackObservation } from '@/features/feedback/model';
+import type { LightingState } from '@/features/lighting/model';
 import type { VoiceSummary } from '@/features/feedback/recordedVoice';
 
 const movements = {
@@ -244,63 +245,35 @@ export const en = {
     skip: { label: 'Camera', hint: 'Opens the camera or helps you allow camera access' },
     again: { label: 'Listen again', hint: 'Reads this page aloud' },
     next: { label: 'Continue', hint: 'Next step' },
-    skipLessons: { label: 'Approvals', hint: 'Skips the remaining lessons' },
     lesson: (step: number, total: number) => `Lesson ${step} of ${total}`,
     lessons: [
       {
         title: 'Camera controls',
-        text: 'Swipe the bar to choose a mode. Tap Record to start and again to stop. Tap the preview to hear what to do.',
-        actions: ['Try Record', 'Stop practice recording'],
-        responses: ['Practice recording. Tap again to stop.', 'Stopped. Nothing was saved.'],
+        text: 'Swipe the bar to choose a mode. Tap Record to start and again to stop. A volume key works too, unless your screen reader uses it. Tap the preview to hear what to do.',
+        example: ['Recording.', 'Stopped.'],
       },
       {
         title: 'Framing mode',
-        text: 'Beeps start if you stay off target for four seconds. Move the phone towards the beep: high means raise, low means lower. A chime means your face is in frame.',
-        actions: ['Try a framing cue', 'Practise moving left'],
-        responses: ['Move phone left.', 'Face in frame.'],
+        text: 'Beeps tell you where to move the phone. 1 beep is left, 2 is right, high is up, low is down. 3 quick beeps mean closer or further. When your microphone records, llumi vibrates instead.',
+        example: ['Move left.', 'Move right.', 'Move up.', 'Move down.', 'Face in frame.'],
       },
       {
         title: 'Lighting mode',
         text: 'llumi checks the light on your face and in the room. To find brighter light, choose Light scan in Tools.',
-        actions: ['Try a light check', 'Practise facing the light'],
-        responses: ['Light behind you. Turn to face the light.', 'Lighting good.'],
+        example: ['Light behind you. Turn to face the light.', 'Lighting good.'],
       },
       {
         title: 'Feedback mode',
         text: 'llumi describes how your face and posture look. Face the camera on your own. Calibrate face learns your resting face.',
-        actions: ['Try a posture tip', 'Practise turning off posture tips'],
-        responses: ['Sit up straight.', 'Practice tip off. Your settings are unchanged.'],
+        example: ['Smiling.', 'Sit up straight.'],
       },
       {
         title: 'Background mode',
         text: 'llumi reads out objects around you. Tap the preview to hear them again. For more detail, choose Describe scene in Tools.',
-        actions: ['Try an object list', 'Try Describe'],
-        responses: [
-          'Example. Chair and window.',
-          'Example. A chair stands beside a sunlit window.',
-        ],
+        example: ['In view: chair on the left, laptop in the centre.'],
       },
     ],
-    example: 'Practice example',
-    simulation: 'Try the example below. No camera or recording is used.',
-    practice: {
-      title: 'Practice the controls',
-      intro: 'Try the Record button. Nothing is recorded or saved.',
-      volume: 'A volume key also works, unless your screen reader uses it.',
-      cameraNeeded: 'On iPhone, volume keys need camera access. Use the screen button.',
-      waitPreview: 'Starting the camera for volume keys. The screen button works now.',
-      previewFailed: 'Camera preview unavailable. Use the screen button.',
-      noVolume: 'Volume keys are not supported on this phone. Use the screen button.',
-      idle: 'Practice is stopped',
-      recording: 'Practice is running',
-      start: { label: 'Try the record button', hint: 'Nothing is saved' },
-      stop: { label: 'Try the stop button', hint: 'Stops the practice' },
-      started: 'Practice started.',
-      stopped: 'Practice stopped.',
-      progress: (button: boolean, volume: boolean) =>
-        `${button ? 'Screen button tried.' : 'Screen button not tried yet.'} ${volume ? 'Volume key tried.' : 'Volume key not tried yet.'}`,
-    },
-    practiceLink: { label: 'Practise the controls', hint: 'Nothing is recorded' },
+    hearExample: { label: 'Hear example', hint: 'Plays what this mode sounds like' },
     accessIntro:
       'Camera access is needed to film. The rest is optional. Choose each permission separately.',
     firstIntro:
@@ -309,8 +282,7 @@ export const en = {
     needCamera: 'Allow the camera above to start filming.',
     accessTitle: 'Approvals',
     accessStep: (step: number, total: number) => `Access ${step} of ${total}`,
-    finish: { label: 'Open camera', hint: 'Finishes setup' },
-    replayFinish: { label: 'Finish tutorial', hint: 'Returns to settings' },
+    finish: { label: 'Open camera', hint: 'Opens the camera or helps you allow camera access' },
   },
 
   camera: {
@@ -353,7 +325,7 @@ export const en = {
     audioChoice: {
       title: 'Record sound?',
       message:
-        'With microphone, wait about 3 seconds for the vibration, then speak. Only Stop stays on screen for TalkBack or VoiceOver. Double tap anywhere to stop. Without earphones, your last second is cut to remove the screen reader.',
+        'Video only plays beeps and speech, and saves no sound. With microphone, wait about 3 seconds for the vibration, then speak. Only Stop stays on screen for TalkBack or VoiceOver. Double tap anywhere to stop. Without earphones, your last second is cut to remove the screen reader.',
       silent: 'Video only',
       microphone: 'Use microphone',
       cancel: 'Cancel',
@@ -391,7 +363,7 @@ export const en = {
     selected: (name: string) => `${name} selected`,
     faceOnly: 'Only face tracking is available for now.',
     guidanceHelp:
-      'In Tone and voice, beeps help after four seconds of the same correction. In Tone only, they start immediately. Keep your head still. Slide the phone towards the beep. Right ear means slide right, left ear means slide left. A high beep means raise the phone. A low beep means lower it. Faster beeps mean you’re closer. A chime and vibration confirm your shot.',
+      'In Tone and voice, beeps help after four seconds of the same correction. In Tone only, they start immediately. Keep your head still and move the phone. 1 beep means left. 2 beeps mean right. A high beep means up. A low beep means down. 3 quick beeps mean closer or further. Faster signals mean you’re nearly there. A chime and vibration confirm your shot.',
   },
 
   shot: {
@@ -435,6 +407,8 @@ export const en = {
       back: 'Move phone back.',
       closer: 'Move phone closer.',
     },
+    searchingBack:
+      'Face not found. You are on the back camera. To film yourself, choose Flip camera.',
     lastSeen: {
       left: 'Face last seen on the left. Move phone left.',
       right: 'Face last seen on the right. Move phone right.',
@@ -457,8 +431,12 @@ export const en = {
     retryCalibration: 'Could not calibrate. Face the camera on your own and try again.',
     basic: 'Detailed facial movements unavailable. Basic cues still work.',
     expression: (value: FeedbackObservation) => (value.eyesClosed ? null : expressionText(value)),
-    status: (value: FeedbackObservation, _pose?: string) => {
-      if (!value || typeof value !== 'object') return 'Looking for your face.';
+    status: (value: FeedbackObservation, facing?: 'front' | 'back') => {
+      const looking =
+        facing === 'back'
+          ? 'Looking for your face. You are on the back camera. To film yourself, choose Flip camera.'
+          : 'Looking for your face.';
+      if (!value || typeof value !== 'object') return looking;
       const parts = [
         value.eyeContact === null ? '' : value.eyeContact ? 'Facing camera.' : 'Look at camera.',
         expressionText(value),
@@ -470,7 +448,7 @@ export const en = {
               ? 'Sit up straight.'
               : '',
       ].filter(Boolean);
-      return parts.length ? parts.join(' ') : 'Looking for your face.';
+      return parts.length ? parts.join(' ') : looking;
     },
     cues: {
       eyesClosed: 'Eyes appear closed.',
@@ -525,6 +503,10 @@ export const en = {
       shadowBottom: 'Shadow under your face. Tilt your head up slightly.',
       good: 'Lighting good.',
     },
+    describe: (state: LightingState, facing: 'front' | 'back'): string =>
+      state === 'needsFace' && facing === 'back'
+        ? 'Face not found. You are on the back camera. Checking overall brightness.'
+        : en.lighting.states[state],
     scan: { label: 'Light scan', hint: 'Finds a brighter direction as you turn' },
     cancelScan: { label: 'Cancel scan', hint: 'Stops the light scan' },
     scanIdleOnly: 'Light scan works when you are not recording.',
@@ -547,7 +529,14 @@ export const en = {
     title: 'Review',
     screenAnnouncement: 'Review',
     empty: 'No recording yet',
-    nextSteps: 'Play, Retake, Save or Share.',
+    nextSteps: 'Not saved yet. Play, Retake, Save or Share.',
+    unsaved: {
+      title: 'Video not saved',
+      message: 'Save it to Photos to keep it.',
+      save: 'Save to Photos',
+      delete: 'Delete video',
+      stay: 'Cancel',
+    },
     noAudio: 'This video has no recorded sound.',
     play: { label: 'Play', hint: 'Plays the video' },
     share: {
@@ -735,11 +724,12 @@ export const en = {
     posture: { label: 'Posture' },
     voice: { label: 'Voice' },
     recordingAudioHelp:
-      'Use earphones for spoken guidance while recording your voice. Without earphones, the microphone can pick up TalkBack or VoiceOver. Video only keeps guidance on and saves no audio. Vibration and Pause cues still record your microphone.',
+      'With your microphone on, llumi vibrates, so beeps stay out of your video. Earphones add sound but are optional. Video only plays beeps aloud and saves no sound. Without earphones, your video can pick up TalkBack or VoiceOver.',
+    autoSave: { label: 'Save videos to Photos automatically' },
     recordingCues: {
       label: 'Recording sound',
       values: {
-        earphonesOnly: 'Earphone cues',
+        earphonesOnly: 'Vibration, or sound in earphones',
         videoOnly: 'Video only with cues',
         pause: 'Pause cues',
         vibration: 'Vibration only',
@@ -747,7 +737,7 @@ export const en = {
     },
     autoLens: { label: 'Auto lens switching' },
     elapsedTime: {
-      label: 'Announce time in earphones',
+      label: 'Announce time while filming',
       values: { off: 'Off', s30: 'Every 30 seconds', s60: 'Every minute' },
     },
     voiceCommandsWhileRecording: { label: 'Voice commands while recording' },
@@ -758,7 +748,7 @@ export const en = {
     replayTutorial: { label: 'Replay tutorial', hint: 'Plays the lessons again' },
     reverseSelfie: 'Reverse selfie left and right cues',
     reverseSelfieHelp:
-      'Keep your head still and slide the phone towards the beep. If this consistently moves your face farther from the target, reverse the front camera’s spoken directions and beeps.',
+      'Keep your head still and move the phone as directed. If this consistently moves your face farther from the target, reverse the front camera’s spoken directions and beeps.',
     framing: {
       label: 'Framing preferences',
       hint: 'Lens switching and safe zone',

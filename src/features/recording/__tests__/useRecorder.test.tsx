@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import { useVideoOutput, type Recorder } from 'react-native-vision-camera';
 import { cues, waitForPreviewAudio } from '@/cues';
 import { useSession } from '@/store/sessionStore';
+import { useSettings } from '@/store/settingsStore';
 import { deleteRecording, keepRecording, saveToPhotos, trimRecording } from '../files';
 import { useRecorder, type RecorderCallbacks } from '../useRecorder';
 
@@ -47,6 +48,8 @@ beforeEach(() => {
     onFinished: jest.fn(),
     onError: jest.fn(),
   };
+  useSettings.getState().reset();
+  useSettings.getState().update({ autoSave: true });
   useSession.getState().stopRecording();
   useSession.getState().setLastRecording(null);
   native = {
@@ -425,4 +428,43 @@ describe('cutting the screen reader off the end', () => {
     expect(saveToPhotos).toHaveBeenCalledTimes(1);
     expect(callbacks.onError).not.toHaveBeenCalled();
   });
+});
+
+it('leaves Photos alone unless automatic saving is on', async () => {
+  useSettings.getState().update({ autoSave: false });
+  const { result } = mount();
+  await act(async () => {
+    await result.current.start();
+  });
+  await act(async () => {
+    finished('/temporary/kept.mp4');
+  });
+  expect(saveToPhotos).not.toHaveBeenCalled();
+  expect(useSession.getState().lastRecording).toMatchObject({
+    uri: 'file:///documents/clip.mp4',
+    savedToPhotos: false,
+  });
+  expect(callbacks.onFinished).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  { mic: false, videoOnly: false, aloud: true },
+  { mic: false, videoOnly: true, aloud: true },
+  { mic: true, videoOnly: true, aloud: true },
+  { mic: true, videoOnly: false, aloud: false },
+])('plays guidance aloud only without a microphone track: %j', async (take) => {
+  const { result } = mount(take.mic);
+  let start!: Promise<void>;
+  act(() => {
+    start = result.current.start(take.videoOnly);
+  });
+  await act(async () => {
+    result.current.onConfigured();
+    await start;
+  });
+  expect(useSession.getState().isRecording).toBe(true);
+  const flags = jest
+    .mocked(cues.configure)
+    .mock.calls.flatMap(([state]) => state.guidedVideoOnly ?? []);
+  expect(flags.at(-1)).toBe(take.aloud);
 });

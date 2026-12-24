@@ -24,20 +24,28 @@ export default function RecordingSettings() {
   const recordingCues = useSettings((s) => s.recordingCues);
   const interval = useSettings((s) => s.elapsedTimeInterval);
   const voiceWhileRecording = useSettings((s) => s.voiceCommandsWhileRecording);
+  const autoSave = useSettings((s) => s.autoSave);
   const update = useSettings((s) => s.update);
 
   return (
     <Screen>
       <ScreenHeader title={t.groups.camera.label} />
       <AdjustableRow
-        icon="headset-outline"
+        icon="volume-high-outline"
         label={t.recordingCues.label}
         valueText={t.recordingCues.values[recordingCues]}
         onIncrement={() => update({ recordingCues: nextInCycle(CUE_MODES, recordingCues, 1) })}
         onDecrement={() => update({ recordingCues: nextInCycle(CUE_MODES, recordingCues, -1) })}
         testID="setting-recording-cues"
       />
-      <InfoCard icon="headset-outline" title={t.recordingAudioHelp} />
+      <InfoCard icon="volume-high-outline" title={t.recordingAudioHelp} />
+      <ToggleRow
+        icon="images-outline"
+        label={t.autoSave.label}
+        value={autoSave}
+        onChange={(value) => update({ autoSave: value })}
+        testID="setting-auto-save"
+      />
       <AccessibleButton
         navigation
         icon="scan-outline"

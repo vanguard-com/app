@@ -227,7 +227,7 @@ export default function CameraScreen() {
             scan.result.turn < 0 ? 'left' : 'right',
             Math.round(Math.abs(scan.result.turn)),
           )
-        : strings.lighting.states[lighting.result.state];
+        : strings.lighting.describe(lighting.result.state, facing);
   const guidanceText =
     mode === 'background'
       ? background.summary()
@@ -238,7 +238,7 @@ export default function CameraScreen() {
             ? strings.feedback.off
             : feedback.calibrating
               ? strings.feedback.relax
-              : strings.feedback.status(feedback.observation, feedback.poseStatus) +
+              : strings.feedback.status(feedback.observation, facing) +
                 (feedback.limited ? ' ' + strings.feedback.basic : '')
           : framing.statusText;
   // Speak stable results automatically. Tap the preview for immediate status.

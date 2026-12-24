@@ -1,45 +1,88 @@
-import { useState } from 'react';
-import { Image, Text, View, useWindowDimensions } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import { cues } from '@/cues';
-import { AccessibleButton, Icon, Screen, ScreenHeader } from '@/components';
-import { nextOnboarding } from '@/features/onboarding/navigation';
+import { GUIDE_TONES, type GuideDirection } from '@/cues/guideTones';
+import type { Earcon } from '@/cues/types';
+import { AccessibleButton, Icon, Screen, ScreenHeader, type IconName } from '@/components';
+import { finishOnboarding } from '@/features/onboarding/navigation';
 import { HomeButton } from '@/features/onboarding/HomeButton';
 import { useNarration } from '@/features/onboarding/useNarration';
 import { strings } from '@/i18n';
 import { useTheme } from '@/theme';
 
+const ICONS: readonly IconName[] = [
+  'videocam-outline',
+  'scan-outline',
+  'sunny-outline',
+  'pulse-outline',
+  'image-outline',
+];
+/** The real sound for each line of a lesson's example, in the same order as its text. */
+const SOUNDS: readonly (readonly { tone?: GuideDirection; earcon?: Earcon }[])[] = [
+  [{ earcon: 'start' }, { earcon: 'stop' }],
+  [{ tone: 'left' }, { tone: 'right' }, { tone: 'up' }, { tone: 'down' }, { earcon: 'chime' }],
+];
+
 export default function Tutorial() {
   const [step, setStep] = useState(0);
-  const [attempt, setAttempt] = useState(0);
+  const [played, setPlayed] = useState(false);
+  const example = useRef({ run: 0, timer: undefined as ReturnType<typeof setTimeout> | undefined });
+  const stopExample = useCallback(() => {
+    example.current.run++;
+    clearTimeout(example.current.timer);
+    cues.clearIds(['tutorial.example']);
+  }, []);
+  useEffect(() => stopExample, [stopExample]);
+  useFocusEffect(useCallback(() => stopExample, [stopExample]));
   const go = (index: number) => {
-    setAttempt(0);
+    stopExample();
+    setPlayed(false);
     setStep(index);
   };
-  const { replay } = useLocalSearchParams<{ replay?: string }>();
   const t = strings.onboarding,
-    lesson = t.lessons[step];
-  const { width, height } = useWindowDimensions();
+    lesson = t.lessons[step],
+    last = step === t.lessons.length - 1;
   const { colors, typography, spacing } = useTheme();
   const progress = t.lesson(step + 1, t.lessons.length);
   const narration = useNarration(
     `tutorial.lesson.${step}`,
-    `${progress}. ${lesson.title}. ${lesson.text} ${t.simulation} ${lesson.actions[0]}.`,
+    `${progress}. ${lesson.title}. ${lesson.text}`,
   );
-  const tryExample = () => {
+  // Say what each sound means, then play that sound.
+  const hearExample = () => {
     narration.stop();
-    const action = attempt % 2;
-    setAttempt(action + 1);
-    cues.say({
-      id: 'tutorial.lesson.' + step,
-      category: 'system',
-      force: true,
-      text: lesson.responses[action],
-      earcon: step === 0 ? (action ? 'stop' : 'start') : step === 1 && action ? 'chime' : undefined,
-      haptic: step === 1 && action ? 'single' : undefined,
-    });
+    stopExample();
+    setPlayed(true);
+    const run = example.current.run;
+    const later = (action: () => void, ms: number) => {
+      example.current.timer = setTimeout(() => {
+        if (example.current.run === run) action();
+      }, ms);
+    };
+    const play = (index: number) => {
+      if (index >= lesson.example.length) return;
+      const sound = SOUNDS[step]?.[index];
+      const next = () => play(index + 1);
+      cues.say({
+        id: 'tutorial.example',
+        category: 'system',
+        force: true,
+        text: lesson.example[index],
+        earcon: sound?.earcon,
+        onFinished: () => {
+          const tone = sound?.tone;
+          if (!tone) later(next, 400);
+          else
+            later(() => {
+              cues.guideTone(GUIDE_TONES[tone]);
+              later(next, 1000);
+            }, 150);
+        },
+      });
+    };
+    play(0);
   };
-  const practice = () => nextOnboarding('/permissions', replay === '1');
   return (
     <Screen key={step}>
       <ScreenHeader
@@ -70,30 +113,17 @@ export default function Tutorial() {
         {progress}
       </Text>
       <View style={{ alignItems: 'center', justifyContent: 'center', marginVertical: spacing.md }}>
-        {step <= 1 ? (
-          <Image
-            accessible={false}
-            resizeMode="contain"
-            source={require('../../assets/midnight/headphones.png')}
-            style={{ width: '100%', height: Math.min(260, (width - 48) * 0.66, height * 0.23) }}
-          />
-        ) : (
-          <View
-            style={{
-              padding: spacing.xl,
-              borderRadius: 110,
-              backgroundColor: colors.surface,
-              borderColor: colors.divider,
-              borderWidth: 1,
-            }}
-          >
-            <Icon
-              name={step === 2 ? 'sunny-outline' : step === 3 ? 'pulse-outline' : 'image-outline'}
-              size={80}
-              color={colors.accent}
-            />
-          </View>
-        )}
+        <View
+          style={{
+            padding: spacing.xl,
+            borderRadius: 110,
+            backgroundColor: colors.surface,
+            borderColor: colors.divider,
+            borderWidth: 1,
+          }}
+        >
+          <Icon name={ICONS[step]} size={80} color={colors.accent} />
+        </View>
       </View>
       <Text
         accessibilityRole="header"
@@ -111,46 +141,51 @@ export default function Tutorial() {
         testID="tutorial-example"
         style={[
           typography.label,
-          {
-            textAlign: 'center',
-            color: attempt ? colors.accent : colors.textSecondary,
-            marginVertical: spacing.md,
-          },
+          { textAlign: 'center', color: colors.accent, marginVertical: spacing.md },
         ]}
       >
-        {attempt ? lesson.responses[attempt - 1] : t.simulation}
+        {played ? lesson.example.join(' ') : ''}
       </Text>
       <AccessibleButton
-        variant="primary"
+        variant={last ? undefined : 'primary'}
         icon="volume-high-outline"
-        label={lesson.actions[attempt % 2]}
-        hint={t.simulation}
-        onPress={tryExample}
+        label={t.hearExample.label}
+        hint={t.hearExample.hint}
+        onPress={hearExample}
         testID="tutorial-try"
       />
-      <AccessibleButton
-        variant="plain"
-        label={step === t.lessons.length - 1 ? t.skipLessons.label : t.nextStep}
-        hint={t.next.hint}
-        onPress={() => (step === t.lessons.length - 1 ? practice() : go(step + 1))}
-        testID="tutorial-next"
-      />
+      {last ? (
+        <AccessibleButton
+          variant="primary"
+          icon="camera-outline"
+          label={t.finish.label}
+          hint={t.finish.hint}
+          onPress={() => {
+            narration.stop();
+            stopExample();
+            finishOnboarding();
+          }}
+          testID="tutorial-camera"
+        />
+      ) : (
+        <AccessibleButton
+          variant="plain"
+          label={t.nextStep}
+          hint={t.next.hint}
+          onPress={() => go(step + 1)}
+          testID="tutorial-next"
+        />
+      )}
       <AccessibleButton
         icon="play-outline"
         label={t.again.label}
         hint={t.again.hint}
-        onPress={narration.replay}
+        onPress={() => {
+          stopExample();
+          narration.replay();
+        }}
         testID="tutorial-repeat"
       />
-      {step < t.lessons.length - 1 ? (
-        <AccessibleButton
-          icon="settings-outline"
-          label={t.skipLessons.label}
-          hint={t.skipLessons.hint}
-          onPress={practice}
-          testID="tutorial-skip"
-        />
-      ) : null}
     </Screen>
   );
 }

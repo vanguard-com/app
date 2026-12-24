@@ -39,7 +39,7 @@ this script.
 
 1. Open Lumi after an update and after a fresh install. The start screen must show Camera, Tutorial, Settings and the installed version. Cycle Appearance through Midnight, Light and Device colours. Relaunch and verify the choice persists. On a fresh install, Approvals must open first. Continue must ask for camera, microphone, speech and Photos one at a time, then open Home, even if you refuse some.
 2. Check that Approvals is first in Settings and absent from Home. Tap Camera with access denied. Check that camera, microphone, speech and Photos have separate explanations and choices on one page. Only camera access is required to film.
-3. Return Home. Open Tutorial and try an example. Return Home from a later lesson, the access screen and practice. Verify both start buttons every time.
+3. Return Home. Open Tutorial and try an example. Return Home from a later lesson. Verify both start buttons every time. Finish lesson 5 and check that Open camera opens the camera.
 4. Open Camera with permission, return Home and open Camera again. Check that no recording starts and no permission dialog repeats.
 
 ### 0.3 Camera with a screen reader
@@ -64,11 +64,11 @@ On tall portrait screens, check Home and Tools at the top, four modes in a horiz
    Detailed). With TalkBack: double tap steps forward. Expected value spoken each time.
 3. Change Voice speed and Cue volume. Expected: percentage spoken.
 4. Live feedback: switch says "on" / "off" when toggled. "Choose feedback types" shows 4 switches.
-5. Camera and recording: 2 adjustable rows, 2 switches.
+5. Camera and recording: 2 adjustable rows, 2 switches, 1 link.
 6. Fully close Lumi, reopen, return to Settings. Expected: all changes kept.
 7. More > About. Tap the version text 5 times quickly. Expected: "Debug overlay on". 5 more times:
    "Debug overlay off".
-8. More > Replay tutorial. Lessons lead through access review and practice. Finish tutorial returns to More without resetting preferences or the previous clip.
+8. More > Replay tutorial. Without earphones, play Hear example in Framing mode and tell the 4 directions apart by sound. Open camera ends the lessons without resetting preferences or the previous clip.
 9. More > Privacy policy. Expected: browser opens the policy page.
 
 ### 0.6 Visual checks (screen reader off)
@@ -104,10 +104,10 @@ Before each step, note whether earphones are connected. New installations use Ea
 ### 1.3 Record with the record button (no earphones)
 
 1. With TalkBack or VoiceOver on, start by touch, volume key and voice in turn. Verify the sound choice opens once and Cancel never starts recording.
-2. Choose Video only. Speak and move out of frame and back. Confirm the guidance is audible with Tone and voice selected. Check that the saved file has no audio stream and Review reports no sound. Repeat with Video only with cues in Settings.
+2. Choose Video only. Speak and move out of frame and back. Confirm the guidance is audible with Tone and voice selected. Check that the saved file has no audio stream and Review reports no sound. Repeat with Video only with cues in Settings, then with microphone access refused. Beeps must play on the speaker each time. On the back camera with no face, listen for the Flip camera reminder.
 3. Repeat with Use microphone. Without earphones, wait about 3 seconds for the vibration before speaking. Swipe through the screen and confirm only Stop is reachable. Double tap anywhere to stop. Play the clip and listen for any screen reader speech at the start and end. Confirm it ends about 1 second before you stopped, plays in the right orientation and keeps sound in step with picture. Stop another take with a volume key and confirm nothing is cut. With earphones, confirm your voice is present and guidance stays in the earphones. Test both wired and Bluetooth devices. Repeat after switching audio output, disconnecting and reconnecting.
 4. Switch lenses twice during a take. Check continuous timestamps, orientation, framing, and a single final file. Confirm that Stop remains available during a switch and switching modes stays disabled.
-5. With Photos access granted, verify one copy and a static Saved to Photos message. Deny access, then verify that Save and Share still work from the local copy.
+5. Check that nothing reaches Photos before Save. Press Retake, then the back button or swipe, on an unsaved video. Try Cancel, Delete video and Save to Photos. Close llumi on Review and reopen it. The unsaved video must return. Turn on automatic saving and verify one copy and a static Saved to Photos message. Deny access, then verify that Save and Share still work from the local copy.
 
 ### 1.4 Record with earphones (wired and Bluetooth)
 

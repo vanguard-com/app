@@ -1,4 +1,5 @@
 import { CueEngine } from '../engine';
+import { GUIDE_TONES, MIN_GUIDE_INTERVAL_MS } from '../guideTones';
 
 describe('framing tone audio policy', () => {
   function setup() {
@@ -24,6 +25,34 @@ describe('framing tone audio policy', () => {
     expect(engine.guideTone({ frequency: 600, pan: 0, durationS: 0.08 })).toBe(false);
     engine.dispose();
   });
+  it('gives every direction its own beep count or pitch, so a phone speaker is enough', () => {
+    const heard = Object.values(GUIDE_TONES).map((tone) => {
+      const { engine, adapters } = setup();
+      expect(engine.guideTone(tone)).toBe(true);
+      const calls = adapters.playTone.mock.calls.map(([call]) => call);
+      expect(calls).toHaveLength(tone.beeps);
+      calls.slice(1).forEach((call, i) => {
+        expect(call.startInS).toBeGreaterThan((calls[i].startInS ?? 0) + call.durationS);
+      });
+      const last = calls.at(-1)!;
+      expect(((last.startInS ?? 0) + last.durationS) * 1000).toBeLessThan(MIN_GUIDE_INTERVAL_MS);
+      engine.dispose();
+      return `${calls.length} x ${calls[0].frequency}`;
+    });
+    expect(new Set(heard).size).toBe(heard.length);
+  });
+  it.each(['earphonesOnly', 'vibration', 'videoOnly'] as const)(
+    'beeps on the speaker during a take without a microphone: %s',
+    (recordingCues) => {
+      const { engine, adapters } = setup();
+      engine.configure({ isRecording: true, recordingCues, earphonesConnected: false });
+      expect(engine.guideTone(GUIDE_TONES.left)).toBe(false);
+      engine.configure({ guidedVideoOnly: true });
+      expect(engine.guideTone(GUIDE_TONES.left)).toBe(true);
+      expect(adapters.playTone).toHaveBeenCalledTimes(1);
+      engine.dispose();
+    },
+  );
   it.each([
     { isRecording: true, recordingCues: 'earphonesOnly' as const, earphonesConnected: false },
     { isRecording: true, recordingCues: 'pause' as const },

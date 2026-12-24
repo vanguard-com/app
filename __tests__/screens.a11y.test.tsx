@@ -17,7 +17,6 @@ const INTERACTIVE_ROLES = ['button', 'switch', 'adjustable', 'link'] as const;
 const SCREENS: { url: string; maxControls: number; minControls?: number }[] = [
   { url: '/welcome', maxControls: 4, minControls: 4 },
   { url: '/tutorial', maxControls: 5 },
-  { url: '/practice', maxControls: 4 },
   { url: '/permissions', maxControls: 6 },
   { url: '/camera', maxControls: 9, minControls: 9 },
   { url: '/composition', maxControls: 4 },
@@ -29,7 +28,7 @@ const SCREENS: { url: string; maxControls: number; minControls?: number }[] = [
   { url: '/settings/sound', maxControls: 4 },
   { url: '/settings/feedback', maxControls: 4 },
   { url: '/settings/feedback-types', maxControls: 4 },
-  { url: '/settings/recording', maxControls: 4 },
+  { url: '/settings/recording', maxControls: 5 },
   { url: '/settings/framing', maxControls: 4 },
   { url: '/settings/permissions', maxControls: 4 },
   { url: '/settings/permission', maxControls: 4 },

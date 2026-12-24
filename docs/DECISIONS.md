@@ -286,6 +286,8 @@ Whole-body and object tracking are deferred. Subject setup offers only working f
 
 ### D32. Automatic Photos saving
 
+Superseded: automatic saving is now optional and off. See [Second tester round](#second-tester-round).
+
 Every completed recording attempts an add-only Photos save. Denial/failure preserves the local recording for Review retry. Retake does not delete a saved Photos copy.
 
 ### D33. Phase 2 validation and merge
@@ -566,3 +568,25 @@ The owner compared a redrawn eclipse with stars against the 2.0 glass ring and k
 
 Small phones no longer get a side bar. Every phone has Home and Tools on top, with modes, Record and Flip
 along the bottom.
+
+### Second tester round
+
+Many blind users do not own or wear earphones, so no cue may depend on them.
+
+- Each direction has its own beep count or pitch: 1 beep left, 2 right, 1 high up, 1 low down, 3 quick for
+  distance. Left and right used to differ only by ear, which a phone speaker cannot show. Light scan uses
+  the same left and right signals.
+- Beeps and speech play on the speaker while recording only when the clip has no microphone track. That
+  covers Video only and refused microphone access. Takes with a microphone keep vibration, plus sound when
+  earphones are in. Pause cues stays silent.
+- When no face is found on the back camera, Framing, Lighting and Feedback say so. Framing and Feedback
+  suggest Flip camera.
+- Finished videos stay in llumi until the user chooses Save. “Save videos to Photos automatically” is off by
+  default. Retake, Back and the back gesture ask before leaving an unsaved video. A clip left unsaved when
+  llumi closes reopens in Review.
+- The Home appearance icon shows the current mode: moon for dark, sun for light, phone for device colours.
+- The tutorial has 5 lessons with 1 Hear example button each, which plays the real sounds. The practice page
+  is gone. The last lesson ends with Open camera. Approvals open only if camera access is missing.
+- Camera and recording settings now has 5 controls, 1 more than other settings pages, for the Photos switch.
+
+Beep loudness and clarity on phone speakers are unmeasured.

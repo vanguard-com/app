@@ -4,6 +4,7 @@
 import type { HapticPattern } from '@/theme';
 
 import { earconDurationMs } from './earcons';
+import { BEEP_GAP_S, type GuideTone } from './guideTones';
 import { channelPolicy, type ChannelInputs, type SpeechRoute } from './policy';
 import { CueScheduler } from './scheduler';
 import type { Cue, Earcon, Verbosity } from './types';
@@ -20,7 +21,13 @@ export interface CueAdapters {
   stopTones?(): void;
   playEarcon(earcon: Earcon, volume: number): void;
   playHaptic(pattern: HapticPattern): void;
-  playTone?(options: { frequency: number; pan: number; durationS: number; volume: number }): void;
+  playTone?(options: {
+    frequency: number;
+    pan: number;
+    durationS: number;
+    volume: number;
+    startInS?: number;
+  }): void;
 }
 
 export interface EngineState extends ChannelInputs {
@@ -86,9 +93,9 @@ export class CueEngine {
     return this.state;
   }
 
-  /** Short directional beep, admitted by the same channel policy and audio lock as queued cues. */
+  /** Short directional beeps, admitted by the same channel policy and audio lock as queued cues. */
   guideTone(
-    options: { frequency: number; pan: number; durationS: number },
+    { beeps = 1, ...tone }: GuideTone,
     category: 'framing' | 'lighting' = 'framing',
   ): boolean {
     if (
@@ -98,10 +105,13 @@ export class CueEngine {
       !this.adapters.playTone
     )
       return false;
-    this.adapters.playTone({ ...options, volume: this.state.cueVolume * 0.35 });
+    const volume = this.state.cueVolume * 0.35,
+      step = tone.durationS + BEEP_GAP_S;
+    for (let i = 0; i < beeps; i++)
+      this.adapters.playTone({ ...tone, volume, ...(i ? { startInS: i * step } : {}) });
     this.activeCategory = category;
     this.activeId = null;
-    this.audioBusyUntil = this.now() + options.durationS * 1000 + 20;
+    this.audioBusyUntil = this.now() + (beeps * step - BEEP_GAP_S) * 1000 + 20;
     return true;
   }
 
