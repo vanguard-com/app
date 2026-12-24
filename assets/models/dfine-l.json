@@ -1,0 +1,10 @@
+{
+  "source": "https://github.com/Peterande/storage/releases/download/dfinev1.0/dfine_l_obj2coco_e25.pth",
+  "sourceSha256": "c913aef6dc89c327c1a8b9e4ee5cf93eeeb3a1692ffe8ab40f1aa576ee6c3611",
+  "conversion": "scripts/convert-object-model.py",
+  "sha256": "48648a85ec3907606687210dd50c2d0b8cdc1e1e44e8d6d01116bf2db403e075",
+  "bytes": 60719008,
+  "license": "Apache-2.0",
+  "input": "float32 [1,640,640,3] RGB from 0 to 1, contain letterbox",
+  "outputs": ["float32 [1,300,6] ymin,xmin,ymax,xmax,class,score with 80 dense COCO classes"]
+}

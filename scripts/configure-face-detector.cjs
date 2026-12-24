@@ -33,7 +33,7 @@ for (const [relative, field, replacementField, gate, replacementGate] of patches
   fs.writeFileSync(file, source.replace(field, replacementField).replace(gate, replacementGate));
 }
 
-// fast-tflite runs every model on 1 thread. Only the large object model gets more.
+// fast-tflite runs every model on 1 thread. Only the D-FINE object models get more.
 const tflite = path.join(
   path.dirname(require.resolve('react-native-fast-tflite/package.json')),
   'cpp/HybridTfliteModule.cpp',

@@ -6,7 +6,7 @@ import {
   backgroundWarnings,
   containsFace,
   parseDetections,
-  parseStrongDetections,
+  parseDfineDetections,
   position,
   type Detection,
   type TrackedObject,
@@ -56,14 +56,14 @@ describe('bundled COCO output contract', () => {
     expect(parseDetections(bad)).toEqual([]);
   });
 });
-describe('strong model rows', () => {
+describe('D-FINE rows', () => {
   const rows = (...items: number[][]) => {
     const data = new Float32Array(1800);
     items.forEach((item, i) => data.set(item, i * 6));
     return [data.buffer];
   };
   it('reads dense classes, clamps edges and drops repeats of one object', () => {
-    const found = parseStrongDetections(
+    const found = parseDfineDetections(
       rows(
         [0.1, 0.2, 0.5, 0.6, 39, 0.8],
         [0.11, 0.21, 0.5, 0.6, 39, 0.9],
@@ -77,10 +77,10 @@ describe('strong model rows', () => {
     expect(found[1].score).toBeCloseTo(0.9);
   });
   it('rejects malformed tensors, unknown classes, low scores and NaN', () => {
-    expect(parseStrongDetections([])).toEqual([]);
-    expect(parseStrongDetections([new Float32Array(6).buffer])).toEqual([]);
+    expect(parseDfineDetections([])).toEqual([]);
+    expect(parseDfineDetections([new Float32Array(6).buffer])).toEqual([]);
     expect(
-      parseStrongDetections(
+      parseDfineDetections(
         rows(
           [0, 0, 1, 1, 80, 0.9],
           [0, 0, 1, 1, 39, 0.6],

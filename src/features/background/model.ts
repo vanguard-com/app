@@ -14,12 +14,13 @@ export interface TrackedObject extends Detection {
 }
 export type BackgroundWarning = 'bright' | 'person' | 'clutter';
 export const STALE_MS = 2500;
-/** Strong model: D-FINE medium. Fast model for slower phones: EfficientDet-Lite2. */
-export type ObjectModelKind = 'strong' | 'fast';
-export const OBJECT_INPUT_SIZE = { strong: 640, fast: 448 } as const;
-export const STRONG_ROWS = 300;
-export const MIN_STRONG_SCORE = 0.65;
-/** A phone that needs longer than this for one check uses the fast model instead. */
+/** D-FINE large, D-FINE medium, then EfficientDet-Lite2 for the slowest phones. */
+export type ObjectModelKind = 'large' | 'medium' | 'fast';
+export const LIGHTER_MODEL = { large: 'medium', medium: 'fast', fast: null } as const;
+export const OBJECT_INPUT_SIZE = { large: 640, medium: 640, fast: 448 } as const;
+export const DFINE_ROWS = 300;
+export const MIN_DFINE_SCORE = 0.65;
+/** A phone that needs longer than this for one check moves to the next lighter model. */
 export const SLOW_CHECK_MS = 1000;
 export const MAX_DETECTIONS = 25;
 export const MIN_OBJECT_SCORE = 0.5;
@@ -67,15 +68,15 @@ export function parseDetections(outputs: readonly ArrayBuffer[]): Detection[] {
   return result;
 }
 /** D-FINE rows are ymin, xmin, ymax, xmax, class, score. Repeats of one object are dropped. */
-export function parseStrongDetections(outputs: readonly ArrayBuffer[]): Detection[] {
+export function parseDfineDetections(outputs: readonly ArrayBuffer[]): Detection[] {
   'worklet';
   if (outputs.length !== 1) return [];
   const rows = new Float32Array(outputs[0]);
-  if (rows.length !== STRONG_ROWS * 6) return [];
+  if (rows.length !== DFINE_ROWS * 6) return [];
   const found: Detection[] = [];
   for (let i = 0; i < rows.length; i += 6) {
     const score = rows[i + 5];
-    if (!(score >= MIN_STRONG_SCORE && score <= 1)) continue;
+    if (!(score >= MIN_DFINE_SCORE && score <= 1)) continue;
     const label = DENSE_LABELS[Math.round(rows[i + 4])];
     const y = Math.max(0, rows[i]),
       x = Math.max(0, rows[i + 1]),

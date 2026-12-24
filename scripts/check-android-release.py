@@ -58,8 +58,9 @@ assert sdk is not None
 assert int(sdk.attrib[android + 'minSdkVersion']) == 29
 assert int(sdk.attrib[android + 'targetSdkVersion']) >= 36
 models = json.loads(pathlib.Path('assets/models/mediapipe.json').read_text())
-models['files'].append({'name': 'dfine-m.tflite',
-                        **json.loads(pathlib.Path('assets/models/dfine-m.json').read_text())})
+for name in ('dfine-l', 'dfine-m'):
+    models['files'].append({'name': f'{name}.tflite',
+                            **json.loads(pathlib.Path(f'assets/models/{name}.json').read_text())})
 for archive in archives:
     with zipfile.ZipFile(archive) as bundle:
         # Android resource names can be rewritten during packaging.

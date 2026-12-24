@@ -527,29 +527,33 @@ heard if they fall outside that last second. Needs phone checks on both platform
 
 The owner asked for a stronger object model and allowed an app of up to 1 GB.
 
-D-FINE medium (Apache 2.0, trained on Objects365 then COCO) now runs first. Same 160 photos and 706
+D-FINE large (Apache 2.0, trained on Objects365 then COCO) now runs first, with D-FINE medium and then
+EfficientDet-Lite2 as backups. The owner chose large after seeing these results. Same 160 photos and 706
 objects as above:
 
 | Model and app threshold              | Size   | Objects found | Names something absent |
 | ------------------------------------ | ------ | ------------- | ---------------------- |
 | EfficientDet-Lite2 at 0.50 (before)  | 7 MB   | 46%           | 5%                     |
+| D-FINE large as bundled at 0.65      | 61 MB  | 72%           | 5%                     |
 | D-FINE medium as bundled at 0.65     | 41 MB  | 65% to 67%    | 6%                     |
 | D-FINE large at 0.65, not compressed | 124 MB | 73%           | 6%                     |
 | D-FINE medium at 0.60, uncompressed  | 78 MB  | 73%           | 6%                     |
 | YOLOX large at 0.60                  | 217 MB | 66%           | 7%                     |
 | D-FINE medium, 365 types, at 0.60    | 78 MB  | 65%           | 15%                    |
 
-- Compressed the same way, D-FINE large (61 MB) finds 72% with 5% absent and takes about 1.5 times as long.
-  Extra large (97 MB) finds 73% with 5% absent and takes about 2 times as long.
+- On a computer, bundled large takes about 1.5 times as long as bundled medium. Extra large (97 MB,
+  compressed the same way) finds 73% with 5% absent and takes about 2 times as long as medium.
 - RF-DETR Large (Apache 2.0) finds 73% with 5% absent, uncompressed. Its XL sizes need a paid licence.
-- Uncompressed rows stretch the photo. The bundled row uses the letterbox the app uses. Its range covers
+- Uncompressed rows stretch the photo. The bundled rows use the letterbox the app uses. They cover
   the TensorFlow Lite 2.17 runtime on iPhone and a newer one.
 - The 365-type version named absent things too often for people who cannot check the screen.
 - Only convolutions are 8-bit. With 8-bit fully connected layers too, TensorFlow Lite 2.17 returned
   wrong objects while a newer runtime did not. Always check a converted model on both.
 - The postinstall script gives models over 16 MB 2 threads on iPhone and 4 on Android.
 - After each check llumi rests for at least twice as long as the check took. 2 checks in a row over 1 second
-  switch the phone to EfficientDet-Lite2 until the app closes. A failed load does the same.
+  move the phone to the next lighter model until the app closes. A failed load does the same.
+- Results stay on screen for 2.5 seconds plus the time of the last check, so a slower phone does not lose
+  its list between checks.
 - Phone speed and heat are unmeasured.
 
 “You may look sad” needs raised inner brows with lowered mouth corners. “You may look scared” needs raised

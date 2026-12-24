@@ -272,5 +272,5 @@ indicators. Signed distribution and the remaining Phase 8 phone/store gates stil
 ### Strong object model
 
 1. On a recent and an older phone, open Background and point the camera at a room for 5 minutes. Check named objects, heat, battery and that the preview stays smooth.
-2. On a slow phone, results should pause briefly once, then continue with the fast model.
+2. On a slow phone, results should pause briefly once, then continue with a lighter model. Very slow phones pause twice.
 3. Rotate the phone and use small and large text. Modes, Record and Flip must stay along the bottom.

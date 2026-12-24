@@ -1,18 +1,22 @@
 import { loadTensorflowModel } from 'react-native-fast-tflite';
 import { createResizer, isResizerAvailable } from 'react-native-vision-camera-resizer';
-import { OBJECT_INPUT_SIZE, STRONG_ROWS, type ObjectModelKind } from './model';
+import { DFINE_ROWS, LIGHTER_MODEL, OBJECT_INPUT_SIZE, type ObjectModelKind } from './model';
 
+const DFINE = { dataType: 'float32', outputs: [`1,${DFINE_ROWS},6`] } as const;
 const CONTRACTS = {
-  strong: { dataType: 'float32', outputs: [`1,${STRONG_ROWS},6`] },
+  large: DFINE,
+  medium: DFINE,
   fast: { dataType: 'uint8', outputs: ['1,25,4', '1,25', '1,25', '1'] },
 } as const;
 
 async function loadModel(kind: ObjectModelKind) {
   /* eslint-disable @typescript-eslint/no-require-imports -- Metro requires static bundled model assets. */
   const asset =
-    kind === 'strong'
-      ? require('../../../assets/models/dfine-m.tflite')
-      : require('../../../assets/models/efficientdet-lite2.tflite');
+    kind === 'large'
+      ? require('../../../assets/models/dfine-l.tflite')
+      : kind === 'medium'
+        ? require('../../../assets/models/dfine-m.tflite')
+        : require('../../../assets/models/efficientdet-lite2.tflite');
   /* eslint-enable @typescript-eslint/no-require-imports */
   const model = await loadTensorflowModel(asset, []);
   const { dataType, outputs } = CONTRACTS[kind],
@@ -30,17 +34,21 @@ async function loadModel(kind: ObjectModelKind) {
   return model;
 }
 
-export async function loadObjectResources(preferred: ObjectModelKind = 'strong') {
-  let kind = preferred;
-  let model;
+/** Too little memory for one model still leaves the lighter ones. */
+async function loadFirst(
+  kind: ObjectModelKind,
+): Promise<{ kind: ObjectModelKind; model: Awaited<ReturnType<typeof loadModel>> }> {
   try {
-    model = await loadModel(kind);
+    return { kind, model: await loadModel(kind) };
   } catch (error) {
-    if (kind === 'fast') throw error;
-    // Too little memory for the strong model still leaves the fast one.
-    kind = 'fast';
-    model = await loadModel(kind);
+    const lighter = LIGHTER_MODEL[kind];
+    if (!lighter) throw error;
+    return loadFirst(lighter);
   }
+}
+
+export async function loadObjectResources(preferred: ObjectModelKind = 'large') {
+  const { kind, model } = await loadFirst(preferred);
   const size = OBJECT_INPUT_SIZE[kind];
   // Phones without the Vulkan extensions get `resizer: null` and use the CPU fallback.
   let resizer = null;
