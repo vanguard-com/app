@@ -24,7 +24,7 @@ export default function Welcome() {
   const large = fontScale > 1.5;
   useNarration('tutorial.welcome', t.title + '. ' + t.intro);
   return (
-    <Screen>
+    <Screen stars>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
           <Icon name="moon" color={colors.accent} size={28} />

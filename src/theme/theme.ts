@@ -84,7 +84,7 @@ export const sapphire = {
   glassTint: 'rgba(3,6,12,0.68)',
   smoke: 'rgba(3,6,12,0.8)',
   sheen:
-    'linear-gradient(180deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 45%, rgba(255,255,255,0.03) 100%)',
+    'linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.02) 46%, rgba(255,255,255,0) 100%)',
   glassRim: 'rgba(255,255,255,0.5)',
   statusShade:
     'linear-gradient(180deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.58) 74%, rgba(0,0,0,0) 100%)',

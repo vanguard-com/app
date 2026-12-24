@@ -46,7 +46,7 @@ import { useHardwareButton } from '@/hooks/useHardwareButton';
 import { strings } from '@/i18n';
 import { GUIDANCE_MODES, useSession, type GuidanceMode } from '@/store/sessionStore';
 import { useSettings } from '@/store/settingsStore';
-import { FloorLight, Viewfinder } from '@/components/Sapphire';
+import { FloorLight, RimLight, Viewfinder } from '@/components/Sapphire';
 import { captureType, captureFont, sapphire, useSolidControls, useTheme } from '@/theme';
 import { useScreenAnnouncement, useScreenReaderEnabled } from '@/utils/accessibility';
 import { formatClock, splitDuration } from '@/utils/time';
@@ -1039,21 +1039,26 @@ export default function CameraScreen() {
           }}
         />
       </View>
-      <Text
-        style={[
-          styles.actionText,
-          captureType.action,
-          {
-            color: colors.textPrimary,
-            backgroundColor: sapphire.backplate,
-            borderRadius: 12,
-            overflow: 'hidden',
-            paddingHorizontal: 10,
-          },
-        ]}
+      <View
+        style={{
+          backgroundColor: surface,
+          borderRadius: 13,
+          marginTop: 4,
+          paddingHorizontal: 12,
+          paddingVertical: 2,
+        }}
       >
-        {stopAction || quietTake ? t.record.stopLabel : t.record.idleLabel}
-      </Text>
+        {solid ? null : <Glass radius={13} />}
+        <Text
+          style={[
+            styles.actionText,
+            captureType.action,
+            { color: colors.textPrimary, marginTop: 0 },
+          ]}
+        >
+          {stopAction || quietTake ? t.record.stopLabel : t.record.idleLabel}
+        </Text>
+      </View>
     </AnimatedPressable>
   );
   return (
@@ -1378,6 +1383,7 @@ function CameraAction({
         },
       ]}
     >
+      {selected && !solid ? <RimLight /> : null}
       <Icon name={icon} color={palette.text} size={stripWidth ? 20 : 22} />
       {selected ? (
         <View style={{ position: 'absolute', top: 4, right: 4 }}>

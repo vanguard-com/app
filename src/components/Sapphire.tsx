@@ -9,7 +9,7 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
-import { darkPalette, sapphire as s } from '@/theme';
+import { darkPalette, sapphire as s, useSolidControls } from '@/theme';
 
 // Decoration lives underneath native controls. Keep the whole SVG tree out of focus order.
 const decoration = {
@@ -78,6 +78,51 @@ export const Eclipse = memo(function Eclipse() {
           strokeWidth="2"
         />
         <Circle cx="310" cy="90" r="39" opacity="0.37" fill="url(#halo)" />
+      </Svg>
+    </View>
+  );
+});
+
+// x and y in percent, then radius and opacity. Fixed, so nothing moves or flickers.
+const stars = [
+  [6, 13, 1.1, 0.5],
+  [17, 21, 0.7, 0.35],
+  [31, 14, 0.8, 0.4],
+  [46, 18, 0.6, 0.3],
+  [62, 12.5, 1, 0.45],
+  [79, 19, 0.7, 0.35],
+  [94, 15, 0.8, 0.4],
+  [3, 31, 0.8, 0.4],
+  [96, 29, 1.2, 0.5],
+  [4, 47, 0.6, 0.3],
+  [97, 44, 0.7, 0.35],
+  [2.5, 60, 1.1, 0.45],
+  [96.5, 58, 0.8, 0.4],
+  [9, 68, 0.8, 0.4],
+  [27, 71, 0.6, 0.3],
+  [51, 69, 0.9, 0.4],
+  [73, 72, 0.7, 0.35],
+  [91, 67, 1.1, 0.5],
+  [3, 82, 0.7, 0.35],
+  [97, 80, 0.8, 0.4],
+] as const;
+
+/** Faint night sky behind sparse screens. Left out when the phone asks for more contrast. */
+export const Stars = memo(function Stars() {
+  if (useSolidControls()) return null;
+  return (
+    <View {...decoration} testID="stars" style={StyleSheet.absoluteFill}>
+      <Svg width="100%" height="100%">
+        {stars.map(([x, y, r, opacity]) => (
+          <Circle
+            key={`${x}-${y}`}
+            cx={`${x}%`}
+            cy={`${y}%`}
+            r={r}
+            fill={s.ice}
+            fillOpacity={opacity}
+          />
+        ))}
       </Svg>
     </View>
   );

@@ -125,6 +125,10 @@ it.each([sapphire.glassTint, sapphire.smoke])(
       expect(contrastRatio(darkPalette.textPrimary, surface)).toBeGreaterThanOrEqual(TEXT_MIN);
       const rim = compositeOver(sapphire.glassRim, surface);
       expect(contrastRatio(rim, surface)).toBeGreaterThanOrEqual(NON_TEXT_MIN);
+      if (tint !== sapphire.smoke) continue;
+      // The brightest line of the sheen, drawn only over smoke.
+      const top = compositeOver(sapphire.sheen.match(/rgba\([^)]+\)/)![0], surface);
+      expect(contrastRatio(darkPalette.textPrimary, top)).toBeGreaterThanOrEqual(TEXT_MIN);
     }
   },
 );

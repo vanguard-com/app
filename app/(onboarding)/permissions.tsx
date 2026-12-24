@@ -45,7 +45,7 @@ export default function PermissionSetup() {
     router.replace('/welcome');
   };
   return (
-    <Screen>
+    <Screen stars={firstRun}>
       <ScreenHeader
         title={t.accessTitle}
         announce={false}

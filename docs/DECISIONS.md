@@ -607,5 +607,8 @@ Beep loudness and clarity on phone speakers are unmeasured.
   carry a tint that keeps white text at 7:1 over a white picture. Increase Contrast and Reduce Transparency
   bring back solid panels.
 - The 4 modes have equal widths.
+- Home, first run Approvals and the camera carry the same night look: faint fixed stars on Home and first run,
+  the blue ring around each tutorial icon, and a lit edge under the chosen mode. Pages with much to read stay
+  plain. Stars disappear with Increase Contrast or Reduce Transparency.
 
 Liquid Glass over a live camera and the timing of the phone's questions are untested on a real iPhone.
