@@ -74,7 +74,6 @@ export const sapphire = {
   blue: '#187CFF',
   cobalt: '#0648CC',
   midnight: '#02102B',
-  ring: ['#0C1424', '#24334D'],
   glass: 'linear-gradient(176deg, #242B36 0%, #10141B 38%, #05070A 86%, #101722 100%)',
   primary: 'linear-gradient(176deg, #28426A 0%, #101E34 38%, #050C18 79%, #0B3472 100%)',
   selected: 'linear-gradient(180deg, #133D77 0%, #092452 48%, #041433 100%)',

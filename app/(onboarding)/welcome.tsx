@@ -98,7 +98,7 @@ export default function Welcome() {
             <Icon
               name="camera-outline"
               color={darkPalette.textPrimary}
-              size={Math.min(58, diameter * 0.16)}
+              size={Math.min(66, diameter * 0.21)}
             />
             <Text
               style={[
@@ -113,7 +113,7 @@ export default function Welcome() {
             >
               {t.skip.label}
             </Text>
-            {!large ? <Viewfinder side={26} inset={-14} /> : null}
+            {!large ? <Viewfinder side={28} inset={-16} /> : null}
           </View>
         </Pressable>
       </View>
@@ -139,7 +139,7 @@ export default function Welcome() {
           accessibilityState={{ selected: true }}
           style={{ alignItems: 'center', flexShrink: 1, minWidth: 72 }}
         >
-          <Icon name="home" size={28} color={colors.textPrimary} />
+          <Icon name="home" size={28} color={colors.accent} />
           <Text style={[typography.label, { color: colors.textPrimary, marginTop: 4 }]}>
             {t.home.label}
           </Text>

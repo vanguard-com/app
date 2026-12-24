@@ -525,8 +525,7 @@ heard if they fall outside that last second. Needs phone checks on both platform
 
 ### Stronger objects, sad and scared, one camera layout
 
-The owner asked for a stronger object model, up to a 1 GB app, and for the look of a reference app in
-llumi blue.
+The owner asked for a stronger object model and allowed an app of up to 1 GB.
 
 D-FINE medium (Apache 2.0, trained on Objects365 then COCO) now runs first. Same 160 photos and 706
 objects as above:
@@ -540,6 +539,9 @@ objects as above:
 | YOLOX large at 0.60                  | 217 MB | 66%           | 7%                     |
 | D-FINE medium, 365 types, at 0.60    | 78 MB  | 65%           | 15%                    |
 
+- Compressed the same way, D-FINE large (61 MB) finds 72% with 5% absent and takes about 1.5 times as long.
+  Extra large (97 MB) finds 73% with 5% absent and takes about 2 times as long.
+- RF-DETR Large (Apache 2.0) finds 73% with 5% absent, uncompressed. Its XL sizes need a paid licence.
 - Uncompressed rows stretch the photo. The bundled row uses the letterbox the app uses. Its range covers
   the TensorFlow Lite 2.17 runtime on iPhone and a newer one.
 - The 365-type version named absent things too often for people who cannot check the screen.
@@ -556,5 +558,7 @@ brows, wide eyes and stretched lips. Thresholds are untested on real faces. Disg
 New users see Approvals before Home. Continue asks for each access in turn and never blocks on a
 refusal. Approvals moved from Home and More to the top of Settings.
 
+The owner compared a redrawn eclipse with stars against the 2.0 glass ring and kept the 2.0 look.
+
 Small phones no longer get a side bar. Every phone has Home and Tools on top, with modes, Record and Flip
-along the bottom. Stars are hidden with increased contrast or reduced transparency.
+along the bottom.
