@@ -24,9 +24,11 @@ import {
   OBJECT_INPUT_SIZE,
   ObjectTracker,
   SLOW_CHECK_MS,
-  STALE_MS,
+  QUICK_CHECK_MS,
   backgroundWarnings,
+  checkGap,
   containsFace,
+  keepFor,
   parseDetections,
   parseDfineDetections,
   position,
@@ -38,8 +40,10 @@ import { loadObjectResources } from './resources';
 
 const WARNING_IDS = ['background.bright', 'background.person', 'background.clutter'];
 const RESOLUTION = { width: 640, height: 480 };
-// Remembered until the app closes, so a slow phone is measured once.
-let phoneModel: ObjectModelKind = 'large';
+// Remembered until the app closes, so each phone is measured once. Small answers quickly on any recent
+// phone. Phones that run it fast enough then move up to large, which finds more.
+let phoneModel: ObjectModelKind = 'small';
+let largeTooHeavy = false;
 
 type FacePacket = Pick<Face, 'bounds' | 'trackingId'>;
 export function objectList(objects: TrackedObject[], face: Box | null): string {
@@ -76,21 +80,24 @@ export function useBackgroundCamera(
     ReturnType<typeof loadObjectResources>
   > | null>(null);
   const [wanted, setWanted] = useState<ObjectModelKind>(phoneModel);
+  const running = useRef<ObjectModelKind | null>(null);
   const slowChecks = useRef(0),
+    quickChecks = useRef(0),
     lastTook = useRef(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [objects, setObjects] = useState<TrackedObject[]>([]);
   const tracker = useRef(new ObjectTracker());
   const selected = useRef<Target | null>(null);
-  const latest = useRef({ active, size, onFaces, framing, onLighting });
+  const latest = useRef({ active, size, onFaces, framing, onLighting, facing });
   useLayoutEffect(() => {
-    latest.current = { active, size, onFaces, framing, onLighting };
+    latest.current = { active, size, onFaces, framing, onLighting, facing };
   });
   const enabled = useSharedValue(false),
     token = useSharedValue(0),
     lastFace = useSharedValue(0),
     lastObject = useSharedValue(0),
-    objectGap = useSharedValue(1000),
+    objectGap = useSharedValue(200),
+    earlyChecks = useSharedValue(2),
     mapping = useSharedValue<Point[] | null>(null);
   const expected = useRef(0),
     lastPacket = useRef(0),
@@ -114,12 +121,13 @@ export function useBackgroundCamera(
     [facing],
   );
   useEffect(() => {
-    if (!analyseScene) return;
+    // Coming back to this mode reuses the loaded model, unless it stopped working.
+    if (!analyseScene || (running.current === wanted && consecutiveFailures.current < 3)) return;
     let abandoned = false;
     let timer: ReturnType<typeof setTimeout>;
     const load = (retry: boolean) => {
-      setResources(null);
-      setStatus('loading');
+      // Keep checking with the current model while another one loads.
+      if (!running.current) setStatus('loading');
       loadObjectResources(wanted)
         .then((value) => {
           if (abandoned) {
@@ -127,8 +135,12 @@ export function useBackgroundCamera(
             value.resizer?.dispose();
           } else {
             // A model that did not load is not tried again until the app reopens.
+            if (wanted === 'large' && value.kind !== 'large') largeTooHeavy = true;
             phoneModel = value.kind;
-            slowChecks.current = 0;
+            running.current = value.kind;
+            slowChecks.current = quickChecks.current = consecutiveFailures.current = 0;
+            earlyChecks.set(2);
+            setWanted(value.kind);
             setResources(value);
             setStatus('ready');
           }
@@ -136,7 +148,7 @@ export function useBackgroundCamera(
         .catch(() => {
           if (abandoned) return;
           if (retry) timer = setTimeout(() => load(false), 1500);
-          else setStatus('unavailable');
+          else if (!running.current) setStatus('unavailable');
         });
     };
     timer = setTimeout(() => load(true), 0);
@@ -144,7 +156,7 @@ export function useBackgroundCamera(
       abandoned = true;
       clearTimeout(timer);
     };
-  }, [analyseScene, wanted]);
+  }, [analyseScene, wanted, earlyChecks]);
   const receive = useCallback(
     (
       faces: FacePacket[],
@@ -160,10 +172,15 @@ export function useBackgroundCamera(
         lastTook.current = took;
         // One slow check can be a busy moment. Two in a row mean this phone needs a lighter model.
         slowChecks.current = took > SLOW_CHECK_MS ? slowChecks.current + 1 : 0;
+        quickChecks.current = took <= QUICK_CHECK_MS ? quickChecks.current + 1 : 0;
         const lighter = LIGHTER_MODEL[used];
-        if (slowChecks.current >= 2 && used === phoneModel && lighter) {
-          phoneModel = lighter;
-          setWanted(lighter);
+        if (used === phoneModel) {
+          if (slowChecks.current >= 2 && lighter) {
+            if (used === 'large') largeTooHeavy = true;
+            phoneModel = lighter;
+            setWanted(lighter);
+          } else if (quickChecks.current >= 2 && used === 'small' && !largeTooHeavy)
+            setWanted('large');
         }
       }
       if (Date.now() - at > 1500 + took) return;
@@ -216,7 +233,7 @@ export function useBackgroundCamera(
         );
         if (!covered) mapped.push({ label: 'person', box: target.box, score: 0 });
       }
-      const next = tracker.current.update(mapped, at);
+      const next = tracker.current.update(mapped, at, keepFor(took));
       setObjects(next);
       lastPacket.current = at;
       const warnings = backgroundWarnings(
@@ -224,6 +241,7 @@ export function useBackgroundCamera(
         selected.current?.box ?? null,
         light.state === 'backlit',
         at,
+        checkGap(took) * 1.2,
       );
       if (!warnings.length) cues.clearIds(WARNING_IDS);
       for (const key of warnings)
@@ -232,7 +250,9 @@ export function useBackgroundCamera(
           cues.say({
             id: `background.${key}`,
             category: 'background',
-            text: strings.background.warnings[key],
+            text: strings.background.warnings[
+              key === 'bright' && latest.current.facing === 'back' ? 'brightBack' : key
+            ],
             maxWaitMs: 1500,
           })
         ) {
@@ -301,8 +321,10 @@ export function useBackgroundCamera(
                 outputs = model.runSync([kind === 'fast' ? input : unitFloats(input)]);
               }
               took = Date.now() - now;
-              // Rest at least as long as a check takes, so a slower phone stays cool.
-              objectGap.set(Math.max(1000, took * 2));
+              // The first 2 checks follow each other closely, so the first list comes quickly.
+              const early = earlyChecks.value > 0;
+              if (early) earlyChecks.set(earlyChecks.value - 1);
+              objectGap.set(early ? Math.max(500, took) : checkGap(took));
               const parsed =
                 kind === 'fast' ? parseDetections(outputs) : parseDfineDetections(outputs);
               detections = parsed.map((d) => {
@@ -382,6 +404,7 @@ export function useBackgroundCamera(
       resizer,
       kind,
       objectGap,
+      earlyChecks,
       mapping,
       receive,
       failed,
@@ -400,8 +423,9 @@ export function useBackgroundCamera(
     enabled.set(active);
     lastFace.set(0);
     lastObject.set(0);
-    objectGap.set(1000);
-    slowChecks.current = 0;
+    objectGap.set(200);
+    earlyChecks.set(2);
+    slowChecks.current = quickChecks.current = 0;
     lastTook.current = 0;
     tracker.current = new ObjectTracker();
     selected.current = null;
@@ -427,7 +451,7 @@ export function useBackgroundCamera(
       }
       if (
         lastPacket.current !== 0 &&
-        Date.now() - lastPacket.current > STALE_MS + lastTook.current
+        Date.now() - lastPacket.current > keepFor(lastTook.current) + lastTook.current
       ) {
         lastPacket.current = 0;
         setObjects([]);
@@ -457,12 +481,14 @@ export function useBackgroundCamera(
     lastFace,
     lastObject,
     objectGap,
+    earlyChecks,
     mapping,
     invalidate,
   ]);
   const summary = useCallback(
     () =>
-      lastPacket.current === 0 || Date.now() - lastPacket.current > STALE_MS + lastTook.current
+      lastPacket.current === 0 ||
+      Date.now() - lastPacket.current > keepFor(lastTook.current) + lastTook.current
         ? status === 'unavailable'
           ? strings.background.unavailable
           : strings.background.waiting
@@ -472,5 +498,7 @@ export function useBackgroundCamera(
   const speakStatus = useCallback(() => {
     cues.say({ id: 'background.list', category: 'background', text: summary(), force: true });
   }, [summary]);
-  return { output, objects, status, summary, speakStatus };
+  /** For debug details: which model runs and how long its last check took. */
+  const speed = useCallback(() => ({ kind: running.current, took: lastTook.current }), []);
+  return { output, objects, status, summary, speakStatus, speed };
 }

@@ -257,7 +257,7 @@ export default function CameraScreen() {
   useSpokenObservation(
     'feedback',
     previewActive && mode === 'feedback' && liveFeedback && !feedback.calibrating
-      ? strings.feedback.expression(feedback.observation)
+      ? strings.feedback.expression(feedback.observation, facing)
       : null,
   );
   const guidanceStatus =
@@ -758,7 +758,9 @@ export default function CameraScreen() {
       ? strings.lighting.debug(lighting.result.overall, lighting.result.face)
       : mode === 'framing'
         ? strings.framing.debug(framing.fps, framing.result.box)
-        : t.debugFramingOnly;
+        : mode === 'background'
+          ? strings.background.debug(background.speed())
+          : t.debugFramingOnly;
 
   // One layout on every phone: Home and Tools on top, modes and Record along the bottom. Short,
   // wide windows put the modes beside Record so the guidance keeps its space.

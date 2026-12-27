@@ -72,6 +72,7 @@ export function useFeedbackCamera(
           if (cancelled) {
             pair.mesh.dispose();
             pair.blends.dispose();
+            pair.looks.dispose();
           } else setModels(pair);
         })
         .catch(() => {
@@ -85,6 +86,7 @@ export function useFeedbackCamera(
   }, [expressionsEnabled]);
   const mesh = expressionsEnabled && !limited ? models?.mesh : undefined;
   const blends = expressionsEnabled && !limited ? models?.blends : undefined;
+  const looks = expressionsEnabled && !limited ? models?.looks : undefined;
   const canCalibrate = !!mesh && !!blends && idle;
   const calibrate = useCallback(() => {
     if (
@@ -295,7 +297,7 @@ export function useFeedbackCamera(
         at,
         next.smiling,
       );
-      if (next.movement === 'smile') next.smiling = true;
+      if (next.movement === 'smile' || next.movement === 'laugh') next.smiling = true;
       if (measuring && !movement.current.calibrating) {
         setCalibrating(false);
         if (useSession.getState().recordingPhase === 'idle')
@@ -382,16 +384,24 @@ export function useFeedbackCamera(
           smile: face.smilingProbability ?? null,
           eyesVisible: !!face.landmarks?.LEFT_EYE && !!face.landmarks?.RIGHT_EYE,
         }));
-        // Only analyse a single unambiguous, forward-facing subject. With multiple
-        // faces the existing tracked ML Kit cues still work without guessing a match.
+        // Read the largest face. Its movements stay in its own packet, so they are only described
+        // when it is also the tracked face, never for someone behind it.
+        let main = 0;
+        for (let i = 1; i < faces.length; i++)
+          if (
+            faces[i].bounds.width * faces[i].bounds.height >
+            faces[main].bounds.width * faces[main].bounds.height
+          )
+            main = i;
         if (
           mesh &&
           blends &&
-          faces.length === 1 &&
-          Math.abs(faces[0].yaw) <= FEEDBACK.maxYaw &&
-          Math.abs(faces[0].pitch) <= FEEDBACK.maxPitch
+          looks &&
+          faces.length > 0 &&
+          Math.abs(faces[main].yaw) <= FEEDBACK.maxExpressionAngle &&
+          Math.abs(faces[main].pitch) <= FEEDBACK.maxExpressionAngle
         ) {
-          const landmarks = detected[0].landmarks;
+          const landmarks = detected[main].landmarks;
           if (landmarks?.LEFT_EYE && landmarks.RIGHT_EYE && landmarks.NOSE_BASE) {
             try {
               const crop = faceCrop(
@@ -402,7 +412,8 @@ export function useFeedbackCamera(
               );
               if (crop) {
                 try {
-                  faces[0].movements = measureMovements(crop, { mesh, blends }) ?? undefined;
+                  faces[main].movements =
+                    measureMovements(crop, { mesh, blends, looks }) ?? undefined;
                 } catch {
                   scheduleOnRN(expressionsFailed, generation);
                 }
@@ -460,6 +471,7 @@ export function useFeedbackCamera(
       poseFailed,
       mesh,
       blends,
+      looks,
       expressionsFailed,
     ],
   );

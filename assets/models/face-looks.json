@@ -1,0 +1,10 @@
+{
+  "source": "https://pypi.org/project/fer/25.10.3/ (fer/data/emotion_model_quantized.tflite)",
+  "sourceSha256": "84e05d6a2bf800ac1c4566da16e1862fc9e893ea88fe91907d32d2f5a24a3671",
+  "license": "MIT",
+  "trainingData": "FER2013",
+  "input": "float32 [1,64,64,1] grey from -1 to 1, upright face",
+  "outputs": ["float32 [1,7] angry,disgust,fear,happy,sad,surprise,neutral"],
+  "sha256": "65e3961bb68f497bd02a8d075da8409364db90004edb80c0c6cb15647c4de559",
+  "bytes": 93160
+}

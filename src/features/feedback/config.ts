@@ -6,6 +6,8 @@ export const FEEDBACK = {
   postureMs: 3000,
   maxYaw: 12,
   maxPitch: 15,
+  // Expressions still read well on a face turned or tilted further than “facing camera” allows.
+  maxExpressionAngle: 25,
   minSmile: 0.6,
   maxNeutral: 0.35,
   keypointConfidence: 0.35,

@@ -37,7 +37,7 @@ const fake = (kind: ObjectModelKind) => {
     },
   };
 };
-const models = { large: fake('large'), medium: fake('medium'), fast: fake('fast') };
+const models = { large: fake('large'), small: fake('small'), fast: fake('fast') };
 function check() {
   act(() => {
     const frame = {
@@ -69,53 +69,67 @@ beforeAll(() => {
   jest
     .mocked(loadObjectResources)
     .mockImplementation(
-      async (kind = 'large') =>
+      async (kind = 'small') =>
         models[kind] as unknown as Awaited<ReturnType<typeof loadObjectResources>>,
     );
 });
 afterAll(() => jest.useRealTimers());
 
-it('keeps large and its object list on a phone that needs just under a second', async () => {
-  checkTakes = 900;
+const nextCheck = async (ms: number) => {
+  wait(ms);
+  check();
+  await settle();
+};
+it('answers with small first, then moves up to large without a break on a quick phone', async () => {
+  checkTakes = 300;
   const { result, unmount } = await start();
+  expect(loadObjectResources).toHaveBeenLastCalledWith('small');
   check();
-  wait(500);
-  check();
-  expect(models.large.model.runSync).toHaveBeenCalledTimes(1);
-  expect(models.large.model.runSync.mock.calls[0][0][0].byteLength).toBe(640 * 640 * 3 * 4);
-  wait(400);
-  check();
-  expect(models.large.model.runSync).toHaveBeenCalledTimes(2);
-  // The next result arrives 2,700 ms after the frame behind this one.
-  wait(1750);
-  act(() => {
-    jest.advanceTimersByTime(0);
-  });
+  // One sure check is enough for a list.
   expect(result.current.summary()).toContain('bottle on the left');
-  expect(loadObjectResources).toHaveBeenCalledTimes(1);
+  expect(models.small.model.runSync.mock.calls[0][0][0].byteLength).toBe(640 * 640 * 3 * 4);
+  let ready!: () => void;
+  jest.mocked(loadObjectResources).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        ready = () =>
+          resolve(models.large as unknown as Awaited<ReturnType<typeof loadObjectResources>>);
+      }),
+  );
+  await nextCheck(500);
+  expect(loadObjectResources).toHaveBeenLastCalledWith('large');
+  // Small keeps the list alive while large loads.
+  await nextCheck(1000);
+  expect(models.small.model.runSync).toHaveBeenCalledTimes(3);
+  expect(result.current.status).toBe('ready');
+  expect(result.current.summary()).toContain('bottle');
+  await act(async () => ready());
+  await nextCheck(1000);
+  expect(models.large.model.runSync).toHaveBeenCalledTimes(1);
+  expect(result.current.speed().kind).toBe('large');
   unmount();
 });
-it('moves a slow phone from large to medium to fast and remembers it', async () => {
+it('returns to small when large is slow, reuses it, and never tries large again', async () => {
   checkTakes = 1200;
   const { unmount } = await start();
-  check();
-  wait(1300);
-  check();
-  await settle();
-  expect(loadObjectResources).toHaveBeenLastCalledWith('medium');
-  await settle();
-  wait(1300);
-  check();
-  expect(loadObjectResources).toHaveBeenLastCalledWith('medium');
-  wait(1300);
-  check();
-  await settle();
-  expect(loadObjectResources).toHaveBeenLastCalledWith('fast');
-  expect(models.medium.model.runSync).toHaveBeenCalledTimes(2);
-  unmount();
+  expect(loadObjectResources).toHaveBeenLastCalledWith('large');
+  await nextCheck(0);
+  await nextCheck(2500);
+  expect(loadObjectResources).toHaveBeenLastCalledWith('small');
+  checkTakes = 300;
   const calls = jest.mocked(loadObjectResources).mock.calls.length;
+  for (let i = 0; i < 4; i++) await nextCheck(2500);
+  expect(loadObjectResources).toHaveBeenCalledTimes(calls);
+  unmount();
+});
+it('moves the slowest phones to fast and remembers it', async () => {
+  checkTakes = 1200;
+  const { unmount } = await start();
+  await nextCheck(0);
+  await nextCheck(2500);
+  expect(loadObjectResources).toHaveBeenLastCalledWith('fast');
+  unmount();
   const again = await start();
-  expect(loadObjectResources).toHaveBeenCalledTimes(calls + 1);
   expect(loadObjectResources).toHaveBeenLastCalledWith('fast');
   again.unmount();
 });

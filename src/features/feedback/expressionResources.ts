@@ -1,9 +1,11 @@
 import { loadTensorflowModel, type Tensor, type TfliteModel } from 'react-native-fast-tflite';
 
-// Both models are extracted from the same pinned MediaPipe Face Landmarker task.
+// Mesh and blends come from the same pinned MediaPipe Face Landmarker task. Looks is a separate small
+// model, because the 52 movement scores alone cannot tell an angry or sad face apart.
 export interface ExpressionModels {
   mesh: TfliteModel;
   blends: TfliteModel;
+  looks: TfliteModel;
 }
 
 function matches(tensors: Tensor[], shapes: string[]) {
@@ -19,7 +21,7 @@ export async function loadExpressionModels(): Promise<ExpressionModels> {
     require('../../../assets/models/face_landmarks_detector.tflite'),
     [],
   );
-  let blends: TfliteModel | undefined;
+  let blends: TfliteModel | undefined, looks: TfliteModel | undefined;
   try {
     if (
       !matches(mesh.inputs, ['1,256,256,3']) ||
@@ -33,10 +35,18 @@ export async function loadExpressionModels(): Promise<ExpressionModels> {
     );
     if (!matches(blends.inputs, ['1,146,2']) || !matches(blends.outputs, ['52']))
       throw new Error('Unexpected MediaPipe blendshape model');
-    return { mesh, blends };
+    looks = await loadTensorflowModel(
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('../../../assets/models/face-looks.tflite'),
+      [],
+    );
+    if (!matches(looks.inputs, ['1,64,64,1']) || !matches(looks.outputs, ['1,7']))
+      throw new Error('Unexpected looks model');
+    return { mesh, blends, looks };
   } catch (error) {
     mesh.dispose();
     blends?.dispose();
+    looks?.dispose();
     throw error;
   }
 }

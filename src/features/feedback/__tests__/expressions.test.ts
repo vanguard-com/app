@@ -5,7 +5,8 @@ import type { Frame } from 'react-native-vision-camera';
 import { strings } from '@/i18n';
 import metadata from '../../../../assets/models/mediapipe.json';
 import { loadExpressionModels, type ExpressionModels } from '../expressionResources';
-import { faceCrop, measureMovements, type Movements } from '../faceLandmarker';
+import looksMetadata from '../../../../assets/models/face-looks.json';
+import { faceCrop, looksInput, measureMovements, type Movements } from '../faceLandmarker';
 import { MovementTracker, strongestMovement } from '../movements';
 
 const neutral: Movements = {
@@ -16,8 +17,13 @@ const neutral: Movements = {
   frown: 0,
   jaw: 0,
   smile: 0,
-  innerUp: 0,
-  stretch: 0,
+  half: 0,
+  angry: 0,
+  disgusted: 0,
+  scared: 0,
+  happy: 0,
+  sad: 0,
+  surprised: 0,
 };
 const tensor = (...shape: number[]) => ({ shape, dataType: 'float32' });
 const model = (inputs: number[][], outputs: number[][]) =>
@@ -27,11 +33,14 @@ const model = (inputs: number[][], outputs: number[][]) =>
     dispose: jest.fn(),
   }) as unknown as TfliteModel;
 
-it.each(metadata.files)('bundles the pinned $name model', ({ name, sha256, bytes }) => {
-  const data = readFileSync('assets/models/' + name);
-  expect(data.byteLength).toBe(bytes);
-  expect(createHash('sha256').update(data).digest('hex')).toEqual(sha256);
-});
+it.each([...metadata.files, { name: 'face-looks.tflite', ...looksMetadata }])(
+  'bundles the pinned $name model',
+  ({ name, sha256, bytes }) => {
+    const data = readFileSync('assets/models/' + name);
+    expect(data.byteLength).toBe(bytes);
+    expect(createHash('sha256').update(data).digest('hex')).toEqual(sha256);
+  },
+);
 it('checks both model contracts and frees partially loaded resources on error', async () => {
   const mesh = model(
     [[1, 256, 256, 3]],
@@ -42,14 +51,16 @@ it('checks both model contracts and frees partially loaded resources on error', 
     ],
   );
   const blends = model([[1, 146, 2]], [[52]]);
+  const looks = model([[1, 64, 64, 1]], [[1, 7]]);
   const invalid = model([[1, 146, 2]], [[51]]);
   jest
     .mocked(loadTensorflowModel)
     .mockResolvedValueOnce(mesh)
     .mockResolvedValueOnce(blends)
+    .mockResolvedValueOnce(looks)
     .mockResolvedValueOnce(mesh)
     .mockResolvedValueOnce(invalid);
-  await expect(loadExpressionModels()).resolves.toEqual({ mesh, blends });
+  await expect(loadExpressionModels()).resolves.toEqual({ mesh, blends, looks });
   expect(mesh.dispose).not.toHaveBeenCalled();
   await expect(loadExpressionModels()).rejects.toThrow('blendshape');
   expect(invalid.dispose).toHaveBeenCalledTimes(1);
@@ -82,12 +93,15 @@ it('passes the ordered XY subset, rejects low confidence and mismatched faces an
   xyz.set([12, 34, 56], 477 * 3);
   const presence = new Float32Array([20]);
   const scores = new Float32Array(52);
-  for (const i of [1, 2, 3, 19, 20, 21, 22, 25, 30, 31, 44, 45, 46, 47]) scores[i] = 0.75;
+  for (const i of [1, 2, 3, 19, 20, 21, 22, 25, 30, 31, 44, 45]) scores[i] = 0.75;
   scores[22] = 0.5;
+  scores[45] = 0.5;
+  const looks = new Float32Array([0.5, 0, 0.125, 0, 0.25, 0.125, 0]);
   const blends = jest.fn((_inputs: ArrayBuffer[]) => [scores.buffer]);
   const pair = {
     mesh: { runSync: () => [xyz.buffer, presence.buffer] },
     blends: { runSync: blends },
+    looks: { runSync: () => [looks.buffer] },
   } as unknown as ExpressionModels;
   const run = () => measureMovements(new Float32Array(256 * 256 * 3), pair);
   expect(run()).toEqual({
@@ -97,9 +111,14 @@ it('passes the ordered XY subset, rejects low confidence and mismatched faces an
     browsUp: 0.75,
     frown: 0.75,
     jaw: 0.75,
-    smile: 0.75,
-    innerUp: 0.75,
-    stretch: 0.75,
+    smile: 0.5,
+    half: 0.25,
+    angry: 0.5,
+    disgusted: 0,
+    scared: 0.125,
+    happy: 0,
+    sad: 0.25,
+    surprised: 0.125,
   });
   const xy = new Float32Array(blends.mock.calls[0][0][0]);
   expect(xy.length).toEqual(292);
@@ -122,6 +141,7 @@ it.each([
   ['frown', 'Mouth corners turned down.'],
   ['jaw', 'Mouth open.'],
   ['smile', 'Smiling.'],
+  ['half', 'Half smile.'],
 ])('describes %s without inferring emotion', (key, label) => {
   const movement = strongestMovement({ ...neutral, [key]: 0.9 }, null, false);
   expect(movement).toBe(key);
@@ -131,43 +151,59 @@ it.each([
   expect(strings.feedback.expression({ ...observed, eyesClosed: true })).toBeNull();
 });
 it.each([
-  [{ browsDown: 0.8, frown: 0.7 }, 'angry', 'You may look angry.'],
-  [{ browsDown: 0.8, wide: 0.6 }, 'angry', 'You may look angry.'],
-  [{ browsUp: 0.8, wide: 0.6 }, 'surprised', 'You may look surprised.'],
-  [{ browsUp: 0.8, jaw: 0.6 }, 'surprised', 'You may look surprised.'],
-  [{ innerUp: 0.7, frown: 0.6 }, 'sad', 'You may look sad.'],
-  [{ browsUp: 0.8, innerUp: 0.8, wide: 0.6, stretch: 0.6 }, 'scared', 'You may look scared.'],
-])('combines %j into a hedged look', (scores, look, label) => {
+  [{ angry: 0.55 }, 'angry', 'You may look angry.'],
+  [{ sad: 0.7 }, 'sad', 'You may look sad.'],
+  [{ surprised: 0.3 }, 'surprised', 'You may look surprised.'],
+  [{ browsUp: 0.6, jaw: 0.3 }, 'surprised', 'You may look surprised.'],
+  [{ scared: 0.5, surprised: 0.1 }, 'scared', 'You may look scared.'],
+  [{ disgusted: 0.15, angry: 0.2 }, 'disgusted', 'You may look disgusted.'],
+])('turns %j into a hedged look', (scores, look, label) => {
   const movement = strongestMovement({ ...neutral, ...scores }, null, false);
   expect(movement).toBe(look);
-  expect(
-    strings.feedback.expression({ movement, eyeContact: true, posture: 'good', smiling: false }),
-  ).toBe(label);
-  // One movement alone stays a plain description, and a smile always wins.
-  expect(
-    strongestMovement({ ...neutral, browsDown: 0.8, smile: 0.9, frown: 0.7 }, null, false),
-  ).toBe('smile');
+  const seen = { movement, eyeContact: true, posture: 'good' as const, smiling: false };
+  expect(strings.feedback.expression(seen)).toBe(label);
+  expect(strings.feedback.expression(seen, 'back')).toBe(label.replace('You', 'This face'));
+  // A calibrated face that always looks this way is not described, and a smile always wins.
   expect(
     strongestMovement({ ...neutral, ...scores }, { ...neutral, ...scores }, false),
   ).toBeUndefined();
+  expect(strongestMovement({ ...neutral, ...scores, jaw: 0, smile: 0.8 }, null, false)).toBe(
+    'smile',
+  );
 });
-it('never describes raised inner brows or stretched lips alone', () => {
-  expect(strongestMovement({ ...neutral, innerUp: 0.9 }, null, false)).toBeUndefined();
-  expect(strongestMovement({ ...neutral, stretch: 0.9 }, null, false)).toBeUndefined();
-  expect(
-    strongestMovement({ ...neutral, browsDown: 0.8, innerUp: 0.7, frown: 0.6 }, null, false),
-  ).toBe('angry');
-});
-it('avoids misreading broad smiles as lowered brows or squints', () => {
+it('reads broad smiles as smiles, open ones as big smiles', () => {
   expect(
     strongestMovement({ ...neutral, smile: 0.94, browsDown: 0.79, squint: 0.65 }, null, false),
   ).toBe('smile');
-  expect(strongestMovement({ ...neutral, wide: 0.8, smile: 0.94 }, null, true)).toBe('wide');
+  expect(strongestMovement({ ...neutral, smile: 0.9, jaw: 0.5, wide: 0.5 }, null, true)).toBe(
+    'laugh',
+  );
+  expect(strongestMovement({ ...neutral, happy: 0.9, angry: 0.6 }, null, false)).toBeUndefined();
   expect(strongestMovement(neutral, null, false)).toBeUndefined();
+});
+it('needs less proof for a look that rises above how the same face usually looks', () => {
+  const tracker = new MovementTracker();
+  const say = (sad: number, at: number, id = 1) =>
+    tracker.update({ ...neutral, sad }, id, at, false);
+  let at = 0;
+  // A face that always scores 0.58 for sad stays undescribed.
+  for (let i = 0; i < 20; i++) expect(say(0.58, (at += 200))).toBeUndefined();
+  expect(say(0.58, (at += 200), 2)).toBeUndefined();
+  for (let i = 0; i < 15; i++) say(0.1, (at += 200), 2);
+  for (let i = 0; i < 2; i++) say(0.58, (at += 200), 2);
+  expect(say(0.58, (at += 200), 2)).toBe('sad');
+});
+it('averages the face down to a 64 pixel square', () => {
+  const crop = new Float32Array(256 * 256 * 3);
+  for (let row = 0; row < 256; row++)
+    for (let col = 0; col < 256; col++) crop[(row * 256 + col) * 3] = col < 128 ? 0 : 1;
+  const input = looksInput(crop);
+  expect(input).toHaveLength(4096);
+  expect([input[0], input[31], input[32], input[63]]).toEqual([-1, -1, 1, 1]);
 });
 it('measures a resting baseline, resets across subjects and discards isolated readings', () => {
   const tracker = new MovementTracker();
-  const resting = { ...neutral, browsDown: 0.58 };
+  const resting = { ...neutral, browsDown: 0.65 };
   tracker.begin(0);
   for (let i = 1; i <= 14; i++) tracker.update(resting, 1, i * 200, false);
   expect(tracker.calibrating).toBe(true);

@@ -52,7 +52,8 @@ On tall portrait screens, check Home and Tools at the top, four modes in a horiz
 2. Select Background. Check for one Background control, automatic object speech and another person entering the shot. Compare a remote and a phone. Describe scene belongs inside Tools.
 3. Select Feedback. Check smile, wink and sustained eye closure. With facial expression enabled, face the camera alone in airplane mode. Hold each movement for several seconds and check the spoken and visible descriptions for wide eyes, squinting, raised and lowered brows, downturned mouth corners and an open mouth. A broad smile should take precedence over narrowed eyes. Check both cameras, glasses, differing light levels and skin tones. Lower your brows with a frown and expect “You may look angry”. Raise them with wide eyes or an open mouth and expect “You may look surprised”. No cue should say how you feel. Also try sad (inner brows up, mouth corners down) and scared (brows up, eyes wide, lips stretched) on several faces.
    - Open Tools, choose Calibrate face and relax until confirmation. Check that a resting face no longer triggers the same movement and a deliberate change still registers. Repeat with the lens covered and listen for the retry prompt. Ensure a camera change or leaving Feedback clears calibration.
-   - Check that two people in frame or turning sideways pauses detailed movements. Disable Facial expression and check that these cues and calibration disappear. Return to Framing and check for alignment guidance only. Record and play back a clip to check for guidance leakage, preview stalls and dropped frames on an older phone.
+   - Hold an angry, sad, surprised, scared and disgusted face for 3 seconds each, first relaxed for 3 seconds. Repeat with the phone held low, turned about 20 degrees, and with someone behind you. Note which are named.
+   - Check that turning far sideways pauses detailed movements. Disable Facial expression and check that these cues and calibration disappear. Return to Framing and check for alignment guidance only. Record and play back a clip to check for guidance leakage, preview stalls and dropped frames on an older phone.
 4. Switch rapidly back to Framing. Listen for face alignment alone. Move the phone in the indicated direction and verify improvement with both cameras. With the default sound setting, hold an error for four seconds to hear a beep between spoken directions.
 5. Record and stop. Check the timer, Review and Retake. Verify that the in-frame meter agrees with the spoken value and measured duration. Large text should show the same information in a row. Missing data should never appear as zero. Listen to the saved recording with and without earphones. Check separately for speaker leakage from VoiceOver or TalkBack.
 6. Verify the Home button also works inside Tools. Check that Home is disabled while recording.
@@ -271,6 +272,7 @@ indicators. Signed distribution and the remaining Phase 8 phone/store gates stil
 
 ### Strong object model
 
-1. On a recent and an older phone, open Background and point the camera at a room for 5 minutes. Check named objects, heat, battery and that the preview stays smooth.
-2. On a slow phone, results should pause briefly once, then continue with a lighter model. Very slow phones pause twice.
-3. Rotate the phone and use small and large text. Modes, Record and Flip must stay along the bottom.
+1. On a recent and an older phone, open Background and point the camera at a room for 5 minutes. A first list should be read within about 3 seconds. Check named objects, heat, battery and that the preview stays smooth.
+2. Turn on the debug overlay and note the object model and time per check after 1 and 5 minutes. Record phone and numbers here: they have never been measured on a phone.
+3. Move the camera slowly around the room. The list being read must finish, and a new one may follow after 6 seconds.
+4. Rotate the phone and use small and large text. Modes, Record and Flip must stay along the bottom.

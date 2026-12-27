@@ -23,8 +23,32 @@ export interface Movements {
   frown: number;
   jaw: number;
   smile: number;
-  innerUp: number;
-  stretch: number;
+  /** How far the 2 mouth corners differ in a smile. */
+  half: number;
+  // How closely the whole face matches each look, from 0 to 1. All 6 and a plain face add up to 1.
+  angry: number;
+  disgusted: number;
+  scared: number;
+  happy: number;
+  sad: number;
+  surprised: number;
+}
+
+/** The face inside the aligned crop: 184 pixels square, averaged down to 64, from -1 to 1. */
+export function looksInput(crop: Float32Array): Float32Array {
+  'worklet';
+  const input = new Float32Array(64 * 64);
+  const at = new Int32Array(64 * 3);
+  for (let i = 0; i < at.length; i++) at[i] = Math.floor(((i + 0.5) * 184) / 192);
+  for (let row = 0; row < 64; row++)
+    for (let col = 0; col < 64; col++) {
+      let sum = 0;
+      for (let j = 0; j < 3; j++)
+        for (let k = 0; k < 3; k++)
+          sum += crop[((40 + at[row * 3 + j]) * 256 + 36 + at[col * 3 + k]) * 3];
+      input[row * 64 + col] = (sum / 9 - 0.5) * 2;
+    }
+  return input;
 }
 
 // ML Kit supplies camera coordinates. Map back to the sensor once, and use
@@ -116,6 +140,11 @@ export function measureMovements(input: Float32Array, models: ExpressionModels):
   if (scores.length !== 52) return null;
   for (let i = 0; i < 52; i++)
     if (!Number.isFinite(scores[i]) || scores[i] < 0 || scores[i] > 1) return null;
+  const looks = new Float32Array(
+    models.looks.runSync([looksInput(input).buffer as ArrayBuffer])[0],
+  );
+  if (looks.length !== 7) return null;
+  for (let i = 0; i < 7; i++) if (!(looks[i] >= 0 && looks[i] <= 1.001)) return null;
   // Paired movements require evidence on both sides. Return no pixels or mesh.
   return {
     wide: Math.min(scores[21], scores[22]),
@@ -125,7 +154,12 @@ export function measureMovements(input: Float32Array, models: ExpressionModels):
     frown: Math.min(scores[30], scores[31]),
     jaw: scores[25],
     smile: Math.min(scores[44], scores[45]),
-    innerUp: scores[3],
-    stretch: Math.min(scores[46], scores[47]),
+    half: Math.abs(scores[44] - scores[45]),
+    angry: looks[0],
+    disgusted: looks[1],
+    scared: looks[2],
+    happy: looks[3],
+    sad: looks[4],
+    surprised: looks[5],
   };
 }

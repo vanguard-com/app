@@ -58,7 +58,7 @@ assert sdk is not None
 assert int(sdk.attrib[android + 'minSdkVersion']) == 29
 assert int(sdk.attrib[android + 'targetSdkVersion']) >= 36
 models = json.loads(pathlib.Path('assets/models/mediapipe.json').read_text())
-for name in ('dfine-l', 'dfine-m'):
+for name in ('dfine-l', 'dfine-s', 'face-looks'):
     models['files'].append({'name': f'{name}.tflite',
                             **json.loads(pathlib.Path(f'assets/models/{name}.json').read_text())})
 for archive in archives:

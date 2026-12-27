@@ -1,4 +1,4 @@
-# llumi 2.0 support
+# llumi 2.1 support
 
 Contact [Project Vanguard](mailto:projectvanguard.sg@gmail.com) for help, accessibility issues
 or privacy questions. Include your device, OS version, llumi version and what happened.

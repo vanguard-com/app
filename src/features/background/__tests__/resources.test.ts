@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { loadTensorflowModel, type TfliteModel } from 'react-native-fast-tflite';
 import largeMetadata from '../../../../assets/models/dfine-l.json';
-import mediumMetadata from '../../../../assets/models/dfine-m.json';
+import smallMetadata from '../../../../assets/models/dfine-s.json';
 import fastMetadata from '../../../../assets/models/efficientdet-lite2.json';
 import { loadObjectResources } from '../resources';
 
@@ -18,7 +18,7 @@ beforeEach(() => jest.mocked(loadTensorflowModel).mockReset());
 
 it.each([
   ['dfine-l.tflite', largeMetadata],
-  ['dfine-m.tflite', mediumMetadata],
+  ['dfine-s.tflite', smallMetadata],
   ['efficientdet-lite2.tflite', fastMetadata],
 ])('bundles the pinned %s', (name, { sha256, bytes }) => {
   const data = readFileSync('assets/models/' + name);
@@ -29,14 +29,14 @@ it('prefers the large model and steps down when one cannot load or changed shape
   const load = jest.mocked(loadTensorflowModel),
     full = new Error('out of memory');
   load.mockResolvedValueOnce(dfine());
-  expect((await loadObjectResources()).kind).toBe('large');
+  expect((await loadObjectResources('large')).kind).toBe('large');
   load.mockRejectedValueOnce(full).mockResolvedValueOnce(dfine());
-  expect((await loadObjectResources()).kind).toBe('medium');
+  expect((await loadObjectResources('large')).kind).toBe('small');
   load.mockRejectedValueOnce(full).mockRejectedValueOnce(full).mockResolvedValueOnce(fast());
-  expect((await loadObjectResources()).kind).toBe('fast');
+  expect((await loadObjectResources('large')).kind).toBe('fast');
   const changed = model('float32', 640, [[1, 300, 7]]);
   load.mockResolvedValueOnce(changed).mockResolvedValueOnce(dfine());
-  expect((await loadObjectResources()).kind).toBe('medium');
+  expect((await loadObjectResources('large')).kind).toBe('small');
   expect(changed.dispose).toHaveBeenCalledTimes(1);
 });
 it('reports a failure when the fast model cannot load either', async () => {

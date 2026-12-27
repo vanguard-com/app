@@ -616,3 +616,57 @@ Beep loudness and clarity on phone speakers are unmeasured.
 - Faint fixed stars appear on Home and first run only.
 
 Liquid Glass over a live camera and the timing of the phone's questions are untested on a real iPhone.
+
+### 2.1: live build 11 feedback
+
+Testers of 2.0 (build 11) said expressions were too few, Background did not work and Framing gave up or down
+before left or right when a side was cut off.
+
+**Background.** Large ran first and its speed on phones had never been measured. An object had to be seen
+in 2 checks, checks rested for twice their own length, and a sighting was forgotten after 2.5 seconds. A check over
+1.25 seconds could therefore never confirm anything, and 1 second meant a 4 second wait. The spoken list also
+restarted its 1.5 second timer and was cut off whenever the list changed, so a shifting list was never read out.
+
+- Every phone starts with D-FINE small. 2 checks under 380 ms move it up to large, which keeps loading behind
+  small. 2 checks over 1 second move down: large, small, then EfficientDet-Lite2. Large is not retried until the app reopens.
+- An object scored 0.75 or more is listed after 1 check (2% wrong). Others need 2. The first 2 checks follow
+  each other closely, and memory grows with check time.
+- A changing list is read after at most 1.5 seconds, is never cut off, and the next one waits 6 seconds.
+- Coming back to Background reuses the loaded model. The debug overlay shows the model and time per check.
+
+| Model at 0.65 | Size  | Objects found | Names something absent | Server time, iPhone runtime version |
+| ------------- | ----- | ------------- | ---------------------- | ----------------------------------- |
+| D-FINE small  | 28 MB | 62%           | 7%                     | 269 ms                              |
+| D-FINE large  | 61 MB | 72%           | 5%                     | 527 ms                              |
+
+Medium is gone. Times on a phone are still unmeasured.
+
+**Framing.** The face detector's box ends before the ears and hair, so a side looked cut off before the app
+noticed. The box now counts 8% extra on each side and on top, and 3% below. The order is fixed: a cut side, then a cut
+top or bottom, then distance, then centring with sideways first.
+
+**Expressions.** Looks needed 2 strong movements at once and thresholds had never been checked on real faces.
+They also stopped above 12 degrees of turn, 15 degrees of tilt (a phone held low) or with 2 people in view. We measured 916
+faces from Open Images with human labels, using the app's own crop and models:
+
+| Label (faces)  | 2.0 names it | 2.1 names it | 2.1 when it rises above the usual face |
+| -------------- | ------------ | ------------ | -------------------------------------- |
+| Angry (23)     | 0%           | 30%          | 35%                                    |
+| Sad (34)       | 0%           | 9%           | 21%                                    |
+| Crying (15)    | 0%           | 27%          | 33%                                    |
+| Scared (13)    | 0%           | 8%           | 15%                                    |
+| Surprised (50) | 10%          | 42%          | 42%                                    |
+| Laughing (207) | 37%          | 59%          | 59%                                    |
+
+- 12% of 277 faces without an expression label now get a look, 17% with the lower limits. Some of them do look
+  that way, so the true error is lower but unknown.
+- Thresholds were chosen on these same photos, and several groups are small. Labels are rough and include
+  children, side views and drawings. Someone holding a clear expression for the camera should do better, but that is untested.
+- A small extra model (`face-looks.tflite`) supplies the looks, because the 52 movement scores alone could not
+  separate angry faces (0.61, where 0.5 is chance, against 0.83 with it).
+- Faces may turn or tilt up to 25 degrees. The largest face is read when others are in view.
+- New: disgusted, big open smile, half smile. Tongue out and puffed cheeks were tried and dropped: the
+  models score tongues little better than chance and cheeks not at all.
+
+**Back camera.** The same fixes apply. Expression, lighting and bright-background wording no longer assumes the
+person in the picture holds the phone. Left and right assume the user films someone else.

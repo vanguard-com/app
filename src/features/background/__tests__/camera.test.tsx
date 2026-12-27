@@ -65,7 +65,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 afterEach(() => jest.useRealTimers());
-it('runs objects once per second and expires stale lists', async () => {
+it('lists a sure object at once, then checks once per second and expires stale lists', async () => {
   const native = resources(),
     onFaces = jest.fn();
   jest
@@ -84,19 +84,20 @@ it('runs objects once per second and expires stale lists', async () => {
       process();
     }
   });
-  expect(native.model.runSync).toHaveBeenCalledTimes(1);
+  // The first 2 checks are half a second apart.
+  expect(native.model.runSync).toHaveBeenCalledTimes(2);
   expect(onFaces).not.toHaveBeenCalled();
-  expect(result.current.objects).toEqual([]);
+  expect(result.current.objects).toHaveLength(1);
   act(() => {
     jest.advanceTimersByTime(100);
     process();
   });
-  expect(native.model.runSync).toHaveBeenCalledTimes(2);
+  expect(native.model.runSync).toHaveBeenCalledTimes(3);
   expect(result.current.summary()).toContain('bottle on the left');
   act(() => jest.advanceTimersByTime(3000));
   expect(result.current.summary()).toContain('Checking');
   expect(result.current.objects).toEqual([]);
-  expect(native.resized.dispose).toHaveBeenCalledTimes(2);
+  expect(native.resized.dispose).toHaveBeenCalledTimes(3);
   unmount();
 });
 it('releases frames on inference errors and stops analysis when inactive', async () => {

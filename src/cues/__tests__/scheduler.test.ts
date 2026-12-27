@@ -166,6 +166,16 @@ it('announces steady good lighting once on each visit', () => {
   expect(s.next(13000, false)).toEqual(good);
 });
 
+it('speaks an observation again only when its words change', () => {
+  const s = new CueScheduler();
+  const reading = (text: string) =>
+    cue({ id: 'feedback.observation', category: 'feedback', text, silentUntilChange: true });
+  s.enqueue(reading('Smiling.'), 0);
+  expect(s.next(0, false)?.text).toBe('Smiling.');
+  expect(s.enqueue(reading('Smiling.'), 20000)).toBe(false);
+  expect(s.enqueue(reading('Mouth open.'), 21000)).toBe(true);
+});
+
 it.each(['background', 'feedback'] as const)(
   'keeps the %s reading audible alongside a competing warning',
   (category) => {

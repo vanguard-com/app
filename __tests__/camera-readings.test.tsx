@@ -21,6 +21,7 @@ jest.mock('@/features/background/useBackgroundCamera', () => ({
     status: 'ready',
     summary: () => 'In view: chair on the left.',
     speakStatus: jest.fn(),
+    speed: () => ({ kind: null, took: 0 }),
   }),
 }));
 jest.mock('@/features/feedback/useFeedbackCamera', () => ({

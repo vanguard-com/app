@@ -1,8 +1,8 @@
-"""Rebuild assets/models/dfine-l.tflite or dfine-m.tflite from an official D-FINE checkpoint.
+"""Rebuild assets/models/dfine-l.tflite or dfine-s.tflite from an official D-FINE checkpoint.
 
 Needs a checkout of https://github.com/Peterande/D-FINE, the checkpoint named in
-assets/models/dfine-l.json or dfine-m.json, torch, onnx, onnx2tf 2.6.9 and ai-edge-quantizer.
-Usage: python convert-object-model.py l|m D-FINE-checkout checkpoint.pth output-folder
+assets/models/dfine-l.json or dfine-s.json, torch, onnx, onnx2tf 2.6.9 and ai-edge-quantizer.
+Usage: python convert-object-model.py l|s D-FINE-checkout checkpoint.pth output-folder
 
 Only convolutions are stored as 8-bit. Fully connected layers must stay float: an 8-bit version of
 those loads in TensorFlow Lite 2.17, which iPhones use, but returns wrong objects.
@@ -14,7 +14,7 @@ import sys
 import torch
 
 size, repo, checkpoint, out = sys.argv[1:5]
-assert size in ('l', 'm')
+assert size in ('l', 's')
 sys.path.insert(0, repo)
 from src.core import YAMLConfig  # noqa: E402
 

@@ -167,8 +167,32 @@ it('prioritises an offscreen side over tilt and respects selfie calibration', ()
   expect(analyseBox(corner, true).state).toBe('right');
   expect(analyseBox({ ...corner, x: 0.35 }, false).state).toBe('up');
 });
+// A cut side always comes before a cut top or bottom, then distance, then centring.
+it.each([
+  ['left ear cut, face high', { x: 0.03, y: 0.02, width: 0.4, height: 0.4 }, 'left'],
+  ['left cut and top cut', { x: 0.02, y: 0, width: 0.4, height: 0.4 }, 'left'],
+  ['right ear cut, face low', { x: 0.58, y: 0.7, width: 0.4, height: 0.3 }, 'right'],
+  ['big face cut on 1 side', { x: 0, y: 0.05, width: 0.85, height: 0.85 }, 'left'],
+  ['big face cut on both sides', { x: 0.02, y: 0.1, width: 0.95, height: 0.7 }, 'back'],
+  ['top cut, slightly off centre', { x: 0.05, y: 0, width: 0.4, height: 0.4 }, 'up'],
+  ['bottom cut', { x: 0.3, y: 0.62, width: 0.4, height: 0.38 }, 'down'],
+  ['nothing cut, off both ways', { x: 0.06, y: 0.05, width: 0.3, height: 0.3 }, 'left'],
+  ['nothing cut, only high', { x: 0.35, y: 0.05, width: 0.3, height: 0.3 }, 'up'],
+] as const)('directs %s', (_, box, state) => {
+  expect(analyseBox(box, false).state).toBe(state);
+});
+it('never says up or down before the side is in, for any face position', () => {
+  for (let x = -0.3; x <= 0.9; x += 0.03)
+    for (let y = -0.3; y <= 0.9; y += 0.05) {
+      const r = analyseBox({ x, y, width: 0.4, height: 0.35 }, false);
+      if (r.edges.includes('left')) expect(r.state).toBe('left');
+      if (r.edges.includes('right')) expect(r.state).toBe('right');
+    }
+});
 it.each([
   [{ ...centered, x: 0.75 }, 'right'],
+  [{ x: 0.03, y: 0.1, width: 0.95, height: 0.7 }, null],
+  [{ x: -0.2, y: 0.02, width: 1.15, height: 0.7 }, 'left'],
   [{ ...centered, x: -0.05 }, 'left'],
   [{ ...centered, y: -0.1 }, 'up'],
   [{ ...centered, y: 0.7 }, 'down'],

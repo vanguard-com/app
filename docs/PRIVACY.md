@@ -1,10 +1,10 @@
-# llumi 2.0 privacy policy
+# llumi 2.1 privacy policy
 
-Last updated: 23 December 2026
+Last updated: 27 December 2026
 
 Contact: projectvanguard.sg@gmail.com
 
-Project Vanguard makes llumi, a camera for blind and low-vision creators. This policy covers version 2.0,
+Project Vanguard makes llumi, a camera for blind and low-vision creators. This policy covers versions 2.0 and 2.1,
 including services supplied by Apple, Google and Hugging Face.
 
 ## Camera, recordings and local analysis
@@ -16,9 +16,9 @@ llumi does not send camera images, videos, face landmarks or scene prompts to an
 
 llumi uses face position, head angle and eye and mouth measurements to help you stay
 in frame and look toward the lens. In Feedback mode, MediaPipe can describe visible
-movements of your eyes, brows and mouth. When 2 of these movements happen together, it can say how
-your face may look to a viewer, such as angry or surprised. This describes appearance on camera. It
-does not measure how you feel. These estimates can be wrong. The app does not identify people, detect
+movements of your eyes, brows and mouth. A second small model on your phone compares your whole face
+with common looks, and llumi can say how your face may look to a viewer: angry, sad, surprised,
+scared or disgusted. This describes appearance on camera. It does not measure how you feel. These estimates can be wrong. The app does not identify people, detect
 your emotional state, build identity profiles or use face data for advertising.
 
 Face analysis runs on your device. Face crops, landmark coordinates and movement scores
