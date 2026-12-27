@@ -5,7 +5,7 @@ export const SUPPORT_EMAIL = 'projectvanguard.sg@gmail.com';
 
 // Keep the current face-data disclosure available independently of main and temporary branches.
 export const PRIVACY_POLICY_URL =
-  'https://github.com/vanguard-com/app/blob/474c0606e90a7be401dc5bb8a83d21bb19e0fd8e/docs/PRIVACY.md';
+  'https://github.com/vanguard-com/app/blob/abce473757f1f28d8af048b53728b67a0f69af34/docs/PRIVACY.md';
 
 export const APP_VERSION =
   (Platform.OS === 'ios' ? Constants.expoConfig?.ios?.version : undefined) ??
