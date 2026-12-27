@@ -80,6 +80,7 @@ export function useFeedbackCamera(
             pair.mesh.dispose();
             pair.blends.dispose();
             pair.looks.dispose();
+            pair.emotions.dispose();
           } else setModels(pair);
         })
         .catch(() => {
@@ -94,6 +95,7 @@ export function useFeedbackCamera(
   const mesh = expressionsEnabled && !limited ? models?.mesh : undefined;
   const blends = expressionsEnabled && !limited ? models?.blends : undefined;
   const looks = expressionsEnabled && !limited ? models?.looks : undefined;
+  const emotions = expressionsEnabled && !limited ? models?.emotions : undefined;
   const canTeach = !!mesh && !!blends && idle && facing === 'front';
   const attempt = useRef(0);
   const stopTeaching = useCallback(() => {
@@ -444,6 +446,7 @@ export function useFeedbackCamera(
           mesh &&
           blends &&
           looks &&
+          emotions &&
           faces.length > 0 &&
           Math.abs(faces[main].yaw) <= FEEDBACK.maxExpressionAngle &&
           Math.abs(faces[main].pitch) <= FEEDBACK.maxExpressionAngle
@@ -459,7 +462,7 @@ export function useFeedbackCamera(
               );
               if (crop) {
                 try {
-                  const reading = measureMovements(crop, { mesh, blends, looks });
+                  const reading = measureMovements(crop, { mesh, blends, looks, emotions });
                   faces[main].movements = reading?.movements;
                   faces[main].signature = reading?.signature;
                 } catch {
@@ -520,6 +523,7 @@ export function useFeedbackCamera(
       mesh,
       blends,
       looks,
+      emotions,
       expressionsFailed,
     ],
   );

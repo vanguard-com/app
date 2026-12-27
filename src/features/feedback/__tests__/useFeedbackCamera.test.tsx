@@ -75,6 +75,7 @@ describe('feedback camera integration', () => {
       mesh: { runSync: mesh },
       blends: { runSync: blends },
       looks: { runSync: () => [new Float32Array([0, 0, 0, 0, 0, 0, 1]).buffer] },
+      emotions: { runSync: () => [new Float32Array(8).buffer] },
     } as unknown as ExpressionModels);
     const { result, unmount } = renderHook(() =>
       useFeedbackCamera(camera, true, 'front', { width: 100, height: 100 }),
@@ -161,6 +162,7 @@ describe('feedback camera integration', () => {
       mesh: { runSync: () => [xyz.buffer, new Float32Array([10]).buffer] },
       blends: { runSync: () => [scores.buffer] },
       looks: { runSync: () => [new Float32Array([0, 0, 0, 0, 0, 0, 1]).buffer] },
+      emotions: { runSync: () => [new Float32Array(8).buffer] },
     } as unknown as ExpressionModels);
     const { result, rerender, unmount } = renderHook(
       ({ facing }: { facing: 'front' | 'back' }) =>
@@ -279,6 +281,7 @@ describe('feedback camera integration', () => {
       mesh: { runSync: () => [xyz.buffer, new Float32Array([10]).buffer] },
       blends: { runSync: () => [new Float32Array(52).buffer] },
       looks: { runSync: () => [new Float32Array([0, 0, 0, 0, 0.9, 0, 0.1]).buffer] },
+      emotions: { runSync: () => [new Float32Array([0, 0, 0, 0, 0, 0, 9, 0]).buffer] },
     } as unknown as ExpressionModels);
     const { result, unmount } = renderHook(() =>
       useFeedbackCamera(camera, true, 'back', { width: 100, height: 100 }),

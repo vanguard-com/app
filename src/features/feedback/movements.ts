@@ -21,7 +21,7 @@ const MOVEMENTS: Record<Movement, number> = {
 const LOOKS: Record<Look, readonly [number, number]> = {
   surprised: [0.2, 0.18],
   angry: [0.4, 0.25],
-  sad: [0.55, 0.3],
+  sad: [0.45, 0.2],
   scared: [0.4, 0.22],
   disgusted: [0.08, 0.08],
 };

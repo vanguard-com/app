@@ -826,7 +826,7 @@ export const en = {
     aboutBody:
       'llumi analyses video on your phone. Face detection by Google ML Kit may send usage data to Google. Spoken commands may use Apple or Google speech services. Optional model downloads come from Hugging Face. See the Privacy policy for details.',
     licences:
-      'Licences: MoveNet Lightning, D-FINE, EfficientDet-Lite2 and SmolVLM2 under Apache 2.0. FER by Justin Shenk under MIT. Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use at ai.google.dev/gemma/terms. Google does not endorse llumi.',
+      'Licences: MoveNet Lightning, D-FINE, EfficientDet-Lite2 and SmolVLM2 under Apache 2.0. EmotiEffLib code by Sber AI Lab under Apache 2.0, its expression model trained on AffectNet for non-commercial use. FER by Justin Shenk under MIT. Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use at ai.google.dev/gemma/terms. Google does not endorse llumi.',
     debugEnabled: 'Debug overlay on',
     debugDisabled: 'Debug overlay off',
   },

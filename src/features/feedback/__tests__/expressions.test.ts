@@ -5,8 +5,15 @@ import type { Frame } from 'react-native-vision-camera';
 import { strings } from '@/i18n';
 import metadata from '../../../../assets/models/mediapipe.json';
 import { loadExpressionModels, type ExpressionModels } from '../expressionResources';
+import emotionsMetadata from '../../../../assets/models/face-emotions.json';
 import looksMetadata from '../../../../assets/models/face-looks.json';
-import { faceCrop, looksInput, measureMovements, type Movements } from '../faceLandmarker';
+import {
+  emotionsInput,
+  faceCrop,
+  looksInput,
+  measureMovements,
+  type Movements,
+} from '../faceLandmarker';
 import { MovementTracker, strongestMovement } from '../movements';
 import { SIGNATURE_LENGTH } from '../teach';
 
@@ -34,14 +41,15 @@ const model = (inputs: number[][], outputs: number[][]) =>
     dispose: jest.fn(),
   }) as unknown as TfliteModel;
 
-it.each([...metadata.files, { name: 'face-looks.tflite', ...looksMetadata }])(
-  'bundles the pinned $name model',
-  ({ name, sha256, bytes }) => {
-    const data = readFileSync('assets/models/' + name);
-    expect(data.byteLength).toBe(bytes);
-    expect(createHash('sha256').update(data).digest('hex')).toEqual(sha256);
-  },
-);
+it.each([
+  ...metadata.files,
+  { name: 'face-looks.tflite', ...looksMetadata },
+  { name: 'face-emotions.tflite', ...emotionsMetadata },
+])('bundles the pinned $name model', ({ name, sha256, bytes }) => {
+  const data = readFileSync('assets/models/' + name);
+  expect(data.byteLength).toBe(bytes);
+  expect(createHash('sha256').update(data).digest('hex')).toEqual(sha256);
+});
 it('checks both model contracts and frees partially loaded resources on error', async () => {
   const mesh = model(
     [[1, 256, 256, 3]],
@@ -53,15 +61,17 @@ it('checks both model contracts and frees partially loaded resources on error', 
   );
   const blends = model([[1, 146, 2]], [[52]]);
   const looks = model([[1, 64, 64, 1]], [[1, 7]]);
+  const emotions = model([[1, 224, 224, 3]], [[1, 8]]);
   const invalid = model([[1, 146, 2]], [[51]]);
   jest
     .mocked(loadTensorflowModel)
     .mockResolvedValueOnce(mesh)
     .mockResolvedValueOnce(blends)
     .mockResolvedValueOnce(looks)
+    .mockResolvedValueOnce(emotions)
     .mockResolvedValueOnce(mesh)
     .mockResolvedValueOnce(invalid);
-  await expect(loadExpressionModels()).resolves.toEqual({ mesh, blends, looks });
+  await expect(loadExpressionModels()).resolves.toEqual({ mesh, blends, looks, emotions });
   expect(mesh.dispose).not.toHaveBeenCalled();
   await expect(loadExpressionModels()).rejects.toThrow('blendshape');
   expect(invalid.dispose).toHaveBeenCalledTimes(1);
@@ -98,15 +108,23 @@ it('passes the ordered XY subset, rejects low confidence and mismatched faces an
   scores[22] = 0.5;
   scores[45] = 0.5;
   const looks = new Float32Array([0.5, 0, 0.125, 0, 0.25, 0.125, 0]);
+  // Scared is twice as likely as sad, and both far above the rest.
+  const emotions = new Float32Array([-90, -90, -90, Math.log(2), -90, -90, 0, -90]);
   const blends = jest.fn((_inputs: ArrayBuffer[]) => [scores.buffer]);
   const pair = {
     mesh: { runSync: () => [xyz.buffer, presence.buffer] },
     blends: { runSync: blends },
     looks: { runSync: () => [looks.buffer] },
+    emotions: { runSync: () => [emotions.buffer] },
   } as unknown as ExpressionModels;
   const run = () => measureMovements(new Float32Array(256 * 256 * 3), pair);
   const reading = run();
-  expect(reading?.signature).toEqual([...scores, ...looks]);
+  expect(reading?.signature).toEqual([
+    ...scores,
+    ...looks,
+    expect.closeTo(2 / 3),
+    expect.closeTo(1 / 3),
+  ]);
   expect(reading?.movements).toEqual({
     wide: 0.5,
     squint: 0.75,
@@ -118,9 +136,9 @@ it('passes the ordered XY subset, rejects low confidence and mismatched faces an
     half: 0.25,
     angry: 0.5,
     disgusted: 0,
-    scared: 0.125,
+    scared: expect.closeTo(2 / 3),
     happy: 0,
-    sad: 0.25,
+    sad: expect.closeTo(1 / 3),
     surprised: 0.125,
   });
   const xy = new Float32Array(blends.mock.calls[0][0][0]);
@@ -135,6 +153,21 @@ it('passes the ordered XY subset, rejects low confidence and mismatched faces an
   xyz[468 * 3] = 96;
   scores[0] = NaN;
   expect(run()).toBeNull();
+});
+it('enlarges the same face area for the emotions model and normalises it', () => {
+  // Brightness rises evenly from left to right, so enlarging must keep a straight line.
+  const crop = new Float32Array(256 * 256 * 3);
+  for (let i = 0; i < 256 * 256; i++) crop.fill((i % 256) / 256, i * 3, i * 3 + 3);
+  const input = emotionsInput(crop);
+  expect(input).toHaveLength(224 * 224 * 3);
+  const at = (row: number, col: number, channel: number) => input[(row * 224 + col) * 3 + channel];
+  for (const col of [1, 100, 222])
+    expect(at(50, col, 0) * 0.229 + 0.485).toBeCloseTo(
+      (36 + ((col + 0.5) * 184) / 224 - 0.5) / 256,
+      4,
+    );
+  expect(at(0, 0, 1) * 0.224 + 0.456).toBeCloseTo(36 / 256, 4);
+  expect(at(223, 223, 2) * 0.225 + 0.406).toBeCloseTo(219 / 256, 4);
 });
 it.each([
   ['wide', 'Eyes wide open. You may look surprised.'],
@@ -189,12 +222,12 @@ it('needs less proof for a look that rises above how the same face usually looks
   const say = (sad: number, at: number, id = 1) =>
     tracker.update({ ...neutral, sad }, id, at, false);
   let at = 0;
-  // A face that always scores 0.45 for sad stays undescribed.
-  for (let i = 0; i < 20; i++) expect(say(0.45, (at += 200))).toBeUndefined();
-  expect(say(0.45, (at += 200), 2)).toBeUndefined();
+  // A face that always scores 0.4 for sad stays undescribed.
+  for (let i = 0; i < 20; i++) expect(say(0.4, (at += 200))).toBeUndefined();
+  expect(say(0.4, (at += 200), 2)).toBeUndefined();
   for (let i = 0; i < 15; i++) say(0.1, (at += 200), 2);
-  for (let i = 0; i < 2; i++) say(0.45, (at += 200), 2);
-  expect(say(0.45, (at += 200), 2)).toBe('sad');
+  for (let i = 0; i < 2; i++) say(0.4, (at += 200), 2);
+  expect(say(0.4, (at += 200), 2)).toBe('sad');
 });
 it('averages the face down to a 64 pixel square', () => {
   const crop = new Float32Array(256 * 256 * 3);
