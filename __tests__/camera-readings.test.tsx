@@ -54,9 +54,9 @@ it('reads stable results on one press, drops a stale reading after switching and
     advance(1600);
     expect(readings()).toEqual(['In view: chair on the left.']);
     select('feedback');
-    expect(screen.getByText('Smiling.')).toBeTruthy();
+    expect(screen.getByText('Smiling. You look happy.')).toBeTruthy();
     advance(1100);
-    expect(readings()).toEqual(['In view: chair on the left.', 'Smiling.']);
+    expect(readings()).toEqual(['In view: chair on the left.', 'Smiling. You look happy.']);
     select('background');
     advance(300);
     select('framing');

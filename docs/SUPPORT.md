@@ -1,4 +1,4 @@
-# llumi 2.1 support
+# llumi 2.2 support
 
 Contact [Project Vanguard](mailto:projectvanguard.sg@gmail.com) for help, accessibility issues
 or privacy questions. Include your device, OS version, llumi version and what happened.
@@ -37,8 +37,9 @@ Existing installs may keep your earlier choice.
 ## Optional features
 
 Voice analysis needs a recording with sound. Pause the video before analysis. Pace requires
-on-device speech recognition. Scene descriptions need a model download, storage and sufficient
-device memory. The built-in object list works without that download.
+on-device speech recognition. In Background, tap **Describe scene** on the camera screen. The model is included, so no
+download is needed. On Android the first description takes longer and uses about 550 MB more storage.
+Phones with less than 3 GB of memory use the object list instead.
 
 llumi requires iOS 16.4 or later or a 64-bit ARM device running Android 10 or later.
 Read the [privacy policy](PRIVACY.md) for details on face measurements, SDK diagnostics,

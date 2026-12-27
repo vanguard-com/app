@@ -4,15 +4,15 @@ import type { LightingState } from '@/features/lighting/model';
 import type { VoiceSummary } from '@/features/feedback/recordedVoice';
 
 const movements = {
-  wide: 'Eyes wide open.',
+  wide: 'Eyes wide open. You may look surprised.',
   squint: 'Eyes narrowed.',
-  browsDown: 'Brows drawn down.',
+  browsDown: 'Brows drawn down. You may look angry or serious.',
   browsUp: 'Eyebrows raised.',
-  frown: 'Mouth corners turned down.',
+  frown: 'Mouth corners turned down. You may look sad.',
   jaw: 'Mouth open.',
-  smile: 'Smiling.',
+  smile: 'Smiling. You look happy.',
   half: 'Half smile.',
-  laugh: 'Big open smile.',
+  laugh: 'Big open smile. You look happy.',
   angry: 'You may look angry.',
   surprised: 'You may look surprised.',
   sad: 'You may look sad.',
@@ -24,11 +24,15 @@ type Facing = 'front' | 'back';
 function expressionText(value: FeedbackObservation, facing: Facing = 'front') {
   if (value.eyesClosed) return 'Eyes appear closed.';
   if (value.oneEyeClosed) return 'One eye appears closed.';
-  if (value.movement)
-    return facing === 'back'
-      ? movements[value.movement].replace('You may look', 'This face may look')
-      : movements[value.movement];
-  return value.smiling === null ? null : value.smiling ? 'Smiling.' : 'No smile detected.';
+  const text = value.movement
+    ? movements[value.movement]
+    : value.smiling === null
+      ? null
+      : value.smiling
+        ? movements.smile
+        : 'No smile detected.';
+  if (!text || facing === 'front') return text;
+  return text.replace('You may look', 'This face may look').replace('You look', 'This face looks');
 }
 
 // On the back camera the person holding the phone moves, not the person in the picture.
@@ -158,17 +162,19 @@ export const en = {
     describe: {
       label: 'Describe scene',
       text: 'Describe',
-      hint: 'Describes what is behind you',
+      hint: 'Describes the background in sentences',
     },
     cancel: { label: 'Cancel', hint: 'Stops the download or description' },
     thinking: 'Thinking',
+    unpacking: 'Setting up scene descriptions. This happens once and can take a minute.',
+    included: 'Included with llumi. No download needed.',
     description: (text: string) => `Estimated scene. ${text}`,
     fallback: (list: string) => `Using the object list. ${list}`,
     idleOnly: 'Finish your recording before describing the background or changing models.',
     information: { label: 'App information', hint: 'Privacy and About' },
     models: {
       label: 'Scene description models',
-      hint: 'Install, switch or delete models',
+      hint: 'Included model, and an optional larger one',
     },
     modelNames: { standard: 'Standard: SmolVLM2 500M', detailed: 'Detailed: Gemma 3n E2B' },
     modelHint: 'Download or manage this model',

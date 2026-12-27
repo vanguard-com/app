@@ -28,13 +28,13 @@ module.exports = function withReleaseBuild(config) {
     return mod;
   });
   config = withGradleProperties(config, (mod) => {
-    // Packing the bundled object models needs more than the template's 2 GB.
+    // Packing the bundled models needs more than the template's 2 GB.
     const key = 'org.gradle.jvmargs';
     mod.modResults = mod.modResults.filter((p) => p.key !== key);
     mod.modResults.push({
       type: 'property',
       key,
-      value: '-Xmx4096m -XX:MaxMetaspaceSize=1024m',
+      value: '-Xmx6144m -XX:MaxMetaspaceSize=1024m',
     });
     return mod;
   });

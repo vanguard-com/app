@@ -36,7 +36,7 @@ for (const profile of ['development', 'preview', 'production']) {
   assert.equal(roles.length, 1);
   assert.equal(roles[0].UISceneDelegateClassName, 'EXExpoAppSceneDelegate');
   assert.equal(app.ios.bundleIdentifier, 'com.vanguard.lumi');
-  assert.equal(plist.CFBundleShortVersionString, '2.1');
+  assert.equal(plist.CFBundleShortVersionString, '2.2');
   assert.equal(app.android.package, 'com.vanguard.lumi');
   assert.equal(native.ios.podfileProperties['ios.deploymentTarget'], '16.4');
   assert(
@@ -81,7 +81,7 @@ for (const profile of ['development', 'preview', 'production']) {
       native.android.gradleProperties
         .filter((p) => p.key === 'org.gradle.jvmargs')
         .map((p) => p.value),
-      ['-Xmx4096m -XX:MaxMetaspaceSize=1024m'],
+      ['-Xmx6144m -XX:MaxMetaspaceSize=1024m'],
     );
     assert(!schemes.some((scheme) => scheme.startsWith('exp+')));
     assert(!plist.NSLocalNetworkUsageDescription);

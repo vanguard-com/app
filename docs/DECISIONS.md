@@ -689,3 +689,29 @@ once more, then left out. Front camera only, since the back camera films someone
 - Scores are saved, never pictures or landmarks, and Forget my face deletes them.
 - Measuring starts after the spoken instruction ends, so blind users do not have to time it.
 - Thresholds are starting values. Nothing here has been measured on a phone or with several readings of one person.
+
+## Say how a face may look more often
+
+The owner prefers a possible look over silence. A look now needs less proof, above all when it rises above how the
+same face usually looks, and smiles add "You look happy". On faces within 25 degrees in the same photo set:
+
+| Limits                           | Sad (22) | Crying (11) | Scared (9) | Angry (16) | Faces with no expression label that get a look |
+| -------------------------------- | -------- | ----------- | ---------- | ---------- | ---------------------------------------------- |
+| 2.1                              | 14%      | 36%         | 11%        | 44%        | 16%                                            |
+| New, any face (nearest tested)   | 32%      | 45%         | 22%        | 50%        | 23%                                            |
+| New, above the usual face (same) | 64%      | 55%         | 33%        | 50%        | 48%                                            |
+
+The last row applies only once a face changes from its usual look, so a steady plain face should be named less often than 48%.
+That is not measured, because the photos show each person once. Another public model (face-api, 330 KB) was no better: 12%
+of sad and 0% of scared faces, against 21% and 38% for ours with both flagging 5% of faces without a label.
+
+## The scene model comes with the app
+
+A tester found scene descriptions only after opening Tools and downloading a model, which is too many steps for a
+blind user. The owner chose a larger app over a download. Builds now include SmolVLM2 500M (546 MB), and Describe
+scene sits on the camera screen in Background.
+
+- iPhone reads the model inside the app. The runtime needs a real file on Android, so the first description makes one
+  copy, which is spoken. This uses the space twice.
+- Gemma stays an optional download of 3.9 GB.
+- Speed and memory use on phones are not measured.

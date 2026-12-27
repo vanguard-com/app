@@ -40,6 +40,14 @@ else:
     manifest = ET.parse(manifest_path).getroot()
     archives = [apk_path, aab_path]
 
+def digest(bundle, entry):
+    value = hashlib.sha256()
+    with bundle.open(entry) as source:
+        while block := source.read(1 << 22):
+            value.update(block)
+    return value.hexdigest()
+
+
 assert manifest.attrib['package'] == 'com.vanguard.lumi'
 app = manifest.find('application')
 assert app is not None
@@ -61,11 +69,13 @@ models = json.loads(pathlib.Path('assets/models/mediapipe.json').read_text())
 for name in ('dfine-l', 'dfine-s', 'face-looks'):
     models['files'].append({'name': f'{name}.tflite',
                             **json.loads(pathlib.Path(f'assets/models/{name}.json').read_text())})
+scene = json.loads(pathlib.Path('assets/models/scene-models.json').read_text())['standard']
+models['files'].extend(scene['files'])
 for archive in archives:
     with zipfile.ZipFile(archive) as bundle:
         # Android resource names can be rewritten during packaging.
         for model in models['files']:
-            assert any(hashlib.sha256(bundle.read(entry)).hexdigest() == model['sha256']
+            assert any(digest(bundle, entry) == model['sha256']
                        for entry in bundle.infolist() if entry.file_size == model['bytes']), (
                 f"Missing or corrupt {model['name']} in {archive}")
         print(f'MediaPipe and object models verified in {archive}.')

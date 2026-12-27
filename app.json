@@ -3,7 +3,7 @@
     "name": "llumi",
     "slug": "lumi",
     "scheme": "lumi",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "platforms": ["ios", "android"],
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -12,7 +12,7 @@
     "primaryColor": "#568BFF",
     "ios": {
       "bundleIdentifier": "com.vanguard.lumi",
-      "version": "2.1",
+      "version": "2.2",
       "supportsTablet": true,
       "deploymentTarget": "16.4",
       "infoPlist": {

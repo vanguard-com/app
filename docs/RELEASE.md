@@ -17,8 +17,14 @@ building the wrong app. EAS profiles explicitly set the same environment variabl
 | preview     | No launcher/menu or development discovery  | Internal standalone APK | Internal Release, registered-device signing |
 | production  | Same release hardening as preview          | Store AAB               | Store Release archive/IPA                   |
 
-All keep `com.vanguard.lumi`, Expo version 2.1.0, iOS 16.4+ and Android API 29+.
-The iOS marketing version is 2.1. Version 2.0 (build 11) is live and closed to new builds.
+All keep `com.vanguard.lumi`, Expo version 2.2.0, iOS 16.4+ and Android API 29+.
+The iOS marketing version is 2.2. Version 2.1 (build 13) went to App Review on 27 December 2026.
+
+Preview and production builds include the Standard scene model (546 MB). `withBundledSceneModel.cjs`
+fetches the pinned files from Hugging Face during prebuild and checks their SHA-256. Set
+`LUMI_BUNDLE_SCENE=0` to build without them. **Google Play:** the store bundle is over Play's size limit
+for the main module, so the model must move to an install-time asset pack before the next Play upload.
+
 The production iOS profile uses Xcode 27.1 to meet Apple’s April 2027 SDK requirement.
 Check the signed IPA’s DTSDKName before uploading. Development builds
 64-bit ARM plus x86_64 for emulators. Preview/production explicitly build arm64-v8a, matching

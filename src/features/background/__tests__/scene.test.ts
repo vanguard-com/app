@@ -32,7 +32,10 @@ const mockManifest: ModelManifest = {
   ],
 };
 jest.mock('../modelStore', () => ({
+  isBundled: () => false,
+  readsFromApp: () => false,
   modelDirectory: () => 'file:///models/',
+  sceneModelDirectory: () => 'file:///models/',
   useModels: { getState: () => ({ installed: { standard: mockManifest } }) },
 }));
 jest.mock('../../../../modules/lumi-model-files', () => ({

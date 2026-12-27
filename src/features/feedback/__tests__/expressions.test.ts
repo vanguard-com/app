@@ -137,13 +137,13 @@ it('passes the ordered XY subset, rejects low confidence and mismatched faces an
   expect(run()).toBeNull();
 });
 it.each([
-  ['wide', 'Eyes wide open.'],
+  ['wide', 'Eyes wide open. You may look surprised.'],
   ['squint', 'Eyes narrowed.'],
-  ['browsDown', 'Brows drawn down.'],
+  ['browsDown', 'Brows drawn down. You may look angry or serious.'],
   ['browsUp', 'Eyebrows raised.'],
-  ['frown', 'Mouth corners turned down.'],
+  ['frown', 'Mouth corners turned down. You may look sad.'],
   ['jaw', 'Mouth open.'],
-  ['smile', 'Smiling.'],
+  ['smile', 'Smiling. You look happy.'],
   ['half', 'Half smile.'],
 ])('describes %s without inferring emotion', (key, label) => {
   const movement = strongestMovement({ ...neutral, [key]: 0.9 }, null, false);
@@ -189,12 +189,12 @@ it('needs less proof for a look that rises above how the same face usually looks
   const say = (sad: number, at: number, id = 1) =>
     tracker.update({ ...neutral, sad }, id, at, false);
   let at = 0;
-  // A face that always scores 0.58 for sad stays undescribed.
-  for (let i = 0; i < 20; i++) expect(say(0.58, (at += 200))).toBeUndefined();
-  expect(say(0.58, (at += 200), 2)).toBeUndefined();
+  // A face that always scores 0.45 for sad stays undescribed.
+  for (let i = 0; i < 20; i++) expect(say(0.45, (at += 200))).toBeUndefined();
+  expect(say(0.45, (at += 200), 2)).toBeUndefined();
   for (let i = 0; i < 15; i++) say(0.1, (at += 200), 2);
-  for (let i = 0; i < 2; i++) say(0.58, (at += 200), 2);
-  expect(say(0.58, (at += 200), 2)).toBe('sad');
+  for (let i = 0; i < 2; i++) say(0.45, (at += 200), 2);
+  expect(say(0.45, (at += 200), 2)).toBe('sad');
 });
 it('averages the face down to a 64 pixel square', () => {
   const crop = new Float32Array(256 * 256 * 3);

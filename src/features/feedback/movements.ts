@@ -19,11 +19,11 @@ const MOVEMENTS: Record<Movement, number> = {
 };
 /** [enough on any face, enough when it clearly rises above how this face usually looks] */
 const LOOKS: Record<Look, readonly [number, number]> = {
-  surprised: [0.25, 0.2],
-  angry: [0.5, 0.4],
-  sad: [0.65, 0.55],
-  scared: [0.45, 0.4],
-  disgusted: [0.1, 0.08],
+  surprised: [0.2, 0.18],
+  angry: [0.4, 0.25],
+  sad: [0.55, 0.3],
+  scared: [0.4, 0.22],
+  disgusted: [0.08, 0.08],
 };
 const RISE = 0.15;
 const USUAL_SAMPLES = 10,
