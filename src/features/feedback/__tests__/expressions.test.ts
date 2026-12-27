@@ -222,3 +222,19 @@ it('measures a resting baseline, resets across subjects and discards isolated re
   tracker.reset();
   expect(tracker.calibrating).toBe(false);
 });
+
+it('tells the person filming about someone else on the back camera, without instructions', () => {
+  const seen = {
+    movement: 'sad' as const,
+    eyeContact: false,
+    posture: 'slouching' as const,
+    smiling: false,
+  };
+  expect(strings.feedback.status(seen, 'back')).toBe(
+    'Looking away from camera. This face may look sad. Slouching.',
+  );
+  expect(strings.feedback.status(seen, 'front')).toBe(
+    'Look at camera. You may look sad. Sit up straight.',
+  );
+  expect(Object.values(strings.feedback.backCues).join(' ')).not.toMatch(/\byour?\b/i);
+});

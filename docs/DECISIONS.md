@@ -668,5 +668,9 @@ faces from Open Images with human labels, using the app's own crop and models:
 - New: disgusted, big open smile, half smile. Tongue out and puffed cheeks were tried and dropped: the
   models score tongues little better than chance and cheeks not at all.
 
-**Back camera.** The same fixes apply. Expression, lighting and bright-background wording no longer assumes the
-person in the picture holds the phone. Left and right assume the user films someone else.
+**Back camera.** The same fixes apply. The owner confirmed that people use it to film others and their surroundings,
+rarely themselves, so left and right stay as they are. This replaces the earlier advice to choose Flip camera.
+
+- Expressions, lighting and posture describe the person in the picture and no longer give them orders.
+- Background names the main person too, since that is not the user.
+- With nobody in the picture, Framing and Lighting say so once and then stay quiet. Lighting still judges the room.

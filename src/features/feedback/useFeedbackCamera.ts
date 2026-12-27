@@ -138,9 +138,9 @@ export function useFeedbackCamera(
   const [resources, setResources] = useState<Awaited<ReturnType<typeof loadPoseResources>> | null>(
     null,
   );
-  const latest = useRef({ enabled, settings, verbosity, size });
+  const latest = useRef({ enabled, settings, verbosity, size, facing });
   useLayoutEffect(() => {
-    latest.current = { enabled, settings, verbosity, size };
+    latest.current = { enabled, settings, verbosity, size, facing };
   });
   const tracker = useRef(new FeedbackTracker());
   const stats = useRef(new FeedbackStats());
@@ -349,7 +349,7 @@ export function useFeedbackCamera(
         cues.say({
           id: `feedback.${cue}`,
           category: 'feedback',
-          text: strings.feedback.cues[cue],
+          text: strings.feedback[current.facing === 'back' ? 'backCues' : 'cues'][cue],
           maxWaitMs: 4000,
         })
       ) {

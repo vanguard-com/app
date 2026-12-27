@@ -201,6 +201,39 @@ it('announces a second visible face when the object detector misses the person',
   unmount();
 });
 
+it.each([
+  ['front', false],
+  ['back', true],
+] as const)('on the %s camera, naming the main person is %s', async (facing, named) => {
+  const native = resources();
+  jest
+    .mocked(loadObjectResources)
+    .mockResolvedValue(native as unknown as Awaited<ReturnType<typeof loadObjectResources>>);
+  native.model.runSync.mockReturnValue([
+    new Float32Array([0.1, 0.3, 1, 0.7, ...Array(96).fill(0)]).buffer,
+    new Float32Array(25).buffer,
+    new Float32Array([0.9, ...Array(24).fill(0)]).buffer,
+    new Float32Array([1]).buffer,
+  ]);
+  const { result, unmount } = renderHook(() =>
+    useBackgroundCamera(camera, true, facing, { width: 300, height: 300 }, jest.fn(), false),
+  );
+  await act(async () => {
+    jest.advanceTimersByTime(0);
+  });
+  jest
+    .mocked(createFaceDetector)
+    .mock.results.at(-1)!
+    .value.detectFaces.mockReturnValue([
+      { trackingId: 1, bounds: { x: 0.4, y: 0.15, width: 0.2, height: 0.25 } },
+    ]);
+  act(() => {
+    process();
+  });
+  expect(result.current.summary().includes('person in the centre')).toBe(named);
+  unmount();
+});
+
 async function startBackground(native: ReturnType<typeof resources>, failLoad = false) {
   const loader = jest.mocked(loadObjectResources);
   if (failLoad) loader.mockRejectedValueOnce(new Error('temporary load failure'));

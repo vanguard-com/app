@@ -492,8 +492,12 @@ export function useBackgroundCamera(
         ? status === 'unavailable'
           ? strings.background.unavailable
           : strings.background.waiting
-        : objectList(tracker.current.current(lastPacket.current), selected.current?.box ?? null),
-    [status],
+        : objectList(
+            tracker.current.current(lastPacket.current),
+            // On the back camera the person in shot is someone else, so name them too.
+            facing === 'back' ? null : (selected.current?.box ?? null),
+          ),
+    [status, facing],
   );
   const speakStatus = useCallback(() => {
     cues.say({ id: 'background.list', category: 'background', text: summary(), force: true });

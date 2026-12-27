@@ -428,8 +428,7 @@ export const en = {
       closer: 'Move phone closer.',
     },
     looking: 'Looking for your face.',
-    searchingBack:
-      'Face not found. You are on the back camera. To film yourself, choose Flip camera.',
+    searchingBack: 'No face in view. To film a person, slowly sweep the phone sideways.',
     lastSeen: {
       left: 'Face last seen on the left. Move phone left.',
       right: 'Face last seen on the right. Move phone right.',
@@ -456,18 +455,28 @@ export const en = {
     status: (value: FeedbackObservation, facing?: Facing) => {
       const looking =
         facing === 'back'
-          ? 'Looking for your face. You are on the back camera. To film yourself, choose Flip camera.'
+          ? 'No face in view. Feedback needs a person in the picture.'
           : 'Looking for your face.';
       if (!value || typeof value !== 'object') return looking;
       const parts = [
-        value.eyeContact === null ? '' : value.eyeContact ? 'Facing camera.' : 'Look at camera.',
+        value.eyeContact === null
+          ? ''
+          : value.eyeContact
+            ? 'Facing camera.'
+            : facing === 'back'
+              ? 'Looking away from camera.'
+              : 'Look at camera.',
         expressionText(value, facing),
         value.posture === 'good'
           ? 'Upright.'
           : value.posture === 'tilted'
-            ? 'Level your head.'
+            ? facing === 'back'
+              ? 'Head tilted.'
+              : 'Level your head.'
             : value.posture === 'slouching'
-              ? 'Sit up straight.'
+              ? facing === 'back'
+                ? 'Slouching.'
+                : 'Sit up straight.'
               : '',
       ].filter(Boolean);
       return parts.length ? parts.join(' ') : looking;
@@ -478,6 +487,14 @@ export const en = {
       trySmiling: 'Try smiling.',
       sitUp: 'Sit up straight.',
       levelHead: 'Level your head slightly.',
+    },
+    // The back camera films someone else, so these tell the person filming what they would see.
+    backCues: {
+      eyesClosed: 'Eyes appear closed.',
+      lookAtCamera: 'This person is looking away from the camera.',
+      trySmiling: 'No smile detected.',
+      sitUp: 'This person may be slouching.',
+      levelHead: 'Head tilted.',
     },
     analyseVoice: {
       label: 'Voice analysis',
@@ -527,7 +544,7 @@ export const en = {
     },
     describe: (state: LightingState, facing: 'front' | 'back'): string =>
       state === 'needsFace' && facing === 'back'
-        ? 'Face not found. You are on the back camera. Checking overall brightness.'
+        ? 'No face in view. Overall light is bright enough.'
         : facing === 'back' && state in backLighting
           ? backLighting[state as keyof typeof backLighting]
           : en.lighting.states[state],
