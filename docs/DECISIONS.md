@@ -715,3 +715,32 @@ scene sits on the camera screen in Background.
   copy, which is spoken. This uses the space twice.
 - Gemma stays an optional download of 3.9 GB.
 - Speed and memory use on phones are not measured.
+
+## A second face model for sad and scared
+
+Six EmotiEffLib models were compared with ours on the same photos, in grey as the app sees them, with each wrongly
+flagging 5% of faces without a label. The app now includes `enet_b0_8_best_vgaf` (16 MB) for sad and scared only.
+
+| Look (photos)      | Ours | EmotiEffLib | Used        |
+| ------------------ | ---- | ----------- | ----------- |
+| Sad or crying (49) | 35%  | 51%         | EmotiEffLib |
+| Scared (13)        | 38%  | 54%         | EmotiEffLib |
+| Angry (23)         | 52%  | 30%         | Ours        |
+| Surprised (50)     | 54%  | 32%         | Ours        |
+
+With all the app's rules, on faces within 25 degrees:
+
+| Limits                   | Sad (22) | Crying (11) | Scared (9) | Surprised (44) | Faces with no label that get a look |
+| ------------------------ | -------- | ----------- | ---------- | -------------- | ----------------------------------- |
+| Before, any face         | 32%      | 45%         | 22%        | 48%            | 23%                                 |
+| Now, any face            | 45%      | 55%         | 33%        | 45%            | 23%                                 |
+| Before, above usual face | 64%      | 55%         | 33%        | 48%            | 48%                                 |
+| Now, above usual face    | 68%      | 64%         | 33%        | 41%            | 42%                                 |
+
+- The groups are small and the limits were set on these photos, so real results can be lower. The scared gain is
+  not certain.
+- A face saved with Teach my face before this change must be taught again, because it lacks the 2 new scores.
+- **Licence:** the code is Apache 2.0, but the weights have no stated terms and were trained on AffectNet, which is for
+  non-commercial research and education. The owner chose to include the model because llumi is non-commercial, and is
+  asking the authors. Remove it if they refuse, or before llumi earns money.
+- Speed on phones is not measured. The authors report about 60 ms on a 2021 Samsung Fold 3.

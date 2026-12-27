@@ -5,8 +5,11 @@ export const TEACH_LOOKS = ['sad', 'scared', 'angry', 'surprised'] as const;
 export type TaughtLook = (typeof TEACH_LOOKS)[number];
 export type TeachStep = 'relax' | TaughtLook;
 
-/** 52 movement scores, then 7 look scores. Numbers only: no picture and no face shape. */
-export const SIGNATURE_LENGTH = 59;
+/**
+ * 52 movement scores, 7 look scores, then scared and sad from the emotions model. Numbers only: no
+ * picture and no face shape. A face taught before the emotions model was added must be taught again.
+ */
+export const SIGNATURE_LENGTH = 61;
 export interface TaughtFace {
   rest: number[];
   looks: Partial<Record<TaughtLook, number[]>>;
@@ -60,9 +63,9 @@ export function movementsFrom(s: readonly number[]): Movements {
     half: Math.abs(s[44] - s[45]),
     angry: s[52],
     disgusted: s[53],
-    scared: s[54],
+    scared: s[59],
     happy: s[55],
-    sad: s[56],
+    sad: s[60],
     surprised: s[57],
   };
 }

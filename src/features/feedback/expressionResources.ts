@@ -1,11 +1,13 @@
 import { loadTensorflowModel, type Tensor, type TfliteModel } from 'react-native-fast-tflite';
 
-// Mesh and blends come from the same pinned MediaPipe Face Landmarker task. Looks is a separate small
-// model, because the 52 movement scores alone cannot tell an angry or sad face apart.
+// Mesh and blends come from the same pinned MediaPipe Face Landmarker task. Looks and
+// emotions are separate models, because the 52 movement scores alone cannot tell an angry or sad face
+// apart. Emotions supplies only sad and scared, where it did better on labelled photos.
 export interface ExpressionModels {
   mesh: TfliteModel;
   blends: TfliteModel;
   looks: TfliteModel;
+  emotions: TfliteModel;
 }
 
 function matches(tensors: Tensor[], shapes: string[]) {
@@ -21,7 +23,9 @@ export async function loadExpressionModels(): Promise<ExpressionModels> {
     require('../../../assets/models/face_landmarks_detector.tflite'),
     [],
   );
-  let blends: TfliteModel | undefined, looks: TfliteModel | undefined;
+  let blends: TfliteModel | undefined,
+    looks: TfliteModel | undefined,
+    emotions: TfliteModel | undefined;
   try {
     if (
       !matches(mesh.inputs, ['1,256,256,3']) ||
@@ -42,11 +46,19 @@ export async function loadExpressionModels(): Promise<ExpressionModels> {
     );
     if (!matches(looks.inputs, ['1,64,64,1']) || !matches(looks.outputs, ['1,7']))
       throw new Error('Unexpected looks model');
-    return { mesh, blends, looks };
+    emotions = await loadTensorflowModel(
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('../../../assets/models/face-emotions.tflite'),
+      [],
+    );
+    if (!matches(emotions.inputs, ['1,224,224,3']) || !matches(emotions.outputs, ['1,8']))
+      throw new Error('Unexpected emotions model');
+    return { mesh, blends, looks, emotions };
   } catch (error) {
     mesh.dispose();
     blends?.dispose();
     looks?.dispose();
+    emotions?.dispose();
     throw error;
   }
 }

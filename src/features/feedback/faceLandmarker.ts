@@ -26,7 +26,7 @@ export interface Movements {
   smile: number;
   /** How far the 2 mouth corners differ in a smile. */
   half: number;
-  // How closely the whole face matches each look, from 0 to 1. All 6 and a plain face add up to 1.
+  // How closely the whole face matches each look, from 0 to 1. Sad and scared come from their own model.
   angry: number;
   disgusted: number;
   scared: number;
@@ -49,6 +49,40 @@ export function looksInput(crop: Float32Array): Float32Array {
           sum += crop[((40 + at[row * 3 + j]) * 256 + 36 + at[col * 3 + k]) * 3];
       input[row * 64 + col] = (sum / 9 - 0.5) * 2;
     }
+  return input;
+}
+
+/** The same 184-pixel square, enlarged smoothly to 224 and normalised as the emotions model expects. */
+export function emotionsInput(crop: Float32Array): Float32Array {
+  'worklet';
+  const size = 224;
+  const input = new Float32Array(size * size * 3);
+  const low = new Int32Array(size),
+    high = new Int32Array(size),
+    part = new Float32Array(size);
+  for (let i = 0; i < size; i++) {
+    const at = Math.max(0, Math.min(183, ((i + 0.5) * 184) / size - 0.5));
+    low[i] = Math.floor(at);
+    high[i] = Math.min(183, low[i] + 1);
+    part[i] = at - low[i];
+  }
+  let out = 0;
+  for (let row = 0; row < size; row++) {
+    const top = (40 + low[row]) * 256 + 36,
+      bottom = (40 + high[row]) * 256 + 36,
+      down = part[row];
+    for (let col = 0; col < size; col++) {
+      const a = low[col],
+        b = high[col],
+        across = part[col];
+      const above = crop[(top + a) * 3] * (1 - across) + crop[(top + b) * 3] * across;
+      const below = crop[(bottom + a) * 3] * (1 - across) + crop[(bottom + b) * 3] * across;
+      const value = above * (1 - down) + below * down;
+      input[out++] = (value - 0.485) / 0.229;
+      input[out++] = (value - 0.456) / 0.224;
+      input[out++] = (value - 0.406) / 0.225;
+    }
+  }
   return input;
 }
 
@@ -155,9 +189,21 @@ export function measureMovements(
   );
   if (looks.length !== 7) return null;
   for (let i = 0; i < 7; i++) if (!(looks[i] >= 0 && looks[i] <= 1.001)) return null;
+  const raw = new Float32Array(
+    models.emotions.runSync([emotionsInput(input).buffer as ArrayBuffer])[0],
+  );
+  if (raw.length !== 8) return null;
+  let most = -Infinity,
+    total = 0;
+  for (let i = 0; i < 8; i++) {
+    if (!Number.isFinite(raw[i])) return null;
+    most = Math.max(most, raw[i]);
+  }
+  for (let i = 0; i < 8; i++) total += Math.exp(raw[i] - most);
   // Return scores only, never pixels or mesh.
   const signature: number[] = [];
   for (let i = 0; i < 52; i++) signature.push(scores[i]);
   for (let i = 0; i < 7; i++) signature.push(looks[i]);
+  signature.push(Math.exp(raw[3] - most) / total, Math.exp(raw[6] - most) / total);
   return { movements: movementsFrom(signature), signature };
 }

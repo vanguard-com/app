@@ -17,6 +17,10 @@ ML Kit supplies eye and nose positions for an aligned 256-pixel crop. The existi
 
 `face-looks.tflite` (93 KB, MIT) is the unmodified model from the `fer` Python package, version 25.10.3. It scores a 64-pixel grey face for angry, disgusted, scared, happy, sad, surprised or plain. `face-looks.json` records its source and SHA-256. Licence text is in `LICENSE-FER.txt`. It was trained on the public FER2013 photo set, whose photos were collected from the web.
 
+## Sad and scared faces
+
+`face-emotions.tflite` (16 MB) is `enet_b0_8_best_vgaf` from EmotiEffLib, converted to TensorFlow Lite with unchanged weights. llumi uses only its sad and scared scores. The code is Apache 2.0 (`LICENSE-EmotiEffLib.txt`). The authors state no terms for the weights, which were trained on AffectNet, a photo set for non-commercial research and education only. llumi is non-commercial and its owner is asking the authors for permission. **Remove this model if they refuse, or before llumi earns money.** `face-emotions.json` records the source and checksums.
+
 ## D-FINE large and small
 
 Background uses `dfine-l.tflite` (61 MB, Apache 2.0) on phones that run it in under a second. Every phone starts with `dfine-s.tflite` (28 MB), which answers sooner. `dfine-l.json` and `dfine-s.json` record the official checkpoints, SHA-256 values and tensor contracts. `scripts/convert-object-model.py` converts them. Licence text is in `LICENSE-DFINE.txt`. These are modified copies: converted to TensorFlow Lite with 8-bit convolutions.

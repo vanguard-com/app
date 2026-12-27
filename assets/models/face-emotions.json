@@ -1,0 +1,13 @@
+{
+  "source": "https://github.com/sb-ai-lab/EmotiEffLib/blob/8de2d590c5d6174cd6c381848db64da54daff46f/models/affectnet_emotions/onnx/enet_b0_8_best_vgaf.onnx",
+  "sourceSha256": "fa07e841fd06c7a67ee651ea4e6e4a3a2bb5695f47b37a7da50492526f59c898",
+  "license": "Apache-2.0 for the code. The authors do not state terms for the weights.",
+  "trainingData": "AffectNet, licensed for non-commercial research and education only",
+  "conversion": "onnx2tf 2.6.9, float32, unchanged weights",
+  "input": "float32 [1,224,224,3] ImageNet-normalised, upright face",
+  "outputs": [
+    "float32 [1,8] logits anger,contempt,disgust,fear,happiness,neutral,sadness,surprise"
+  ],
+  "sha256": "6d530df0ec5dc981f6dcb9b40429bd0985f24d37be20df3dc1170fd8eba648d0",
+  "bytes": 16050376
+}
