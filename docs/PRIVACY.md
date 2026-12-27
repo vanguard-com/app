@@ -1,10 +1,10 @@
-# llumi 2.0 privacy policy
+# llumi 2.1 privacy policy
 
-Last updated: 23 December 2026
+Last updated: 27 December 2026
 
 Contact: projectvanguard.sg@gmail.com
 
-Project Vanguard makes llumi, a camera for blind and low-vision creators. This policy covers version 2.0,
+Project Vanguard makes llumi, a camera for blind and low-vision creators. This policy covers versions 2.0 and 2.1,
 including services supplied by Apple, Google and Hugging Face.
 
 ## Camera, recordings and local analysis
@@ -16,15 +16,18 @@ llumi does not send camera images, videos, face landmarks or scene prompts to an
 
 llumi uses face position, head angle and eye and mouth measurements to help you stay
 in frame and look toward the lens. In Feedback mode, MediaPipe can describe visible
-movements of your eyes, brows and mouth. When 2 of these movements happen together, it can say how
-your face may look to a viewer, such as angry or surprised. This describes appearance on camera. It
-does not measure how you feel. These estimates can be wrong. The app does not identify people, detect
+movements of your eyes, brows and mouth. A second small model on your phone compares your whole face
+with common looks, and llumi can say how your face may look to a viewer: angry, sad, surprised,
+scared or disgusted. This describes appearance on camera. It does not measure how you feel. These estimates can be wrong. The app does not identify people, detect
 your emotional state, build identity profiles or use face data for advertising.
 
 Face analysis runs on your device. Face crops, landmark coordinates and movement scores
-are processed in memory and are not written to the recording history. Optional resting-face
-calibration is discarded when you leave Feedback. llumi does not send these measurements
-or calibration data to Project Vanguard, Google or other third parties.
+are processed in memory and are not written to the recording history.
+
+Teach my face is optional. It saves 59 movement and look scores for your relaxed face and for each
+expression you teach. It saves no picture and no face shape, and llumi does not use the scores to
+recognise you. They stay in llumi's settings on your phone, and in any phone backup you control, until you teach again, choose Forget my
+face in Settings, or delete the app. llumi does not send face measurements or taught expressions to Project Vanguard, Google or other third parties.
 
 To let you review your take, llumi can save summary statistics on your device, including
 the percentage of measured time you appeared to smile or look toward the camera. History
@@ -103,6 +106,7 @@ No Hugging Face account is needed in llumi.
 ## Information kept on your phone
 
 - Preferences, tutorial completion and access-review choices.
+- Expression scores you chose to save with Teach my face.
 - Aggregated statistics for the latest 20 recordings, such as duration and measured framing,
   lighting and delivery. No frames, landmarks, transcripts or raw measurements are retained
   in these statistics.

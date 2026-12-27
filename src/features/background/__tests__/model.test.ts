@@ -4,7 +4,9 @@ import metadata from '../../../../assets/models/efficientdet-lite2.json';
 import {
   ObjectTracker,
   backgroundWarnings,
+  checkGap,
   containsFace,
+  keepFor,
   parseDetections,
   parseDfineDetections,
   position,
@@ -94,12 +96,27 @@ describe('D-FINE rows', () => {
 describe('stable background list', () => {
   it('requires two observations and expires missing objects', () => {
     const tracker = new ObjectTracker();
-    expect(tracker.update([bottle], 0)).toEqual([]);
-    const confirmed = tracker.update([bottle], 1000);
+    const unsure = { ...bottle, score: 0.7 };
+    expect(tracker.update([unsure], 0)).toEqual([]);
+    const confirmed = tracker.update([unsure], 1000);
     expect(confirmed).toHaveLength(1);
     expect(tracker.current(3501)).toEqual([]);
-    expect(tracker.update([bottle], 4000)).toEqual([]);
+    expect(tracker.update([unsure], 4000)).toEqual([]);
+    expect(tracker.update([bottle], 8000)).toHaveLength(1);
   });
+  it.each([600, 1300, 2000, 3000])(
+    'confirms objects on a phone that needs %i ms per check',
+    (took) => {
+      const tracker = new ObjectTracker(),
+        unsure = { ...bottle, score: 0.7 },
+        gap = checkGap(took);
+      tracker.update([unsure], 0, keepFor(took));
+      expect(tracker.update([unsure], gap, keepFor(took))).toHaveLength(1);
+      // One missed check does not empty the list.
+      expect(tracker.update([], gap * 2, keepFor(took))).toHaveLength(1);
+      expect(tracker.update([], gap * 4, keepFor(took))).toEqual([]);
+    },
+  );
   it('matches each same-class object once and keeps positions separate', () => {
     const tracker = new ObjectTracker(),
       right = { ...bottle, box: { ...bottle.box, x: 0.8 } };

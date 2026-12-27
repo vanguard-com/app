@@ -130,7 +130,7 @@ describe('preview-to-phone guidance integration', () => {
 
   it.each([
     ['front', 'Face not found. Hold the phone at eye level and slowly sweep sideways.'],
-    ['back', 'Face not found. You are on the back camera. To film yourself, choose Flip camera.'],
+    ['back', 'No face in view. To film a person, slowly sweep the phone sideways.'],
   ] as const)('says which camera is on when it finds no face: %s', (facing, text) => {
     const camera = { current: { preview: {} } as unknown as CameraRef };
     const { result, unmount } = renderHook(() =>
@@ -141,7 +141,10 @@ describe('preview-to-phone guidance integration', () => {
       jest.advanceTimersByTime(3000);
     });
     expect(result.current.statusText).toBe(text);
-    expect(cues.say).toHaveBeenCalledWith(expect.objectContaining({ text }));
+    // The back camera may be filming a place, so it mentions the missing face only once.
+    expect(cues.say).toHaveBeenCalledWith(
+      expect.objectContaining({ text, silentUntilChange: facing === 'back' }),
+    );
     unmount();
   });
 
@@ -166,8 +169,7 @@ describe('preview-to-phone guidance integration', () => {
         jest.advanceTimersByTime(100);
         shown.add(result.current.statusText);
       });
-    const text =
-      'Face not found. You are on the back camera. To film yourself, choose Flip camera.';
+    const text = 'No face in view. To film a person, slowly sweep the phone sideways.';
     expect([...shown]).toEqual([text]);
     expect(new Set(jest.mocked(cues.say).mock.calls.map(([cue]) => cue.text))).toEqual(
       new Set([text]),

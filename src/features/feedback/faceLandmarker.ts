@@ -1,5 +1,6 @@
 import type { Frame, Point } from 'react-native-vision-camera';
 import type { ExpressionModels } from './expressionResources';
+import { movementsFrom } from './teach';
 
 // Adapted from face_blendshapes_graph.cc, Copyright 2023 The MediaPipe Authors.
 // Licensed under Apache 2.0 (assets/models/LICENSE-MediaPipe.txt). The blendshape graph takes this exact subset
@@ -23,8 +24,32 @@ export interface Movements {
   frown: number;
   jaw: number;
   smile: number;
-  innerUp: number;
-  stretch: number;
+  /** How far the 2 mouth corners differ in a smile. */
+  half: number;
+  // How closely the whole face matches each look, from 0 to 1. All 6 and a plain face add up to 1.
+  angry: number;
+  disgusted: number;
+  scared: number;
+  happy: number;
+  sad: number;
+  surprised: number;
+}
+
+/** The face inside the aligned crop: 184 pixels square, averaged down to 64, from -1 to 1. */
+export function looksInput(crop: Float32Array): Float32Array {
+  'worklet';
+  const input = new Float32Array(64 * 64);
+  const at = new Int32Array(64 * 3);
+  for (let i = 0; i < at.length; i++) at[i] = Math.floor(((i + 0.5) * 184) / 192);
+  for (let row = 0; row < 64; row++)
+    for (let col = 0; col < 64; col++) {
+      let sum = 0;
+      for (let j = 0; j < 3; j++)
+        for (let k = 0; k < 3; k++)
+          sum += crop[((40 + at[row * 3 + j]) * 256 + 36 + at[col * 3 + k]) * 3];
+      input[row * 64 + col] = (sum / 9 - 0.5) * 2;
+    }
+  return input;
 }
 
 // ML Kit supplies camera coordinates. Map back to the sensor once, and use
@@ -88,7 +113,16 @@ export function faceCrop(frame: Frame, eyeA: Point, eyeB: Point, nose: Point): F
   return input;
 }
 
-export function measureMovements(input: Float32Array, models: ExpressionModels): Movements | null {
+export interface FaceReading {
+  movements: Movements;
+  /** Every score behind the movements, to compare with looks the user taught. */
+  signature: number[];
+}
+
+export function measureMovements(
+  input: Float32Array,
+  models: ExpressionModels,
+): FaceReading | null {
   'worklet';
   const outputs = models.mesh.runSync([input.buffer as ArrayBuffer]);
   // Output 1 is the face-presence logit. Output 2 is the tongue score.
@@ -116,16 +150,14 @@ export function measureMovements(input: Float32Array, models: ExpressionModels):
   if (scores.length !== 52) return null;
   for (let i = 0; i < 52; i++)
     if (!Number.isFinite(scores[i]) || scores[i] < 0 || scores[i] > 1) return null;
-  // Paired movements require evidence on both sides. Return no pixels or mesh.
-  return {
-    wide: Math.min(scores[21], scores[22]),
-    squint: Math.min(scores[19], scores[20]),
-    browsDown: Math.min(scores[1], scores[2]),
-    browsUp: Math.max(scores[3], Math.min(scores[4], scores[5])),
-    frown: Math.min(scores[30], scores[31]),
-    jaw: scores[25],
-    smile: Math.min(scores[44], scores[45]),
-    innerUp: scores[3],
-    stretch: Math.min(scores[46], scores[47]),
-  };
+  const looks = new Float32Array(
+    models.looks.runSync([looksInput(input).buffer as ArrayBuffer])[0],
+  );
+  if (looks.length !== 7) return null;
+  for (let i = 0; i < 7; i++) if (!(looks[i] >= 0 && looks[i] <= 1.001)) return null;
+  // Return scores only, never pixels or mesh.
+  const signature: number[] = [];
+  for (let i = 0; i < 52; i++) signature.push(scores[i]);
+  for (let i = 0; i < 7; i++) signature.push(looks[i]);
+  return { movements: movementsFrom(signature), signature };
 }

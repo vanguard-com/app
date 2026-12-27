@@ -1,4 +1,5 @@
 import type { FeedbackObservation } from '@/features/feedback/model';
+import type { TeachStep } from '@/features/feedback/teach';
 import type { LightingState } from '@/features/lighting/model';
 import type { VoiceSummary } from '@/features/feedback/recordedVoice';
 
@@ -10,17 +11,35 @@ const movements = {
   frown: 'Mouth corners turned down.',
   jaw: 'Mouth open.',
   smile: 'Smiling.',
+  half: 'Half smile.',
+  laugh: 'Big open smile.',
   angry: 'You may look angry.',
   surprised: 'You may look surprised.',
   sad: 'You may look sad.',
   scared: 'You may look scared.',
+  disgusted: 'You may look disgusted.',
 };
-function expressionText(value: FeedbackObservation) {
+type Facing = 'front' | 'back';
+// The back camera may be pointed at someone else, so it never says “you”.
+function expressionText(value: FeedbackObservation, facing: Facing = 'front') {
   if (value.eyesClosed) return 'Eyes appear closed.';
   if (value.oneEyeClosed) return 'One eye appears closed.';
-  if (value.movement) return movements[value.movement];
+  if (value.movement)
+    return facing === 'back'
+      ? movements[value.movement].replace('You may look', 'This face may look')
+      : movements[value.movement];
   return value.smiling === null ? null : value.smiling ? 'Smiling.' : 'No smile detected.';
 }
+
+// On the back camera the person holding the phone moves, not the person in the picture.
+const backLighting = {
+  dark: 'Lighting too dark. Move closer to a light.',
+  backlit: 'Bright light behind the person. Move so the light is behind you.',
+  shadowLeft: 'Shadow on the left side of the face. Move so light falls on both sides.',
+  shadowRight: 'Shadow on the right side of the face. Move so light falls on both sides.',
+  shadowTop: 'Shadow on the upper face. Move so light reaches it from the front.',
+  shadowBottom: 'Shadow on the lower face. Move so light reaches it from the front.',
+};
 
 // All user facing text lives here so more languages can be added later.
 // Functions are used where a string needs numbers or names inserted.
@@ -122,6 +141,8 @@ export const en = {
     ],
     title: 'Background recognition',
     waiting: 'Checking the background. Hold still.',
+    debug: ({ kind, took }: { kind: string | null; took: number }) =>
+      kind ? `Object model ${kind}. Last check ${Math.round(took)} ms.` : 'No object model loaded.',
     noObjects: 'No other common objects detected.',
     handheld: 'possible phone or remote',
     item: (label: string, position: 'left' | 'centre' | 'right') =>
@@ -130,7 +151,8 @@ export const en = {
     warnings: {
       bright: 'Bright area behind you, possibly a window. Try turning away from it.',
       person: 'Another person may be in frame.',
-      clutter: 'Several objects are close to your face in the picture. Check for distractions.',
+      brightBack: 'Bright area behind the person, possibly a window. Try moving to the side.',
+      clutter: 'Several objects are close to the face in the picture. Check for distractions.',
     },
     unavailable: 'Live object check paused. Switch modes and back to retry. You can still record.',
     describe: {
@@ -264,7 +286,7 @@ export const en = {
       },
       {
         title: 'Feedback mode',
-        text: 'llumi describes how your face and posture look. Face the camera on your own. Calibrate face learns your resting face.',
+        text: 'llumi describes how your face and posture look. Face the camera on your own. Teach my face learns your own expressions.',
         example: ['Smiling.', 'Sit up straight.'],
       },
       {
@@ -407,8 +429,7 @@ export const en = {
       closer: 'Move phone closer.',
     },
     looking: 'Looking for your face.',
-    searchingBack:
-      'Face not found. You are on the back camera. To film yourself, choose Flip camera.',
+    searchingBack: 'No face in view. To film a person, slowly sweep the phone sideways.',
     lastSeen: {
       left: 'Face last seen on the left. Move phone left.',
       right: 'Face last seen on the right. Move phone right.',
@@ -425,27 +446,53 @@ export const en = {
     on: 'Live feedback started.',
     off: 'Live feedback is off. Turn it on in Settings, Live feedback.',
     poseUnavailable: 'Posture check is limited on this phone. Head tilt still works.',
-    calibrate: { label: 'Calibrate face', hint: 'Learns your resting expression for this session' },
-    relax: 'Look at the camera. Relax your face and hold still.',
-    calibrated: 'Face calibrated.',
-    retryCalibration: 'Could not calibrate. Face the camera on your own and try again.',
+    teach: { label: 'Teach my face', hint: 'Learns your expressions in 5 short steps' },
+    stopTeaching: { label: 'Stop teaching', hint: 'Keeps what llumi knew before' },
+    teachSteps: {
+      relax: 'Look at the camera, relax your face and hold still.',
+      sad: 'Now look sad and hold.',
+      scared: 'Now look scared and hold.',
+      angry: 'Now look angry and hold.',
+      surprised: 'Now look surprised and hold.',
+    } satisfies Record<TeachStep, string>,
+    teachAgain: (step: string) => `That was close to your relaxed face. Make it stronger. ${step}`,
+    taught: (learned: string, unclear: string) =>
+      learned
+        ? `Learned your ${learned} face. Saved on this phone.` +
+          (unclear ? ` Not clear enough: ${unclear}.` : '')
+        : 'Your expressions looked too alike to learn. Try stronger ones in good light.',
+    teachStopped: 'Teaching stopped.',
+    teachFailed: 'Teaching stopped. Face the camera in good light and try again.',
+    forget: { label: 'Forget my face', hint: 'Deletes the expressions you taught' },
+    forgotten: 'Your expressions were deleted.',
     basic: 'Detailed facial movements unavailable. Basic cues still work.',
-    expression: (value: FeedbackObservation) => (value.eyesClosed ? null : expressionText(value)),
-    status: (value: FeedbackObservation, facing?: 'front' | 'back') => {
+    expression: (value: FeedbackObservation, facing?: Facing) =>
+      value.eyesClosed ? null : expressionText(value, facing),
+    status: (value: FeedbackObservation, facing?: Facing) => {
       const looking =
         facing === 'back'
-          ? 'Looking for your face. You are on the back camera. To film yourself, choose Flip camera.'
+          ? 'No face in view. Feedback needs a person in the picture.'
           : 'Looking for your face.';
       if (!value || typeof value !== 'object') return looking;
       const parts = [
-        value.eyeContact === null ? '' : value.eyeContact ? 'Facing camera.' : 'Look at camera.',
-        expressionText(value),
+        value.eyeContact === null
+          ? ''
+          : value.eyeContact
+            ? 'Facing camera.'
+            : facing === 'back'
+              ? 'Looking away from camera.'
+              : 'Look at camera.',
+        expressionText(value, facing),
         value.posture === 'good'
           ? 'Upright.'
           : value.posture === 'tilted'
-            ? 'Level your head.'
+            ? facing === 'back'
+              ? 'Head tilted.'
+              : 'Level your head.'
             : value.posture === 'slouching'
-              ? 'Sit up straight.'
+              ? facing === 'back'
+                ? 'Slouching.'
+                : 'Sit up straight.'
               : '',
       ].filter(Boolean);
       return parts.length ? parts.join(' ') : looking;
@@ -456,6 +503,14 @@ export const en = {
       trySmiling: 'Try smiling.',
       sitUp: 'Sit up straight.',
       levelHead: 'Level your head slightly.',
+    },
+    // The back camera films someone else, so these tell the person filming what they would see.
+    backCues: {
+      eyesClosed: 'Eyes appear closed.',
+      lookAtCamera: 'This person is looking away from the camera.',
+      trySmiling: 'No smile detected.',
+      sitUp: 'This person may be slouching.',
+      levelHead: 'Head tilted.',
     },
     analyseVoice: {
       label: 'Voice analysis',
@@ -505,8 +560,10 @@ export const en = {
     },
     describe: (state: LightingState, facing: 'front' | 'back'): string =>
       state === 'needsFace' && facing === 'back'
-        ? 'Face not found. You are on the back camera. Checking overall brightness.'
-        : en.lighting.states[state],
+        ? 'No face in view. Overall light is bright enough.'
+        : facing === 'back' && state in backLighting
+          ? backLighting[state as keyof typeof backLighting]
+          : en.lighting.states[state],
     scan: { label: 'Light scan', hint: 'Finds a brighter direction as you turn' },
     cancelScan: { label: 'Cancel scan', hint: 'Stops the light scan' },
     scanIdleOnly: 'Light scan works when you are not recording.',
@@ -763,7 +820,7 @@ export const en = {
     aboutBody:
       'llumi analyses video on your phone. Face detection by Google ML Kit may send usage data to Google. Spoken commands may use Apple or Google speech services. Optional model downloads come from Hugging Face. See the Privacy policy for details.',
     licences:
-      'Licences: MoveNet Lightning, D-FINE, EfficientDet-Lite2 and SmolVLM2 under Apache 2.0. Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use at ai.google.dev/gemma/terms. Google does not endorse llumi.',
+      'Licences: MoveNet Lightning, D-FINE, EfficientDet-Lite2 and SmolVLM2 under Apache 2.0. FER by Justin Shenk under MIT. Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use at ai.google.dev/gemma/terms. Google does not endorse llumi.',
     debugEnabled: 'Debug overlay on',
     debugDisabled: 'Debug overlay off',
   },

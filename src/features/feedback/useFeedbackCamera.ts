@@ -35,12 +35,14 @@ import { loadPoseResources } from './poseResources';
 import { loadExpressionModels, type ExpressionModels } from './expressionResources';
 import { faceCrop, measureMovements, type Movements } from './faceLandmarker';
 import { MovementTracker } from './movements';
+import { Teacher, validFace, type TeachResult } from './teach';
 import { FeedbackStats } from './stats';
 
 interface FacePacket extends FaceSample {
   bounds: Box;
   id?: number;
   movements?: Movements;
+  signature?: number[];
 }
 const UNKNOWN: FeedbackObservation = { eyeContact: null, smiling: null, posture: 'unknown' };
 const RESOLUTION = { width: 640, height: 480 };
@@ -58,7 +60,12 @@ export function useFeedbackCamera(
   const expressionsEnabled = enabled && settings.expression;
   const [models, setModels] = useState<ExpressionModels | null>(null);
   const [limited, setLimited] = useState(false);
-  const [calibrating, setCalibrating] = useState(false);
+  const [observation, setObservation] = useState(UNKNOWN);
+  const [teaching, setTeaching] = useState<string | null>(null);
+  const teacher = useRef<Teacher | null>(null);
+  const saved = useSettings((s) => s.taughtFace);
+  // The back camera films someone else, so what this user taught does not apply.
+  const taught = facing === 'front' && validFace(saved) ? saved : null;
   const movement = useRef(new MovementTracker());
   const idle = useSession((s) => s.recordingPhase === 'idle');
   useEffect(() => {
@@ -72,6 +79,7 @@ export function useFeedbackCamera(
           if (cancelled) {
             pair.mesh.dispose();
             pair.blends.dispose();
+            pair.looks.dispose();
           } else setModels(pair);
         })
         .catch(() => {
@@ -85,43 +93,91 @@ export function useFeedbackCamera(
   }, [expressionsEnabled]);
   const mesh = expressionsEnabled && !limited ? models?.mesh : undefined;
   const blends = expressionsEnabled && !limited ? models?.blends : undefined;
-  const canCalibrate = !!mesh && !!blends && idle;
-  const calibrate = useCallback(() => {
-    if (
-      !canCalibrate ||
-      movement.current.calibrating ||
-      useSession.getState().recordingPhase !== 'idle'
-    )
-      return;
-    movement.current.begin(Date.now());
-    setCalibrating(true);
-    cues.clearCategory('feedback');
+  const looks = expressionsEnabled && !limited ? models?.looks : undefined;
+  const canTeach = !!mesh && !!blends && idle && facing === 'front';
+  const attempt = useRef(0);
+  const stopTeaching = useCallback(() => {
+    attempt.current++;
+    teacher.current = null;
+    setTeaching(null);
+  }, []);
+  /** Say what to do, then start measuring once it has been heard. */
+  const instruct = useCallback((text: string) => {
+    const mine = ++attempt.current;
+    setTeaching(text);
+    let heard = false;
+    const listen = () => {
+      if (heard || attempt.current !== mine) return;
+      heard = true;
+      teacher.current?.listen(Date.now());
+    };
     cues.say({
-      id: 'feedback.calibrate',
+      id: 'feedback.teach',
       category: 'system',
-      text: strings.feedback.relax,
+      text,
       force: true,
+      haptic: 'single',
+      onFinished: () => setTimeout(listen, 0),
     });
-  }, [canCalibrate]);
+    // Speech can be off or interrupted.
+    setTimeout(listen, 9000);
+  }, []);
+  const teachStep = useRef((_step: 'next' | 'retry' | TeachResult) => {});
+  useLayoutEffect(() => {
+    teachStep.current = (step) => {
+      if (!teacher.current) return;
+      if (typeof step === 'string') {
+        const t = strings.feedback.teachSteps[teacher.current.current];
+        instruct(step === 'retry' ? strings.feedback.teachAgain(t) : t);
+        return;
+      }
+      stopTeaching();
+      if (step.learned.length) useSettings.getState().update({ taughtFace: step.face });
+      cues.say({
+        id: 'feedback.taught',
+        category: 'system',
+        text: strings.feedback.taught(step.learned.join(', '), step.unclear.join(', ')),
+        force: true,
+      });
+    };
+  });
+  const teach = useCallback(() => {
+    if (teacher.current) {
+      stopTeaching();
+      cues.say({
+        id: 'feedback.teach.stopped',
+        category: 'system',
+        text: strings.feedback.teachStopped,
+        force: true,
+      });
+      return;
+    }
+    if (!canTeach || useSession.getState().recordingPhase !== 'idle') return;
+    teacher.current = new Teacher();
+    movement.current.reset();
+    setObservation(UNKNOWN);
+    cues.clearCategory('feedback');
+    instruct(strings.feedback.teachSteps.relax);
+  }, [canTeach, instruct, stopTeaching]);
   useEffect(() => {
-    if (!calibrating) return;
+    if (!teaching) return;
+    // Each step must finish, or the person is out of view or turned away.
     const timer = setTimeout(
       () => {
-        if (!movement.current.calibrating) return;
-        movement.current.cancel();
-        setCalibrating(false);
-        if (canCalibrate)
+        if (!teacher.current) return;
+        stopTeaching();
+        if (canTeach)
           cues.say({
-            id: 'feedback.calibration.failed',
+            id: 'feedback.teach.failed',
             category: 'system',
-            text: strings.feedback.retryCalibration,
+            text: strings.feedback.teachFailed,
             force: true,
           });
       },
-      canCalibrate ? 10000 : 0,
+      canTeach ? 20_000 : 0,
     );
     return () => clearTimeout(timer);
-  }, [canCalibrate, calibrating]);
+  }, [canTeach, teaching, stopTeaching]);
   useEffect(() => {
     if (expressionsEnabled && limited)
       cues.say({
@@ -131,14 +187,13 @@ export function useFeedbackCamera(
         maxWaitMs: 6500,
       });
   }, [expressionsEnabled, limited]);
-  const [observation, setObservation] = useState(UNKNOWN);
   const [poseStatus, setPoseStatus] = useState<'off' | 'loading' | 'ready' | 'unavailable'>('off');
   const [resources, setResources] = useState<Awaited<ReturnType<typeof loadPoseResources>> | null>(
     null,
   );
-  const latest = useRef({ enabled, settings, verbosity, size });
+  const latest = useRef({ enabled, settings, verbosity, size, facing, taught });
   useLayoutEffect(() => {
-    latest.current = { enabled, settings, verbosity, size };
+    latest.current = { enabled, settings, verbosity, size, facing, taught };
   });
   const tracker = useRef(new FeedbackTracker());
   const stats = useRef(new FeedbackStats());
@@ -286,7 +341,13 @@ export function useFeedbackCamera(
       };
       if (!current.settings.eyeContact) next.eyeContact = null;
       if (!current.settings.expression) next.smiling = null;
-      const measuring = movement.current.calibrating;
+      if (teacher.current) {
+        const step = teacher.current.add(face?.signature, at);
+        if (step) teachStep.current(step);
+        lastAt.current = at;
+        tracker.current.reset();
+        return;
+      }
       next.movement = movement.current.update(
         current.settings.expression && !next.oneEyeClosed && !next.eyesClosed
           ? face?.movements
@@ -294,18 +355,10 @@ export function useFeedbackCamera(
         selected?.id,
         at,
         next.smiling,
+        face?.signature,
+        current.taught,
       );
-      if (next.movement === 'smile') next.smiling = true;
-      if (measuring && !movement.current.calibrating) {
-        setCalibrating(false);
-        if (useSession.getState().recordingPhase === 'idle')
-          cues.say({
-            id: 'feedback.calibrated',
-            category: 'system',
-            text: strings.feedback.calibrated,
-            force: true,
-          });
-      }
+      if (next.movement === 'smile' || next.movement === 'laugh') next.smiling = true;
       setObservation((previous) =>
         previous.eyeContact === next.eyeContact &&
         previous.smiling === next.smiling &&
@@ -318,10 +371,6 @@ export function useFeedbackCamera(
       );
       lastAt.current = at;
       if (useSession.getState().recordingPhase === 'recording') stats.current.sample(next, at);
-      if (measuring) {
-        tracker.current.reset();
-        return;
-      }
       const requests = tracker.current.update(
         next,
         at,
@@ -347,7 +396,7 @@ export function useFeedbackCamera(
         cues.say({
           id: `feedback.${cue}`,
           category: 'feedback',
-          text: strings.feedback.cues[cue],
+          text: strings.feedback[current.facing === 'back' ? 'backCues' : 'cues'][cue],
           maxWaitMs: 4000,
         })
       ) {
@@ -382,16 +431,24 @@ export function useFeedbackCamera(
           smile: face.smilingProbability ?? null,
           eyesVisible: !!face.landmarks?.LEFT_EYE && !!face.landmarks?.RIGHT_EYE,
         }));
-        // Only analyse a single unambiguous, forward-facing subject. With multiple
-        // faces the existing tracked ML Kit cues still work without guessing a match.
+        // Read the largest face. Its movements stay in its own packet, so they are only described
+        // when it is also the tracked face, never for someone behind it.
+        let main = 0;
+        for (let i = 1; i < faces.length; i++)
+          if (
+            faces[i].bounds.width * faces[i].bounds.height >
+            faces[main].bounds.width * faces[main].bounds.height
+          )
+            main = i;
         if (
           mesh &&
           blends &&
-          faces.length === 1 &&
-          Math.abs(faces[0].yaw) <= FEEDBACK.maxYaw &&
-          Math.abs(faces[0].pitch) <= FEEDBACK.maxPitch
+          looks &&
+          faces.length > 0 &&
+          Math.abs(faces[main].yaw) <= FEEDBACK.maxExpressionAngle &&
+          Math.abs(faces[main].pitch) <= FEEDBACK.maxExpressionAngle
         ) {
-          const landmarks = detected[0].landmarks;
+          const landmarks = detected[main].landmarks;
           if (landmarks?.LEFT_EYE && landmarks.RIGHT_EYE && landmarks.NOSE_BASE) {
             try {
               const crop = faceCrop(
@@ -402,7 +459,9 @@ export function useFeedbackCamera(
               );
               if (crop) {
                 try {
-                  faces[0].movements = measureMovements(crop, { mesh, blends }) ?? undefined;
+                  const reading = measureMovements(crop, { mesh, blends, looks });
+                  faces[main].movements = reading?.movements;
+                  faces[main].signature = reading?.signature;
                 } catch {
                   scheduleOnRN(expressionsFailed, generation);
                 }
@@ -460,6 +519,7 @@ export function useFeedbackCamera(
       poseFailed,
       mesh,
       blends,
+      looks,
       expressionsFailed,
     ],
   );
@@ -480,7 +540,7 @@ export function useFeedbackCamera(
     target.current = null;
     const reset = setTimeout(() => {
       setObservation(UNKNOWN);
-      setCalibrating(false);
+      stopTeaching();
     }, 0);
     cues.clearCategory('feedback');
     if (!enabled)
@@ -502,7 +562,17 @@ export function useFeedbackCamera(
       clearInterval(timer);
       cues.clearCategory('feedback');
     };
-  }, [enabled, expressionsEnabled, facing, size.width, size.height, token, available, invalidate]);
+  }, [
+    enabled,
+    expressionsEnabled,
+    facing,
+    size.width,
+    size.height,
+    token,
+    available,
+    invalidate,
+    stopTeaching,
+  ]);
   useEffect(() => {
     if (poseStatus === 'unavailable' && enabled)
       cues.say({
@@ -522,9 +592,9 @@ export function useFeedbackCamera(
     poseStatus,
     beginStats,
     finishStats,
-    canCalibrate,
-    calibrating,
-    calibrate,
+    canTeach,
+    teaching,
+    teach,
     limited: expressionsEnabled && limited,
   };
 }

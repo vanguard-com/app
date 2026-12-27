@@ -65,7 +65,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 afterEach(() => jest.useRealTimers());
-it('runs objects once per second and expires stale lists', async () => {
+it('lists a sure object at once, then checks once per second and expires stale lists', async () => {
   const native = resources(),
     onFaces = jest.fn();
   jest
@@ -84,19 +84,20 @@ it('runs objects once per second and expires stale lists', async () => {
       process();
     }
   });
-  expect(native.model.runSync).toHaveBeenCalledTimes(1);
+  // The first 2 checks are half a second apart.
+  expect(native.model.runSync).toHaveBeenCalledTimes(2);
   expect(onFaces).not.toHaveBeenCalled();
-  expect(result.current.objects).toEqual([]);
+  expect(result.current.objects).toHaveLength(1);
   act(() => {
     jest.advanceTimersByTime(100);
     process();
   });
-  expect(native.model.runSync).toHaveBeenCalledTimes(2);
+  expect(native.model.runSync).toHaveBeenCalledTimes(3);
   expect(result.current.summary()).toContain('bottle on the left');
   act(() => jest.advanceTimersByTime(3000));
   expect(result.current.summary()).toContain('Checking');
   expect(result.current.objects).toEqual([]);
-  expect(native.resized.dispose).toHaveBeenCalledTimes(2);
+  expect(native.resized.dispose).toHaveBeenCalledTimes(3);
   unmount();
 });
 it('releases frames on inference errors and stops analysis when inactive', async () => {
@@ -197,6 +198,39 @@ it('announces a second visible face when the object detector misses the person',
     process();
   });
   expect(result.current.summary()).not.toContain('person');
+  unmount();
+});
+
+it.each([
+  ['front', false],
+  ['back', true],
+] as const)('on the %s camera, naming the main person is %s', async (facing, named) => {
+  const native = resources();
+  jest
+    .mocked(loadObjectResources)
+    .mockResolvedValue(native as unknown as Awaited<ReturnType<typeof loadObjectResources>>);
+  native.model.runSync.mockReturnValue([
+    new Float32Array([0.1, 0.3, 1, 0.7, ...Array(96).fill(0)]).buffer,
+    new Float32Array(25).buffer,
+    new Float32Array([0.9, ...Array(24).fill(0)]).buffer,
+    new Float32Array([1]).buffer,
+  ]);
+  const { result, unmount } = renderHook(() =>
+    useBackgroundCamera(camera, true, facing, { width: 300, height: 300 }, jest.fn(), false),
+  );
+  await act(async () => {
+    jest.advanceTimersByTime(0);
+  });
+  jest
+    .mocked(createFaceDetector)
+    .mock.results.at(-1)!
+    .value.detectFaces.mockReturnValue([
+      { trackingId: 1, bounds: { x: 0.4, y: 0.15, width: 0.2, height: 0.25 } },
+    ]);
+  act(() => {
+    process();
+  });
+  expect(result.current.summary().includes('person in the centre')).toBe(named);
   unmount();
 });
 

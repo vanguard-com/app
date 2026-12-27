@@ -3,6 +3,7 @@ import { useFrameOutput, type CameraRef, type Frame } from 'react-native-vision-
 import { createFaceDetector } from 'react-native-vision-camera-face-detector';
 
 import { cues } from '@/cues';
+import { strings } from '@/i18n';
 import { useSettings } from '@/store/settingsStore';
 
 import { loadExpressionModels, type ExpressionModels } from '../expressionResources';
@@ -58,11 +59,11 @@ describe('feedback camera integration', () => {
       jest.advanceTimersByTime(0);
     });
     expect(result.current.limited).toBe(true);
-    expect(result.current.canCalibrate).toBe(false);
+    expect(result.current.canTeach).toBe(false);
     expect(cues.say).toHaveBeenCalledWith(expect.objectContaining({ id: 'feedback.basic' }));
     unmount();
   });
-  it('routes a single face through both models and falls back for groups and inference failures', async () => {
+  it('reads the main face through every model, ignores people behind it and falls back on failures', async () => {
     const xyz = new Float32Array(1434);
     xyz.set([96, 100], 468 * 3);
     xyz.set([160, 100], 473 * 3);
@@ -73,6 +74,7 @@ describe('feedback camera integration', () => {
     jest.mocked(loadExpressionModels).mockResolvedValueOnce({
       mesh: { runSync: mesh },
       blends: { runSync: blends },
+      looks: { runSync: () => [new Float32Array([0, 0, 0, 0, 0, 0, 1]).buffer] },
     } as unknown as ExpressionModels);
     const { result, unmount } = renderHook(() =>
       useFeedbackCamera(camera, true, 'front', { width: 100, height: 100 }),
@@ -80,7 +82,7 @@ describe('feedback camera integration', () => {
     await act(async () => {
       jest.advanceTimersByTime(0);
     });
-    expect(result.current.canCalibrate).toBe(true);
+    expect(result.current.canTeach).toBe(true);
     const detector = jest.mocked(createFaceDetector).mock.results.at(-1)!.value;
     const subject = {
       bounds: { x: 0.2, y: 0.2, width: 0.6, height: 0.6 },
@@ -122,20 +124,18 @@ describe('feedback camera integration', () => {
     tick();
     tick();
     expect(result.current.observation.movement).toBe('wide');
-    act(() => result.current.calibrate());
-    expect(result.current.calibrating).toBe(true);
-    detector.detectFaces.mockReturnValue([subject, { ...subject, trackingId: 12 }]);
+    act(() => result.current.teach());
+    expect(result.current.teaching).toBe(strings.feedback.teachSteps.relax);
+    detector.detectFaces.mockReturnValue([]);
     tick();
     expect(result.current.observation.movement).toBeUndefined();
     expect(mesh).toHaveBeenCalledTimes(2);
     expect(blends).toHaveBeenCalledTimes(2);
     act(() => {
-      jest.advanceTimersByTime(10000);
+      jest.advanceTimersByTime(20000);
     });
-    expect(result.current.calibrating).toBe(false);
-    expect(cues.say).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'feedback.calibration.failed' }),
-    );
+    expect(result.current.teaching).toBeNull();
+    expect(cues.say).toHaveBeenCalledWith(expect.objectContaining({ id: 'feedback.teach.failed' }));
     detector.detectFaces.mockReturnValue([subject]);
     mesh.mockImplementationOnce(() => {
       throw new Error('inference failed');
@@ -145,6 +145,193 @@ describe('feedback camera integration', () => {
     expect(result.current.observation.smiling).toBe(false);
     tick();
     expect(mesh).toHaveBeenCalledTimes(3);
+    unmount();
+  });
+  it('teaches each look by voice, saves it, uses it on the front camera only and can stop', async () => {
+    const xyz = new Float32Array(1434);
+    xyz.set([96, 100], 468 * 3);
+    xyz.set([160, 100], 473 * 3);
+    let scores = new Float32Array(52);
+    // Too subtle for the shared limits.
+    const pose = (...raised: number[]) => {
+      scores = new Float32Array(52);
+      for (const i of raised) scores[i] = 0.3;
+    };
+    jest.mocked(loadExpressionModels).mockResolvedValue({
+      mesh: { runSync: () => [xyz.buffer, new Float32Array([10]).buffer] },
+      blends: { runSync: () => [scores.buffer] },
+      looks: { runSync: () => [new Float32Array([0, 0, 0, 0, 0, 0, 1]).buffer] },
+    } as unknown as ExpressionModels);
+    const { result, rerender, unmount } = renderHook(
+      ({ facing }: { facing: 'front' | 'back' }) =>
+        useFeedbackCamera(camera, true, facing, { width: 100, height: 100 }),
+      { initialProps: { facing: 'front' } },
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(0);
+    });
+    const show = () =>
+      jest
+        .mocked(createFaceDetector)
+        .mock.results.at(-1)!
+        .value.detectFaces.mockReturnValue([
+          {
+            bounds: { x: 0.2, y: 0.2, width: 0.6, height: 0.6 },
+            trackingId: 11,
+            yawAngle: 0,
+            pitchAngle: 0,
+            rollAngle: 0,
+            smilingProbability: 0.1,
+            landmarks: {
+              LEFT_EYE: { x: 0.625, y: 0.39 },
+              RIGHT_EYE: { x: 0.375, y: 0.39 },
+              NOSE_BASE: { x: 0.5, y: 0.5 },
+            },
+          },
+        ]);
+    const frame = {
+      width: 256,
+      height: 256,
+      isPlanar: true,
+      pixelFormat: 'yuv-420-8-bit-full',
+      convertCameraPointToFramePoint: ({ x, y }: { x: number; y: number }) => ({
+        x: x * 256,
+        y: y * 256,
+      }),
+      getPlanes: () => [
+        {
+          width: 256,
+          height: 256,
+          bytesPerRow: 256,
+          getPixelBuffer: () => new Uint8Array(256 * 256).buffer,
+        },
+      ],
+    } as unknown as Partial<Frame>;
+    const watch = (ticks: number) => {
+      for (let i = 0; i < ticks; i++)
+        act(() => {
+          jest.advanceTimersByTime(200);
+          process(frame);
+        });
+    };
+    const heard = () =>
+      act(() => {
+        jest.mocked(cues.say).mock.calls.at(-1)![0].onFinished!();
+        jest.advanceTimersByTime(0);
+      });
+    show();
+    const steps = strings.feedback.teachSteps;
+    act(() => result.current.teach());
+    // Nothing is measured until the instruction has been heard.
+    watch(20);
+    expect(result.current.teaching).toBe(steps.relax);
+    heard();
+    watch(15);
+    expect(result.current.teaching).toBe(steps.sad);
+    // Holding the same relaxed face asks once for a stronger look.
+    heard();
+    watch(15);
+    expect(result.current.teaching).toBe(strings.feedback.teachAgain(steps.sad));
+    for (const [raised, following] of [
+      [[3, 30, 31], steps.scared],
+      [[21, 22, 46], steps.angry],
+      [[1, 2, 50], steps.surprised],
+      [[4, 5, 25], null],
+    ] as const) {
+      heard();
+      pose(...raised);
+      watch(15);
+      expect(result.current.teaching).toBe(following);
+    }
+    expect(cues.say).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        text: 'Learned your sad, scared, angry, surprised face. Saved on this phone.',
+      }),
+    );
+    const saved = useSettings.getState().taughtFace!;
+    expect(Object.keys(saved.looks)).toEqual(['sad', 'scared', 'angry', 'surprised']);
+    pose(21, 22, 46);
+    watch(4);
+    expect(result.current.observation.movement).toBe('scared');
+
+    act(() => result.current.teach());
+    act(() => result.current.teach());
+    expect(result.current.teaching).toBeNull();
+    expect(useSettings.getState().taughtFace).toBe(saved);
+
+    rerender({ facing: 'back' });
+    act(() => {
+      jest.advanceTimersByTime(0);
+    });
+    show();
+    expect(result.current.canTeach).toBe(false);
+    watch(4);
+    // Someone else gets only the shared limits, which call this wide eyes.
+    expect(result.current.observation.movement).toBe('wide');
+    unmount();
+    jest.mocked(loadExpressionModels).mockImplementation(() => new Promise(() => {}));
+  });
+  it('keeps describing the main face, turned 20 degrees, with someone behind it', async () => {
+    const xyz = new Float32Array(1434);
+    xyz.set([96, 100], 468 * 3);
+    xyz.set([160, 100], 473 * 3);
+    jest.mocked(loadExpressionModels).mockResolvedValueOnce({
+      mesh: { runSync: () => [xyz.buffer, new Float32Array([10]).buffer] },
+      blends: { runSync: () => [new Float32Array(52).buffer] },
+      looks: { runSync: () => [new Float32Array([0, 0, 0, 0, 0.9, 0, 0.1]).buffer] },
+    } as unknown as ExpressionModels);
+    const { result, unmount } = renderHook(() =>
+      useFeedbackCamera(camera, true, 'back', { width: 100, height: 100 }),
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(0);
+    });
+    const angles = { yawAngle: 20, pitchAngle: -20, rollAngle: 0, smilingProbability: 0.1 };
+    const landmarks = {
+      LEFT_EYE: { x: 0.625, y: 0.39 },
+      RIGHT_EYE: { x: 0.375, y: 0.39 },
+      NOSE_BASE: { x: 0.5, y: 0.5 },
+    };
+    jest
+      .mocked(createFaceDetector)
+      .mock.results.at(-1)!
+      .value.detectFaces.mockReturnValue([
+        {
+          bounds: { x: 0.8, y: 0.1, width: 0.1, height: 0.1 },
+          trackingId: 2,
+          ...angles,
+          landmarks,
+        },
+        {
+          bounds: { x: 0.2, y: 0.2, width: 0.6, height: 0.6 },
+          trackingId: 1,
+          ...angles,
+          landmarks,
+        },
+      ]);
+    for (let i = 0; i < 3; i++)
+      act(() => {
+        jest.advanceTimersByTime(200);
+        process({
+          width: 256,
+          height: 256,
+          isPlanar: true,
+          pixelFormat: 'yuv-420-8-bit-full',
+          convertCameraPointToFramePoint: ({ x, y }: { x: number; y: number }) => ({
+            x: x * 256,
+            y: y * 256,
+          }),
+          getPlanes: () => [
+            {
+              width: 256,
+              height: 256,
+              bytesPerRow: 256,
+              getPixelBuffer: () => new Uint8Array(65536).buffer,
+            },
+          ],
+        } as unknown as Partial<Frame>);
+      });
+    expect(result.current.observation.movement).toBe('sad');
     unmount();
   });
   it('requests native eye landmarks/classification, waits for persistent head turning and respects the master toggle', () => {

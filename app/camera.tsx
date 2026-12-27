@@ -240,8 +240,8 @@ export default function CameraScreen() {
         : mode === 'feedback'
           ? !liveFeedback
             ? strings.feedback.off
-            : feedback.calibrating
-              ? strings.feedback.relax
+            : feedback.teaching
+              ? feedback.teaching
               : strings.feedback.status(feedback.observation, facing) +
                 (feedback.limited ? ' ' + strings.feedback.basic : '')
           : framing.statusText;
@@ -256,8 +256,8 @@ export default function CameraScreen() {
   );
   useSpokenObservation(
     'feedback',
-    previewActive && mode === 'feedback' && liveFeedback && !feedback.calibrating
-      ? strings.feedback.expression(feedback.observation)
+    previewActive && mode === 'feedback' && liveFeedback && !feedback.teaching
+      ? strings.feedback.expression(feedback.observation, facing)
       : null,
   );
   const guidanceStatus =
@@ -758,7 +758,9 @@ export default function CameraScreen() {
       ? strings.lighting.debug(lighting.result.overall, lighting.result.face)
       : mode === 'framing'
         ? strings.framing.debug(framing.fps, framing.result.box)
-        : t.debugFramingOnly;
+        : mode === 'background'
+          ? strings.background.debug(background.speed())
+          : t.debugFramingOnly;
 
   // One layout on every phone: Home and Tools on top, modes and Record along the bottom. Short,
   // wide windows put the modes beside Record so the guidance keeps its space.
@@ -779,17 +781,17 @@ export default function CameraScreen() {
   // Four equal modes. Large text widens all of them together and the bar scrolls.
   const modeWidth = Math.max(72, (stripWidth - 16) / 4, 80 * viewport.fontScale);
   const locked = phase !== 'idle';
-  const calibration =
-    mode === 'feedback' && feedback.canCalibrate ? (
+  const teach =
+    mode === 'feedback' && feedback.canTeach ? (
       <CameraAction
         solid={solid}
-        icon="happy-outline"
-        {...strings.feedback.calibrate}
-        testID="camera-calibrate"
-        disabled={feedback.calibrating || locked}
+        icon={feedback.teaching ? 'close-outline' : 'happy-outline'}
+        {...(feedback.teaching ? strings.feedback.stopTeaching : strings.feedback.teach)}
+        testID="camera-teach"
+        disabled={locked}
         onPress={() => {
           setToolsOpen(false);
-          feedback.calibrate();
+          feedback.teach();
         }}
       />
     ) : null;
@@ -869,7 +871,7 @@ export default function CameraScreen() {
         disabled={locked}
         testID="camera-shot"
       />
-      {calibration}
+      {teach}
       {mode === 'lighting' ? (
         <CameraAction
           solid={solid}
@@ -1229,7 +1231,7 @@ export default function CameraScreen() {
             >{`● ${formatClock(elapsed)}`}</Text>
           ) : null}
           {previewControl}
-          {!toolsOpen && calibration ? (
+          {!toolsOpen && teach ? (
             <View
               style={{
                 alignSelf: 'center',
@@ -1238,7 +1240,7 @@ export default function CameraScreen() {
               }}
             >
               {glass}
-              {calibration}
+              {teach}
             </View>
           ) : null}
         </ScrollView>

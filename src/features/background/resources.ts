@@ -5,7 +5,7 @@ import { DFINE_ROWS, LIGHTER_MODEL, OBJECT_INPUT_SIZE, type ObjectModelKind } fr
 const DFINE = { dataType: 'float32', outputs: [`1,${DFINE_ROWS},6`] } as const;
 const CONTRACTS = {
   large: DFINE,
-  medium: DFINE,
+  small: DFINE,
   fast: { dataType: 'uint8', outputs: ['1,25,4', '1,25', '1,25', '1'] },
 } as const;
 
@@ -14,8 +14,8 @@ async function loadModel(kind: ObjectModelKind) {
   const asset =
     kind === 'large'
       ? require('../../../assets/models/dfine-l.tflite')
-      : kind === 'medium'
-        ? require('../../../assets/models/dfine-m.tflite')
+      : kind === 'small'
+        ? require('../../../assets/models/dfine-s.tflite')
         : require('../../../assets/models/efficientdet-lite2.tflite');
   /* eslint-enable @typescript-eslint/no-require-imports */
   const model = await loadTensorflowModel(asset, []);

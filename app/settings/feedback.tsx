@@ -3,6 +3,7 @@ import { useTheme } from '@/theme';
 import { router } from 'expo-router';
 
 import { AccessibleButton, Screen, ScreenHeader, ToggleRow } from '@/components';
+import { cues } from '@/cues';
 import { strings } from '@/i18n';
 import { useSettings } from '@/store/settingsStore';
 
@@ -10,6 +11,7 @@ export default function FeedbackSettings() {
   const t = strings.settings;
   const { colors, typography, spacing } = useTheme();
   const liveFeedback = useSettings((s) => s.liveFeedback);
+  const taught = useSettings((s) => s.taughtFace !== null);
   const update = useSettings((s) => s.update);
 
   return (
@@ -33,6 +35,22 @@ export default function FeedbackSettings() {
         onPress={() => router.push('/settings/feedback-types')}
         testID="setting-feedback-types"
       />
+      {taught ? (
+        <AccessibleButton
+          icon="trash-outline"
+          {...strings.feedback.forget}
+          onPress={() => {
+            update({ taughtFace: null });
+            cues.say({
+              id: 'feedback.forgotten',
+              category: 'system',
+              text: strings.feedback.forgotten,
+              force: true,
+            });
+          }}
+          testID="setting-forget-face"
+        />
+      ) : null}
     </Screen>
   );
 }

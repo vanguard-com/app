@@ -34,6 +34,15 @@ export const UNSETTLED_MS = 600;
 /** A remembered exit goes stale: people and phones keep moving. */
 export const LAST_SEEN_MS = 8000;
 
+/**
+ * The detector's box stops short of the ears, hair and chin, so a face looks cut off before its box
+ * touches the edge of the picture. These margins, in box sizes, cover the rest.
+ */
+const EAR = 0.08,
+  FOREHEAD = 0.08,
+  CHIN = 0.03,
+  CUT = 0.005;
+
 export function validBox(b: Box): boolean {
   return [b.x, b.y, b.width, b.height].every(Number.isFinite) && b.width > 0 && b.height > 0;
 }
@@ -86,10 +95,12 @@ export function analyseBox(
 
   const dy = y + h / 2 - 0.5;
   const edges: Framing['edges'] = [];
-  if (x <= 0.015) edges.push('left');
-  if (x + w >= 0.985) edges.push('right');
-  if (y <= 0.015) edges.push('top');
-  if (y + h >= 0.985) edges.push('bottom');
+  if (x - w * EAR <= CUT) edges.push('left');
+  if (x + w * (1 + EAR) >= 1 - CUT) edges.push('right');
+  if (y - h * FOREHEAD <= CUT) edges.push('top');
+  if (y + h * (1 + CHIN) >= 1 - CUT) edges.push('bottom');
+  const cut = (side: Framing['edges'][number], other: Framing['edges'][number]) =>
+    edges.includes(side) && !edges.includes(other);
   const margin = (1 - clamp(Number.isFinite(safeZone) ? safeZone : 0.8, 0.5, 0.95)) / 2;
   // Keep the desired face centre reachable when the safe margin clips a third.
   const inset = Math.min(0.5, margin + w / 2);
@@ -109,20 +120,23 @@ export function analyseBox(
   const maxWidth = 2 * (Math.min(target, 1 - target) + band - margin);
   // A close-up must not ask for zoom beyond the largest feasible width.
   const minSpan = Math.min(preferredMinimum, maxWidth);
+  const horizontal = Math.max(
+    margin - x,
+    x + w - (1 - margin),
+    positioned ? 0 : Math.abs(offset) - band,
+  );
+  const sideways = (left: boolean) => (left !== reverseHorizontal ? 'left' : 'right');
+  // One order, always: a cut side, then a cut top or bottom, then distance, then centring with
+  // sideways first. Someone who cannot see the picture never hears up or down before the side is in.
   let state: FramingState;
-  if (span > Math.min(maxSpan + tolerance, 1 - 2 * margin) || w > maxWidth) state = 'back';
-  else if (!inside || !positioned) {
-    const horizontal = Math.max(
-      margin - x,
-      x + w - (1 - margin),
-      positioned ? 0 : Math.abs(offset) - band,
-    );
-    const vertical = Math.max(margin - y, y + h - (1 - margin), 0);
-    // Recover a clipped side first, even if the forehead also crosses the top.
-    const sideClipped = edges.includes('left') || edges.includes('right');
-    state =
-      sideClipped || horizontal > vertical ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
-  } else if (span < minSpan - tolerance) state = 'closer';
+  if (cut('left', 'right')) state = sideways(true);
+  else if (cut('right', 'left')) state = sideways(false);
+  else if (cut('top', 'bottom')) state = 'up';
+  else if (cut('bottom', 'top')) state = 'down';
+  else if (span > Math.min(maxSpan + tolerance, 1 - 2 * margin) || w > maxWidth) state = 'back';
+  else if (!inside || !positioned)
+    state = horizontal > tolerance ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+  else if (span < minSpan - tolerance) state = 'closer';
   else state = 'good';
   return {
     state,
@@ -141,7 +155,10 @@ export function exitDirection(box: Box | null, reverseHorizontal: boolean): Dire
     y = box.y + box.height / 2;
   const left = box.x <= 0.05 || x < 0.25,
     right = box.x + box.width >= 0.95 || x > 0.75;
-  if (left !== right) return left !== reverseHorizontal ? 'left' : 'right';
+  // A big face can touch both sides. The side it hangs over further is where it went.
+  const lean = x - 0.5;
+  if (left !== right || (left && Math.abs(lean) > 0.05))
+    return (left && right ? lean < 0 : left) !== reverseHorizontal ? 'left' : 'right';
   const top = box.y <= 0.05 || y < 0.25,
     bottom = box.y + box.height >= 0.95 || y > 0.75;
   if (top !== bottom) return top ? 'up' : 'down';

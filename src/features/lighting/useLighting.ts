@@ -200,7 +200,8 @@ export function useLighting(
         id: `lighting.${result.state}`,
         category: 'lighting',
         text: strings.lighting.describe(result.state, facing),
-        silentUntilChange: result.state === 'good',
+        silentUntilChange:
+          result.state === 'good' || (facing === 'back' && result.state === 'needsFace'),
         maxWaitMs: 6500,
         haptic: result.state === 'good' ? 'single' : undefined,
       });

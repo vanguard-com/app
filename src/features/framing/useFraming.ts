@@ -288,7 +288,9 @@ export function useFraming(
         earcon: current.state === 'good' ? 'chime' : undefined,
         haptic:
           current.state === 'good' ? 'single' : current.status === 'problem' ? 'double' : undefined,
-        silentUntilChange: current.state === 'good',
+        // The back camera often films a place with nobody in it. Say so once, then stay quiet.
+        silentUntilChange:
+          current.state === 'good' || (facing === 'back' && current.state === 'searching'),
         maxWaitMs: 900,
       });
     };

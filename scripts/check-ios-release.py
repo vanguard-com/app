@@ -18,7 +18,7 @@ assert scenes['UIApplicationSupportsMultipleScenes'] is False
 roles = scenes['UISceneConfigurations']['UIWindowSceneSessionRoleApplication']
 assert len(roles) == 1 and roles[0]['UISceneDelegateClassName'] == 'EXExpoAppSceneDelegate'
 print('Verified iOS scene configuration and Expo scene delegate.')
-assert plist['CFBundleShortVersionString'] == '2.0'
+assert plist['CFBundleShortVersionString'] == '2.1'
 assert tuple(map(int, plist['MinimumOSVersion'].split('.'))) >= (16, 4)
 assert not plist.get('NSLocalNetworkUsageDescription')
 assert not plist.get('NSBonjourServices')
@@ -32,7 +32,7 @@ for key in ['NSCameraUsageDescription', 'NSMicrophoneUsageDescription',
     assert len(plist[key]) > 10, key
 assert (app / 'main.jsbundle').is_file(), 'Release JavaScript bundle missing'
 models = json.loads(pathlib.Path('assets/models/mediapipe.json').read_text())
-for name in ('dfine-l', 'dfine-m'):
+for name in ('dfine-l', 'dfine-s', 'face-looks'):
     models['files'].append({'name': f'{name}.tflite',
                             **json.loads(pathlib.Path(f'assets/models/{name}.json').read_text())})
 for model in models['files']:

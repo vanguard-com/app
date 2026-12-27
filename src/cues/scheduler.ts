@@ -32,6 +32,8 @@ export class CueScheduler {
   private lastSpeechAt = Number.NEGATIVE_INFINITY;
   /** When each cue id was last delivered. */
   private lastDelivered = new Map<string, number>();
+  /** What each observation last said. New words are news, even under the same id. */
+  private lastText = new Map<string, string | undefined>();
   /** Last cue id requested per category, to detect state changes. */
   private lastRequested = new Map<CueCategory, string>();
   /** When each category last changed state (requested a different cue id). */
@@ -91,6 +93,7 @@ export class CueScheduler {
 
       this.pending = this.pending.filter((p) => p !== item);
       this.lastDelivered.set(cue.id, now);
+      if (cue.id.endsWith('.observation')) this.lastText.set(cue.id, cue.text);
       if (cue.text !== undefined) this.lastSpeechAt = now;
       return cue;
     }
@@ -134,6 +137,7 @@ export class CueScheduler {
   private isRepeat(cue: Cue, now: number): boolean {
     const last = this.lastDelivered.get(cue.id);
     if (last === undefined) return false;
+    if (cue.id.endsWith('.observation') && this.lastText.get(cue.id) !== cue.text) return false;
     const changed = this.changedAt.get(cue.category) ?? Number.NEGATIVE_INFINITY;
     if (changed > last) return false;
     return cue.silentUntilChange === true || now - last < REPEAT_WINDOW_MS;

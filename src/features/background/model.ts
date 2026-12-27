@@ -14,14 +14,25 @@ export interface TrackedObject extends Detection {
 }
 export type BackgroundWarning = 'bright' | 'person' | 'clutter';
 export const STALE_MS = 2500;
-/** D-FINE large, D-FINE medium, then EfficientDet-Lite2 for the slowest phones. */
-export type ObjectModelKind = 'large' | 'medium' | 'fast';
-export const LIGHTER_MODEL = { large: 'medium', medium: 'fast', fast: null } as const;
-export const OBJECT_INPUT_SIZE = { large: 640, medium: 640, fast: 448 } as const;
+/** D-FINE large, D-FINE small, then EfficientDet-Lite2 for the slowest phones. */
+export type ObjectModelKind = 'large' | 'small' | 'fast';
+export const LIGHTER_MODEL = { large: 'small', small: 'fast', fast: null } as const;
+export const OBJECT_INPUT_SIZE = { large: 640, small: 640, fast: 448 } as const;
 export const DFINE_ROWS = 300;
 export const MIN_DFINE_SCORE = 0.65;
 /** A phone that needs longer than this for one check moves to the next lighter model. */
 export const SLOW_CHECK_MS = 1000;
+/** Large takes about 2.3 times as long as small. This leaves it under a second. */
+export const QUICK_CHECK_MS = 380;
+/** Sure enough to list after 1 check. Only 2% of these were wrong on 160 test photos. */
+export const SURE_SCORE = 0.75;
+/** Rest at least as long as a check takes, so a slower phone stays cool. */
+export function checkGap(took: number): number {
+  'worklet';
+  return Math.max(1000, took * 2);
+}
+/** Long enough for an object to survive 1 missed check, however slow this phone is. */
+export const keepFor = (took: number) => Math.max(STALE_MS, checkGap(took) * 2 + 500);
 export const MAX_DETECTIONS = 25;
 export const MIN_OBJECT_SCORE = 0.5;
 
@@ -105,8 +116,10 @@ export function containsFace(box: Box, face: Box | null): boolean {
 export class ObjectTracker {
   private tracks: TrackedObject[] = [];
   private nextId = 1;
-  update(detections: Detection[], at: number): TrackedObject[] {
-    const remaining = this.tracks.filter((t) => at - t.last <= STALE_MS);
+  private keep = STALE_MS;
+  update(detections: Detection[], at: number, keep = STALE_MS): TrackedObject[] {
+    this.keep = keep;
+    const remaining = this.tracks.filter((t) => at - t.last <= keep);
     const updated: TrackedObject[] = [];
     for (const d of detections) {
       let best = -1,
@@ -147,7 +160,9 @@ export class ObjectTracker {
     return this.current(at);
   }
   current(at: number): TrackedObject[] {
-    return this.tracks.filter((t) => t.seen >= 2 && at - t.last <= STALE_MS);
+    return this.tracks.filter(
+      (t) => (t.seen >= 2 || t.score >= SURE_SCORE) && at - t.last <= this.keep,
+    );
   }
 }
 /** Heuristics describe observable distractions; neither COCO nor luminance identifies a window. */
@@ -156,8 +171,9 @@ export function backgroundWarnings(
   face: Box | null,
   bright: boolean,
   now: number,
+  recent = 1200,
 ): BackgroundWarning[] {
-  const fresh = objects.filter((o) => now - o.last <= 1200);
+  const fresh = objects.filter((o) => now - o.last <= recent);
   const warnings: BackgroundWarning[] = [];
   if (bright && face) warnings.push('bright');
   const people = fresh.filter((item) => item.label === 'person');
