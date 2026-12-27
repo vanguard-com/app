@@ -1,5 +1,6 @@
 import type { Frame, Point } from 'react-native-vision-camera';
 import type { ExpressionModels } from './expressionResources';
+import { movementsFrom } from './teach';
 
 // Adapted from face_blendshapes_graph.cc, Copyright 2023 The MediaPipe Authors.
 // Licensed under Apache 2.0 (assets/models/LICENSE-MediaPipe.txt). The blendshape graph takes this exact subset
@@ -112,7 +113,16 @@ export function faceCrop(frame: Frame, eyeA: Point, eyeB: Point, nose: Point): F
   return input;
 }
 
-export function measureMovements(input: Float32Array, models: ExpressionModels): Movements | null {
+export interface FaceReading {
+  movements: Movements;
+  /** Every score behind the movements, to compare with looks the user taught. */
+  signature: number[];
+}
+
+export function measureMovements(
+  input: Float32Array,
+  models: ExpressionModels,
+): FaceReading | null {
   'worklet';
   const outputs = models.mesh.runSync([input.buffer as ArrayBuffer]);
   // Output 1 is the face-presence logit. Output 2 is the tongue score.
@@ -145,21 +155,9 @@ export function measureMovements(input: Float32Array, models: ExpressionModels):
   );
   if (looks.length !== 7) return null;
   for (let i = 0; i < 7; i++) if (!(looks[i] >= 0 && looks[i] <= 1.001)) return null;
-  // Paired movements require evidence on both sides. Return no pixels or mesh.
-  return {
-    wide: Math.min(scores[21], scores[22]),
-    squint: Math.min(scores[19], scores[20]),
-    browsDown: Math.min(scores[1], scores[2]),
-    browsUp: Math.max(scores[3], Math.min(scores[4], scores[5])),
-    frown: Math.min(scores[30], scores[31]),
-    jaw: scores[25],
-    smile: Math.min(scores[44], scores[45]),
-    half: Math.abs(scores[44] - scores[45]),
-    angry: looks[0],
-    disgusted: looks[1],
-    scared: looks[2],
-    happy: looks[3],
-    sad: looks[4],
-    surprised: looks[5],
-  };
+  // Return scores only, never pixels or mesh.
+  const signature: number[] = [];
+  for (let i = 0; i < 52; i++) signature.push(scores[i]);
+  for (let i = 0; i < 7; i++) signature.push(looks[i]);
+  return { movements: movementsFrom(signature), signature };
 }

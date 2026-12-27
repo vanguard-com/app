@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import type { TaughtFace } from '@/features/feedback/teach';
+
 import { zustandStorage } from './storage';
 
 export type Verbosity = 'minimal' | 'standard' | 'detailed';
@@ -22,6 +24,8 @@ export interface Settings {
   verbosity: Verbosity;
   liveFeedback: boolean;
   feedback: FeedbackToggles;
+  /** Scores of the user's own looks, kept on this phone. No picture. */
+  taughtFace: TaughtFace | null;
   cueType: CueType;
   /** Speech rate multiplier passed to TTS. 1 = normal. */
   voiceRate: number;
@@ -53,6 +57,7 @@ export const defaultSettings: Settings = {
   verbosity: 'standard',
   liveFeedback: false,
   feedback: { eyeContact: true, expression: true, posture: true, voice: true },
+  taughtFace: null,
   cueType: 'both',
   voiceRate: 1,
   cueVolume: 0.8,

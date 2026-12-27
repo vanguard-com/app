@@ -22,9 +22,12 @@ scared or disgusted. This describes appearance on camera. It does not measure ho
 your emotional state, build identity profiles or use face data for advertising.
 
 Face analysis runs on your device. Face crops, landmark coordinates and movement scores
-are processed in memory and are not written to the recording history. Optional resting-face
-calibration is discarded when you leave Feedback. llumi does not send these measurements
-or calibration data to Project Vanguard, Google or other third parties.
+are processed in memory and are not written to the recording history.
+
+Teach my face is optional. It saves 59 movement and look scores for your relaxed face and for each
+expression you teach. It saves no picture and no face shape, and llumi does not use the scores to
+recognise you. They stay in llumi's settings on your phone, and in any phone backup you control, until you teach again, choose Forget my
+face in Settings, or delete the app. llumi does not send face measurements or taught expressions to Project Vanguard, Google or other third parties.
 
 To let you review your take, llumi can save summary statistics on your device, including
 the percentage of measured time you appeared to smile or look toward the camera. History
@@ -103,6 +106,7 @@ No Hugging Face account is needed in llumi.
 ## Information kept on your phone
 
 - Preferences, tutorial completion and access-review choices.
+- Expression scores you chose to save with Teach my face.
 - Aggregated statistics for the latest 20 recordings, such as duration and measured framing,
   lighting and delivery. No frames, landmarks, transcripts or raw measurements are retained
   in these statistics.

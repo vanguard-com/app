@@ -674,3 +674,18 @@ rarely themselves, so left and right stay as they are. This replaces the earlier
 - Expressions, lighting and posture describe the person in the picture and no longer give them orders.
 - Background names the main person too, since that is not the user.
 - With nobody in the picture, Framing and Lighting say so once and then stay quiet. Lighting still judges the room.
+
+## Teach my face
+
+A 27 MB face model (`facial-emotion-recognition` on PyPI) was tried for sad and scared. With both set to flag 5% of
+faces without an expression label, it found 6% of sad and 0% of scared faces, against 21% and 38% for the bundled
+93 KB model. It was not added.
+
+Teach my face replaces Calibrate face. The user holds a relaxed face, then sad, scared, angry and surprised. The app
+averages 10 readings of 59 scores for each and saves them on the phone. A taught look is named when the face is
+clearly nearer to it than to the relaxed face or to another look. A look too close to the relaxed face is asked for
+once more, then left out. Front camera only, since the back camera films someone else.
+
+- Scores are saved, never pictures or landmarks, and Forget my face deletes them.
+- Measuring starts after the spoken instruction ends, so blind users do not have to time it.
+- Thresholds are starting values. Nothing here has been measured on a phone or with several readings of one person.

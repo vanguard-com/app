@@ -1,5 +1,6 @@
 import type { Movements } from './faceLandmarker';
 import { FEEDBACK } from './config';
+import { average, matchTaught, movementsFrom, type TaughtFace } from './teach';
 
 type Look = 'angry' | 'disgusted' | 'scared' | 'sad' | 'surprised';
 type Movement = Exclude<keyof Movements, Look | 'happy'>;
@@ -31,18 +32,21 @@ const names = Object.keys(LOOKS) as Look[];
 
 /**
  * Scores measure visible movement and appearance, never how someone feels.
- * `neutral` is a face the user calibrated. `usual` is a slow average of the same face.
+ * `neutral` is the relaxed face the user taught. `usual` is a slow average of the same face.
+ * `taught` is a look this user taught that the face matches now.
  */
 export function strongestMovement(
   values: Movements,
   neutral: Movements | null,
   smiling: boolean | null,
   usual: Movements | null = null,
+  taught?: Expression,
 ): Expression | undefined {
   const strong = (key: Movement) =>
     values[key] >= Math.max(MOVEMENTS[key], neutral ? neutral[key] + 0.16 : 0);
   // A broad smile also lifts cheeks, narrows eyes and can pull brows down, so it comes first.
   if (strong('smile')) return values.jaw >= 0.25 ? 'laugh' : 'smile';
+  if (taught) return taught;
   if (values.happy < 0.6) {
     let best: Look | undefined,
       most = 1;
@@ -72,67 +76,49 @@ export function strongestMovement(
 /** Keep a short rolling average in memory. Never pool observations from different faces. */
 export class MovementTracker {
   private samples: Movements[] = [];
+  private signatures: number[][] = [];
   private usual: Movements | null = null;
   private usualCount = 0;
   private lastId: number | undefined;
   private lastAt = -Infinity;
-  private baseline: Movements | null = null;
-  private start: number | null = null;
-  private calibration: Movements[] = [];
-  get calibrating() {
-    return this.start !== null;
-  }
-  begin(now: number) {
-    this.start = now;
-    this.calibration = [];
-  }
-  cancel() {
-    this.start = null;
-    this.calibration = [];
-  }
   reset() {
-    this.cancel();
-    this.baseline = this.usual = null;
+    this.usual = null;
     this.lastId = undefined;
     this.lastAt = -Infinity;
     this.samples = [];
+    this.signatures = [];
   }
   update(
     values: Movements | undefined,
     id: number | undefined,
     at: number,
     smiling: boolean | null,
+    signature?: number[],
+    taught: TaughtFace | null = null,
   ): Expression | undefined {
-    // Another person, or the same one under a new ID, needs a resting face of their own.
-    if (id !== this.lastId || at <= this.lastAt) this.baseline = this.usual = null;
-    if (id !== this.lastId || at - this.lastAt > FEEDBACK.staleMs || at <= this.lastAt) {
+    // Another person, or the same one under a new ID, needs a usual face of their own.
+    if (id !== this.lastId || at <= this.lastAt) this.usual = null;
+    if (id !== this.lastId || at - this.lastAt > FEEDBACK.staleMs || at <= this.lastAt || !values) {
       this.samples = [];
-      this.calibration = [];
+      this.signatures = [];
     }
-    if (!values) {
-      this.samples = [];
-      this.calibration = [];
-      return undefined;
-    }
+    if (!values) return undefined;
     const usual = this.usualCount >= USUAL_SAMPLES ? this.usual : null;
     this.learn(values, at - this.lastAt);
     this.lastAt = at;
     this.lastId = id;
-    if (this.start !== null) {
-      // Allow time to hear the instruction and relax before measuring.
-      if (at - this.start < 1500) return undefined;
-      this.calibration.push(values);
-      if (this.calibration.length >= 8) {
-        this.baseline = mean(this.calibration);
-        this.cancel();
-        this.samples = [];
-      }
-      return undefined;
-    }
     this.samples.push(values);
     if (this.samples.length > 3) this.samples.shift();
+    if (signature) this.signatures.push(signature);
+    if (this.signatures.length > 3) this.signatures.shift();
     if (this.samples.length < 2) return undefined;
-    return strongestMovement(mean(this.samples), this.baseline, smiling, usual);
+    return strongestMovement(
+      mean(this.samples),
+      taught && movementsFrom(taught.rest),
+      smiling,
+      usual,
+      taught && this.signatures.length ? matchTaught(taught, average(this.signatures)) : undefined,
+    );
   }
   /** A slow average, so holding a look for a few seconds hardly moves it. */
   private learn(values: Movements, elapsed: number) {

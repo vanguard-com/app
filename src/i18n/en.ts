@@ -1,4 +1,5 @@
 import type { FeedbackObservation } from '@/features/feedback/model';
+import type { TeachStep } from '@/features/feedback/teach';
 import type { LightingState } from '@/features/lighting/model';
 import type { VoiceSummary } from '@/features/feedback/recordedVoice';
 
@@ -285,7 +286,7 @@ export const en = {
       },
       {
         title: 'Feedback mode',
-        text: 'llumi describes how your face and posture look. Face the camera on your own. Calibrate face learns your resting face.',
+        text: 'llumi describes how your face and posture look. Face the camera on your own. Teach my face learns your own expressions.',
         example: ['Smiling.', 'Sit up straight.'],
       },
       {
@@ -445,10 +446,25 @@ export const en = {
     on: 'Live feedback started.',
     off: 'Live feedback is off. Turn it on in Settings, Live feedback.',
     poseUnavailable: 'Posture check is limited on this phone. Head tilt still works.',
-    calibrate: { label: 'Calibrate face', hint: 'Learns your resting expression for this session' },
-    relax: 'Look at the camera. Relax your face and hold still.',
-    calibrated: 'Face calibrated.',
-    retryCalibration: 'Could not calibrate. Face the camera on your own and try again.',
+    teach: { label: 'Teach my face', hint: 'Learns your expressions in 5 short steps' },
+    stopTeaching: { label: 'Stop teaching', hint: 'Keeps what llumi knew before' },
+    teachSteps: {
+      relax: 'Look at the camera, relax your face and hold still.',
+      sad: 'Now look sad and hold.',
+      scared: 'Now look scared and hold.',
+      angry: 'Now look angry and hold.',
+      surprised: 'Now look surprised and hold.',
+    } satisfies Record<TeachStep, string>,
+    teachAgain: (step: string) => `That was close to your relaxed face. Make it stronger. ${step}`,
+    taught: (learned: string, unclear: string) =>
+      learned
+        ? `Learned your ${learned} face. Saved on this phone.` +
+          (unclear ? ` Not clear enough: ${unclear}.` : '')
+        : 'Your expressions looked too alike to learn. Try stronger ones in good light.',
+    teachStopped: 'Teaching stopped.',
+    teachFailed: 'Teaching stopped. Face the camera in good light and try again.',
+    forget: { label: 'Forget my face', hint: 'Deletes the expressions you taught' },
+    forgotten: 'Your expressions were deleted.',
     basic: 'Detailed facial movements unavailable. Basic cues still work.',
     expression: (value: FeedbackObservation, facing?: Facing) =>
       value.eyesClosed ? null : expressionText(value, facing),

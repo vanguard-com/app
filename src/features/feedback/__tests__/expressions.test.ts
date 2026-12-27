@@ -8,6 +8,7 @@ import { loadExpressionModels, type ExpressionModels } from '../expressionResour
 import looksMetadata from '../../../../assets/models/face-looks.json';
 import { faceCrop, looksInput, measureMovements, type Movements } from '../faceLandmarker';
 import { MovementTracker, strongestMovement } from '../movements';
+import { SIGNATURE_LENGTH } from '../teach';
 
 const neutral: Movements = {
   wide: 0,
@@ -104,7 +105,9 @@ it('passes the ordered XY subset, rejects low confidence and mismatched faces an
     looks: { runSync: () => [looks.buffer] },
   } as unknown as ExpressionModels;
   const run = () => measureMovements(new Float32Array(256 * 256 * 3), pair);
-  expect(run()).toEqual({
+  const reading = run();
+  expect(reading?.signature).toEqual([...scores, ...looks]);
+  expect(reading?.movements).toEqual({
     wide: 0.5,
     squint: 0.75,
     browsDown: 0.75,
@@ -201,26 +204,43 @@ it('averages the face down to a 64 pixel square', () => {
   expect(input).toHaveLength(4096);
   expect([input[0], input[31], input[32], input[63]]).toEqual([-1, -1, 1, 1]);
 });
-it('measures a resting baseline, resets across subjects and discards isolated readings', () => {
+it('uses the relaxed face the user taught, resets across subjects and discards isolated readings', () => {
   const tracker = new MovementTracker();
-  const resting = { ...neutral, browsDown: 0.65 };
-  tracker.begin(0);
-  for (let i = 1; i <= 14; i++) tracker.update(resting, 1, i * 200, false);
-  expect(tracker.calibrating).toBe(true);
-  tracker.update(resting, 1, 3000, false);
-  expect(tracker.calibrating).toBe(false);
-  tracker.update(resting, 1, 3200, false);
-  expect(tracker.update(resting, 1, 3400, false)).toBeUndefined();
-  for (const t of [3600, 3800]) tracker.update({ ...neutral, browsDown: 0.95 }, 1, t, false);
-  expect(tracker.update({ ...neutral, browsDown: 0.95 }, 1, 4000, false)).toBe('browsDown');
-  expect(tracker.update(resting, 2, 4200, false)).toBeUndefined();
-  expect(tracker.update(resting, 2, 4400, false)).toBe('browsDown');
-  expect(tracker.update(resting, 2, 6000, false)).toBeUndefined();
-  tracker.update(undefined, 2, 6200, false);
-  expect(tracker.update(resting, 2, 6400, false)).toBeUndefined();
-  tracker.begin(6600);
-  tracker.reset();
-  expect(tracker.calibrating).toBe(false);
+  const signature = (brows: number) => {
+    const scores = new Array<number>(SIGNATURE_LENGTH).fill(0);
+    scores[1] = scores[2] = brows;
+    return scores;
+  };
+  const taught = { rest: signature(0.65), looks: {} };
+  const say = (brows: number, at: number, id = 1, face: typeof taught | null = taught) =>
+    tracker.update({ ...neutral, browsDown: brows }, id, at, false, signature(brows), face);
+  say(0.65, 200);
+  expect(say(0.65, 400)).toBeUndefined();
+  for (const t of [600, 800]) say(0.95, t);
+  expect(say(0.95, 1000)).toBe('browsDown');
+  expect(say(0.65, 1200, 2, null)).toBeUndefined();
+  expect(say(0.65, 1400, 2, null)).toBe('browsDown');
+  expect(say(0.65, 3000, 2, null)).toBeUndefined();
+  tracker.update(undefined, 2, 3200, false);
+  expect(say(0.65, 3400, 2, null)).toBeUndefined();
+});
+it('names a subtle look once the user has taught it, but a smile still comes first', () => {
+  const signature = (sad: number) => {
+    const scores = new Array<number>(SIGNATURE_LENGTH).fill(0);
+    scores[3] = scores[30] = scores[31] = sad;
+    return scores;
+  };
+  const taught = { rest: signature(0), looks: { sad: signature(0.3) } };
+  const run = (face: typeof taught | null, extra: Partial<Movements> = {}) => {
+    const tracker = new MovementTracker();
+    const say = (at: number) =>
+      tracker.update({ ...neutral, ...extra }, 1, at, false, signature(0.28), face);
+    say(200);
+    return say(400);
+  };
+  expect(run(null)).toBeUndefined();
+  expect(run(taught)).toBe('sad');
+  expect(run(taught, { smile: 0.9 })).toBe('smile');
 });
 
 it('tells the person filming about someone else on the back camera, without instructions', () => {
