@@ -18,7 +18,7 @@ assert scenes['UIApplicationSupportsMultipleScenes'] is False
 roles = scenes['UISceneConfigurations']['UIWindowSceneSessionRoleApplication']
 assert len(roles) == 1 and roles[0]['UISceneDelegateClassName'] == 'EXExpoAppSceneDelegate'
 print('Verified iOS scene configuration and Expo scene delegate.')
-assert plist['CFBundleShortVersionString'] == '2.1'
+assert plist['CFBundleShortVersionString'] == '2.2'
 assert tuple(map(int, plist['MinimumOSVersion'].split('.'))) >= (16, 4)
 assert not plist.get('NSLocalNetworkUsageDescription')
 assert not plist.get('NSBonjourServices')
@@ -35,10 +35,24 @@ models = json.loads(pathlib.Path('assets/models/mediapipe.json').read_text())
 for name in ('dfine-l', 'dfine-s', 'face-looks'):
     models['files'].append({'name': f'{name}.tflite',
                             **json.loads(pathlib.Path(f'assets/models/{name}.json').read_text())})
+scene = json.loads(pathlib.Path('assets/models/scene-models.json').read_text())['standard']
+models['files'].extend(scene['files'])
+
+
+def digest(path):
+    value = hashlib.sha256()
+    with path.open('rb') as source:
+        while block := source.read(1 << 22):
+            value.update(block)
+    return value.hexdigest()
+
+
 for model in models['files']:
-    assert any(hashlib.sha256(p.read_bytes()).hexdigest() == model['sha256']
+    assert any(digest(p) == model['sha256']
                for p in app.rglob(model['name'])), f"Missing or corrupt {model['name']}"
-print('MediaPipe and object models verified in the iOS app.')
+# The app reads the scene model from the top of the bundle.
+assert all((app / f['name']).is_file() for f in scene['files'])
+print('MediaPipe, object and scene models verified in the iOS app.')
 with (app / 'PrivacyInfo.xcprivacy').open('rb') as file:
     privacy = plistlib.load(file)
 assert privacy['NSPrivacyTracking'] is False

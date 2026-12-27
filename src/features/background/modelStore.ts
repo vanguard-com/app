@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import * as FileSystem from 'expo-file-system/legacy';
 import type { SceneModel } from '@/store/settingsStore';
 import type { ModelManifest } from './catalog';
@@ -19,3 +21,10 @@ const root = () => {
   return `${FileSystem.documentDirectory}scene-models/`;
 };
 export const modelDirectory = (kind: SceneModel) => `${root()}${kind}/`;
+/** Store and test builds include the standard model. */
+export const isBundled = (kind: SceneModel) =>
+  kind === 'standard' && Constants.expoConfig?.extra?.bundledScene === true;
+/** iPhone reads the model inside the app. Android cannot, so it needs one copy in app storage. */
+export const readsFromApp = (kind: SceneModel) => isBundled(kind) && Platform.OS === 'ios';
+export const sceneModelDirectory = (kind: SceneModel) =>
+  readsFromApp(kind) ? (FileSystem.bundleDirectory ?? '') : modelDirectory(kind);

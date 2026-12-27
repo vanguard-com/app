@@ -7,6 +7,7 @@ import {
   checkCapacity,
   cancelModelDownload,
   deleteModel,
+  isBundled,
   installModel,
   refreshModels,
   useModels,
@@ -29,6 +30,7 @@ export default function SceneModelScreen() {
   const [manifest, setManifest] = useState<ModelManifest | null>(null),
     [message, setMessage] = useState(t.checking),
     [working, setWorking] = useState(false);
+  const included = isBundled(kind);
   const busy = phase !== 'idle' || working;
   const hasModel = !!installed;
   useEffect(() => {
@@ -107,6 +109,7 @@ export default function SceneModelScreen() {
               ? t.selected
               : t.installed
             : message}
+        {included ? ` ${t.included}` : ''}
       </Text>
       <Text style={[typography.body, { color: colors.textSecondary }]}>
         {kind === 'detailed' ? t.gemmaLicense : t.standardLicense}
@@ -158,18 +161,20 @@ export default function SceneModelScreen() {
               });
             }}
           />
-          <AccessibleButton
-            icon="trash-outline"
-            label={t.delete.label}
-            hint={t.delete.hint}
-            onPress={() => {
-              setWorking(true);
-              void deleteModel(kind)
-                .then(() => setMessage(t.deleted))
-                .catch(() => setMessage(t.downloadFailed))
-                .finally(() => setWorking(false));
-            }}
-          />
+          {included ? null : (
+            <AccessibleButton
+              icon="trash-outline"
+              label={t.delete.label}
+              hint={t.delete.hint}
+              onPress={() => {
+                setWorking(true);
+                void deleteModel(kind)
+                  .then(() => setMessage(t.deleted))
+                  .catch(() => setMessage(t.downloadFailed))
+                  .finally(() => setWorking(false));
+              }}
+            />
+          )}
         </>
       ) : (
         <AccessibleButton

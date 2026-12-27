@@ -10,10 +10,16 @@ import {
   hashModelFile,
   prepareModelDirectory,
 } from '../../../modules/lumi-model-files';
-import { useModels, modelDirectory, type ModelState } from './modelStore';
+import { isBundled, modelDirectory, readsFromApp, useModels, type ModelState } from './modelStore';
 import { inspectSceneModel, cancelScene, waitForScene, forgetVerifiedModel } from './scene';
-import { MODEL_SOURCES, progressMilestone, supportsModel, type ModelManifest } from './catalog';
-export { useModels, modelDirectory } from './modelStore';
+import {
+  MODEL_SOURCES,
+  progressMilestone,
+  resolveManifest,
+  supportsModel,
+  type ModelManifest,
+} from './catalog';
+export { isBundled, useModels, modelDirectory } from './modelStore';
 
 let mutationVersion = 0;
 let operation: {
@@ -41,6 +47,13 @@ export async function refreshModels() {
   const version = mutationVersion;
   const installed: ModelState['installed'] = {};
   for (const kind of ['standard', 'detailed'] as const) {
+    if (isBundled(kind)) {
+      installed[kind] = await resolveManifest(kind);
+      // An earlier version may have downloaded a second copy that iPhone no longer reads.
+      if (readsFromApp(kind))
+        await FileSystem.deleteAsync(modelDirectory(kind), { idempotent: true }).catch(() => {});
+      continue;
+    }
     if (operation?.kind === kind) {
       const previous = useModels.getState().installed[kind];
       if (previous) installed[kind] = previous;
@@ -209,6 +222,7 @@ export async function installModel(manifest: ModelManifest) {
   }
 }
 export async function deleteModel(kind: SceneModel) {
+  if (isBundled(kind)) throw new Error('bundled');
   if (operation) throw new Error('busy');
   const op = { id: `delete-${Date.now()}`, kind, cancelled: false, hashing: false, task: null };
   operation = op;

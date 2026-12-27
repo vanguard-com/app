@@ -19,7 +19,7 @@ import { Camera, VisionCamera, useCameraDevice, type CameraRef } from 'react-nat
 
 import { useBackgroundCamera } from '@/features/background/useBackgroundCamera';
 import { useSceneDescription } from '@/features/background/useSceneDescription';
-import { useModels, refreshModels, deleteModel } from '@/features/background/models';
+import { useModels, refreshModels, deleteModel, isBundled } from '@/features/background/models';
 import { applyAudioSession } from '@/audio/audioSession';
 import { Glass, Icon, StatusBorder, usePressMotion, type IconName } from '@/components';
 import { cues } from '@/cues';
@@ -565,6 +565,15 @@ export default function CameraScreen() {
           }
           const model = command.type === 'installDetailedMode' ? 'detailed' : command.model;
           if (command.type === 'deleteSceneModel') {
+            if (isBundled(model)) {
+              cues.say({
+                id: 'model.included',
+                category: 'system',
+                text: strings.background.included,
+                force: true,
+              });
+              return;
+            }
             scene.cancel();
             void deleteModel(model)
               .then(() =>
@@ -795,6 +804,22 @@ export default function CameraScreen() {
         }}
       />
     ) : null;
+  const describeScene =
+    mode === 'background' ? (
+      <CameraAction
+        solid={solid}
+        icon={scene.busy ? 'close-outline' : 'document-text-outline'}
+        {...(scene.busy ? strings.background.cancel : strings.background.describe)}
+        disabled={locked}
+        onPress={() => {
+          setToolsOpen(false);
+          if (scene.busy) scene.cancel();
+          else void scene.describe();
+        }}
+        testID="camera-describe"
+      />
+    ) : null;
+  const quickAction = teach ?? describeScene;
   const previewControl = (
     <Pressable
       style={{
@@ -885,19 +910,7 @@ export default function CameraScreen() {
           testID="camera-scan"
         />
       ) : null}
-      {mode === 'background' ? (
-        <CameraAction
-          solid={solid}
-          icon="document-text-outline"
-          {...strings.background.describe}
-          disabled={locked}
-          onPress={() => {
-            setToolsOpen(false);
-            void scene.describe();
-          }}
-          testID="camera-describe"
-        />
-      ) : null}
+      {describeScene}
     </>
   ) : (
     <>
@@ -1231,7 +1244,7 @@ export default function CameraScreen() {
             >{`● ${formatClock(elapsed)}`}</Text>
           ) : null}
           {previewControl}
-          {!toolsOpen && teach ? (
+          {!toolsOpen && quickAction ? (
             <View
               style={{
                 alignSelf: 'center',
@@ -1240,7 +1253,7 @@ export default function CameraScreen() {
               }}
             >
               {glass}
-              {teach}
+              {quickAction}
             </View>
           ) : null}
         </ScrollView>

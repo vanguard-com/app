@@ -5,6 +5,8 @@ module.exports = ({ config }) => {
     throw new Error(`Unknown Lumi build profile: ${profile}`);
   }
   const release = profile !== 'development';
+  // Store and test builds carry the scene model. Development builds can still download it.
+  const bundledScene = release && process.env.LUMI_BUNDLE_SCENE !== '0';
   return {
     ...config,
     plugins: [
@@ -17,6 +19,7 @@ module.exports = ({ config }) => {
         ];
       }),
       ...(release ? ['./plugins/withReleaseBuild.cjs'] : ['expo-dev-client']),
+      ...(bundledScene ? ['./plugins/withBundledSceneModel.cjs'] : []),
     ],
     android: {
       ...config.android,
@@ -25,6 +28,6 @@ module.exports = ({ config }) => {
         ...(release ? ['android.permission.SYSTEM_ALERT_WINDOW'] : []),
       ],
     },
-    extra: { ...config.extra, buildProfile: profile },
+    extra: { ...config.extra, buildProfile: profile, bundledScene },
   };
 };

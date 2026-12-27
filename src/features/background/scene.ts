@@ -3,7 +3,8 @@ import { initLlama, type LlamaContext } from 'llama.rn';
 import * as Device from 'expo-device';
 import { create } from 'zustand';
 import { hashModelFile, cancelModelHash } from '../../../modules/lumi-model-files';
-import { modelDirectory, useModels } from './modelStore';
+import { readsFromApp, sceneModelDirectory, useModels } from './modelStore';
+import { discardUnpacked, unpackSceneModel } from './unpack';
 import { shortDescription, type ModelManifest } from './catalog';
 import type { SceneModel } from '@/store/settingsStore';
 
@@ -69,22 +70,27 @@ function runModel(manifest: ModelManifest, uri?: string): Promise<SceneResult | 
       if (s !== 'active') cancelScene();
     });
     const memory = AppState.addEventListener('memoryWarning', cancelScene);
-    const timeout = setTimeout(cancelScene, kind === 'detailed' ? 120000 : 45000);
+    let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
       if (
         (uri !== undefined && !uri.startsWith('file://')) ||
         (Device.totalMemory ?? 0) < (kind === 'detailed' ? 8 : 3) * 1024 ** 3
       )
         throw new Error('unavailable');
-      const dir = modelDirectory(kind);
+      await unpackSceneModel(manifest, check);
+      timeout = setTimeout(cancelScene, kind === 'detailed' ? 120000 : 45000);
+      const dir = sceneModelDirectory(kind);
       for (const file of manifest.files) {
         check();
         const key = `${kind}:${manifest.revision}:${file.sha256}`;
-        if (!verified.has(key)) {
+        // iPhone checks the signature of everything inside the app itself.
+        if (!readsFromApp(kind) && !verified.has(key)) {
           op.hashing = true;
           try {
-            if ((await hashModelFile(`${dir}${file.name}`, op.id)) !== file.sha256)
+            if ((await hashModelFile(`${dir}${file.name}`, op.id)) !== file.sha256) {
+              await discardUnpacked(kind, file.name);
               throw new Error('checksum');
+            }
           } finally {
             op.hashing = false;
           }

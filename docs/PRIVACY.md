@@ -1,10 +1,10 @@
-# llumi 2.1 privacy policy
+# llumi 2.2 privacy policy
 
 Last updated: 27 December 2026
 
 Contact: projectvanguard.sg@gmail.com
 
-Project Vanguard makes llumi, a camera for blind and low-vision creators. This policy covers versions 2.0 and 2.1,
+Project Vanguard makes llumi, a camera for blind and low-vision creators. This policy covers versions 2.0 to 2.2,
 including services supplied by Apple, Google and Hugging Face.
 
 ## Camera, recordings and local analysis
@@ -92,10 +92,11 @@ Saved-video analysis does not use this server fallback.
 
 ## Optional model downloads
 
-Scene descriptions need a model and its vision projector. llumi explains the size, licence and
-requirements and asks before downloading. Standard is about 546 MB; Detailed is about 3.91 GB
-and needs a sufficiently capable phone. Both models run locally after installation. Downloads
-use Wi-Fi by default; mobile data is an optional setting. You can cancel and delete models.
+Scene descriptions run on your phone. From version 2.2 the Standard model is part of llumi and
+needs no download. On Android llumi makes one copy of it in its own storage. The Detailed model is
+optional. llumi explains its size, about 3.91 GB, its licence and requirements, and asks before
+downloading it. Versions 2.0 and 2.1 ask before downloading the Standard model too, about 546 MB.
+Downloads use Wi-Fi by default; mobile data is an optional setting. You can cancel and delete models.
 
 Downloads contact Hugging Face and its delivery providers over HTTPS. Those providers receive
 ordinary request information such as your IP address, requested filename and network/device

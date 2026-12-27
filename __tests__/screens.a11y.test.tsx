@@ -143,7 +143,8 @@ describe('large text and short camera layouts', () => {
       expect(actions).toEqual(expectedModes);
       expect(within(strip).queryByTestId('camera-flip')).toBeNull();
       expect(screen.getAllByTestId('camera-flip')).toHaveLength(1);
-      expect(interactiveElements()).toHaveLength(9);
+      // Background adds Describe scene.
+      expect(interactiveElements()).toHaveLength(name === 'background' ? 10 : 9);
       for (const m of modes) {
         expect(rail.getByTestId('camera-mode-' + m).props.accessibilityState.selected).toBe(
           m === name,
@@ -175,7 +176,9 @@ describe('large text and short camera layouts', () => {
       }
       expect(screen.queryByText('My face')).toBeNull();
       expect(screen.queryByTestId('camera-scan')).toBeNull();
-      expect(screen.queryByTestId('camera-describe')).toBeNull();
+      expect(screen.queryAllByTestId('camera-describe')).toHaveLength(
+        name === 'background' ? 1 : 0,
+      );
       expect(
         within(screen.getByTestId('camera-scroll-controls')).queryByTestId('camera-record'),
       ).toBeNull();
@@ -270,7 +273,8 @@ describe('camera guidance mode controls', () => {
     expect(screen.getByTestId('camera-mode-background').props.accessibilityLabel).toBe(
       'Mode: Background',
     );
-    expect(screen.queryByTestId('camera-describe')).toBeNull();
+    // Describe scene needs no trip through Tools.
+    expect(screen.getByTestId('camera-describe').props.accessibilityLabel).toBe('Describe scene');
     fireEvent.press(screen.getByTestId('camera-tools'));
     expect(screen.getByTestId('camera-describe')).toBeTruthy();
     expect(
