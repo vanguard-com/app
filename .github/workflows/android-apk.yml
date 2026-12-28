@@ -153,6 +153,8 @@ jobs:
           ram-size: 6144M
           disk-size: 8192M
           disable-animations: true
+          # The emulator has no front camera unless it is asked for.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
           script: python3 scripts/check-android-launch.py lumi-*.apk
       - uses: actions/upload-artifact@v4
         if: always()
