@@ -163,7 +163,7 @@ export const en = {
       brightBack: 'Bright area behind the person, possibly a window. Try moving to the side.',
       clutter: 'Several objects are close to the face in the picture. Check for distractions.',
     },
-    unavailable: 'Live object check paused. Switch modes and back to retry. You can still record.',
+    unavailable: 'Live object check paused. Trying again. You can still record.',
     describe: {
       label: 'Describe scene',
       text: 'Describe',

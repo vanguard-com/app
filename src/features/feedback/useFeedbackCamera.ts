@@ -13,6 +13,7 @@ import { createFaceDetector } from 'react-native-vision-camera-face-detector';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { cues } from '@/cues';
+import { ModelSlot } from '@/features/background/modelSlot';
 import { chooseTarget, previewBox, type Box, type Target } from '@/features/framing/model';
 import { strings } from '@/i18n';
 import { useSession } from '@/store/sessionStore';
@@ -44,6 +45,7 @@ interface FacePacket extends FaceSample {
   movements?: Movements;
   signature?: number[];
 }
+type PoseResources = Awaited<ReturnType<typeof loadPoseResources>>;
 const UNKNOWN: FeedbackObservation = { eyeContact: null, smiling: null, posture: 'unknown' };
 const RESOLUTION = { width: 640, height: 480 };
 
@@ -60,6 +62,16 @@ export function useFeedbackCamera(
   const expressionsEnabled = enabled && settings.expression;
   const [models, setModels] = useState<ExpressionModels | null>(null);
   const [limited, setLimited] = useState(false);
+  const [slot] = useState(
+    () =>
+      new ModelSlot<ExpressionModels>((value) => {
+        value.mesh.dispose();
+        value.blends.dispose();
+        value.looks.dispose();
+        value.emotions.dispose();
+      }),
+  );
+  const loaded = useRef(false);
   const [observation, setObservation] = useState(UNKNOWN);
   const [teaching, setTeaching] = useState<string | null>(null);
   const teacher = useRef<Teacher | null>(null);
@@ -71,17 +83,15 @@ export function useFeedbackCamera(
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(() => {
-      setModels(null);
+      // Coming back to this mode reuses the loaded models, unless they stopped working.
+      if (!expressionsEnabled || loaded.current) return;
       setLimited(false);
-      if (!expressionsEnabled) return;
-      loadExpressionModels()
-        .then((pair) => {
-          if (cancelled) {
-            pair.mesh.dispose();
-            pair.blends.dispose();
-            pair.looks.dispose();
-            pair.emotions.dispose();
-          } else setModels(pair);
+      slot
+        .take(loadExpressionModels, () => !cancelled)
+        .then((value) => {
+          if (!value || cancelled) return;
+          loaded.current = true;
+          setModels(value);
         })
         .catch(() => {
           if (!cancelled) setLimited(true);
@@ -91,7 +101,7 @@ export function useFeedbackCamera(
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [expressionsEnabled]);
+  }, [expressionsEnabled, slot]);
   const mesh = expressionsEnabled && !limited ? models?.mesh : undefined;
   const blends = expressionsEnabled && !limited ? models?.blends : undefined;
   const looks = expressionsEnabled && !limited ? models?.looks : undefined;
@@ -207,9 +217,23 @@ export function useFeedbackCamera(
       });
   }, [expressionsEnabled, limited]);
   const [poseStatus, setPoseStatus] = useState<'off' | 'loading' | 'ready' | 'unavailable'>('off');
-  const [resources, setResources] = useState<Awaited<ReturnType<typeof loadPoseResources>> | null>(
-    null,
+  const [resources, setResources] = useState<PoseResources | null>(null);
+  const [poseSlot] = useState(
+    () =>
+      new ModelSlot<PoseResources>((value) => {
+        value.resizer?.dispose();
+        value.model.dispose();
+      }),
   );
+  const poseLoaded = useRef(false);
+  useEffect(() => {
+    slot.open();
+    poseSlot.open();
+    return () => {
+      slot.close();
+      poseSlot.close();
+    };
+  }, [slot, poseSlot]);
   const latest = useRef({ enabled, settings, verbosity, size, facing, taught });
   useLayoutEffect(() => {
     latest.current = { enabled, settings, verbosity, size, facing, taught };
@@ -249,16 +273,14 @@ export function useFeedbackCamera(
   useEffect(() => {
     let abandoned = false;
     const timer = setTimeout(() => {
-      setResources(null);
-      setPoseStatus(enabled && settings.posture ? 'loading' : 'off');
-      if (enabled && settings.posture)
-        loadPoseResources()
+      const wanted = enabled && settings.posture;
+      setPoseStatus(!wanted ? 'off' : poseLoaded.current ? 'ready' : 'loading');
+      if (wanted && !poseLoaded.current)
+        poseSlot
+          .take(loadPoseResources, () => !abandoned)
           .then((value) => {
-            if (abandoned) {
-              value.resizer?.dispose();
-              value.model.dispose();
-              return;
-            }
+            if (!value || abandoned) return;
+            poseLoaded.current = true;
             setResources(value);
             setPoseStatus('ready');
           })
@@ -270,7 +292,7 @@ export function useFeedbackCamera(
       abandoned = true;
       clearTimeout(timer);
     };
-  }, [enabled, settings.posture]);
+  }, [enabled, settings.posture, poseSlot]);
   // Native HybridObjects are retained by the installed worklet until it is replaced.
   const model = enabled && settings.posture ? resources?.model : undefined;
   const resizer = enabled && settings.posture ? resources?.resizer : undefined;
@@ -283,11 +305,16 @@ export function useFeedbackCamera(
       expected.current === generation &&
       latest.current.enabled &&
       latest.current.settings.expression
-    )
+    ) {
+      loaded.current = false;
       setLimited(true);
+    }
   }, []);
   const poseFailed = useCallback((generation: number) => {
-    if (expected.current === generation && latest.current.enabled) setPoseStatus('unavailable');
+    if (expected.current === generation && latest.current.enabled) {
+      poseLoaded.current = false;
+      setPoseStatus('unavailable');
+    }
   }, []);
   const receive = useCallback(
     (

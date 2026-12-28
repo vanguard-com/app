@@ -768,3 +768,16 @@ A tester on an iPhone found surprised hard to detect, angry hard to tell from sc
   switching between 2 looks, llumi names both. Photos cannot measure this; it needs a phone.
 - Teach my face is suggested once, because a person's own examples are the best way to tell angry from scared.
 - The vote needs the emotions model. If that model is removed, go back to the looks model alone with limits 0.2 and 0.18.
+
+## Quick mode switching
+
+A tester's iPhone crashed when he switched camera modes very quickly in 2.2 (16), and Background then stayed on "Live
+object check paused". No crash report arrived, so the cause below comes from reading the code, not from a crash log.
+
+- Every tap rebuilt the camera session and started loading that mode's models again, 27 to 61 MB for objects and 20 MB for
+  faces, while earlier loads were still running. Now one load runs at a time, a late one is reused, and loaded models stay
+  while the camera screen is open.
+- The camera follows the chosen mode at once for one tap, then at most once a second. The button and speech still
+  answer every tap.
+- Leaving Background cleared the failure count, so coming back never reloaded a model that had stopped working. Now llumi
+  reloads it by itself, first after 4 seconds, and tries a lighter model if that fails too.

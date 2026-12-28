@@ -26,6 +26,7 @@ import { cues } from '@/cues';
 import { useSpokenObservation } from '@/cues/useSpokenObservation';
 import { useFeedbackCamera } from '@/features/feedback/useFeedbackCamera';
 import { useFraming } from '@/features/framing/useFraming';
+import { useSettledMode } from '@/features/framing/useSettledMode';
 import { useLighting } from '@/features/lighting/useLighting';
 import { useLightScan } from '@/features/lighting/useLightScan';
 import {
@@ -77,6 +78,9 @@ export default function CameraScreen() {
   const [toolsOpen, setToolsOpen] = useState(false);
   const mode = useSession((s) => s.mode);
   const setMode = useSession((s) => s.setMode);
+  // What the camera is set up for. Nothing analyses until it matches the chosen mode.
+  const settledMode = useSettledMode(mode);
+  const liveMode = settledMode === mode ? mode : null;
   const facing = useSession((s) => s.facing);
   const device = useCameraDevice(
     facing,
@@ -156,14 +160,17 @@ export default function CameraScreen() {
   const framing = useFraming(
     cameraRef,
     facing,
-    screenLive && cameraAllowed && cameraReady && subject.kind === 'face' && mode === 'framing',
+    screenLive && cameraAllowed && cameraReady && subject.kind === 'face' && liveMode === 'framing',
     previewSize,
     true,
     observeFraming,
   );
   const background = useBackgroundCamera(
     cameraRef,
-    screenLive && cameraAllowed && cameraReady && (mode === 'framing' || mode === 'background'),
+    screenLive &&
+      cameraAllowed &&
+      cameraReady &&
+      (liveMode === 'framing' || liveMode === 'background'),
     facing,
     previewSize,
     framing.receiveFaces,
@@ -176,7 +183,7 @@ export default function CameraScreen() {
     background.summary,
   );
   const speakBackground = background.speakStatus;
-  const lightingActive = screenLive && cameraAllowed && cameraReady && mode === 'lighting';
+  const lightingActive = screenLive && cameraAllowed && cameraReady && liveMode === 'lighting';
   const scan = useLightScan(lightingActive, phase === 'idle');
   const lighting = useLighting(
     cameraRef,
@@ -189,7 +196,7 @@ export default function CameraScreen() {
   );
   const feedback = useFeedbackCamera(
     cameraRef,
-    screenLive && cameraAllowed && cameraReady && mode === 'feedback',
+    screenLive && cameraAllowed && cameraReady && liveMode === 'feedback',
     facing,
     previewSize,
   );
@@ -699,11 +706,11 @@ export default function CameraScreen() {
   const outputs = useMemo(
     () => [
       ...recorder.outputs,
-      ...(mode === 'framing' || mode === 'background' ? [background.output] : []),
-      ...(mode === 'lighting' ? [lighting.output] : []),
-      ...(mode === 'feedback' ? [feedback.output] : []),
+      ...(settledMode === 'framing' || settledMode === 'background' ? [background.output] : []),
+      ...(settledMode === 'lighting' ? [lighting.output] : []),
+      ...(settledMode === 'feedback' ? [feedback.output] : []),
     ],
-    [recorder.outputs, background.output, mode, lighting.output, feedback.output],
+    [recorder.outputs, background.output, settledMode, lighting.output, feedback.output],
   );
   useHardwareButton(screenLive && (cameraReady || isRecording), () => toggleRecording());
   useVoiceCommands(
