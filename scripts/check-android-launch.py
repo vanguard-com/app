@@ -1,8 +1,11 @@
 """Opens the release APK on an emulator, uses every camera mode and fails if the app crashes or a model does not load.
 
 Usage: python3 scripts/check-android-launch.py app.apk. Run it only on a fresh emulator that nothing else uses.
+Needs the uiautomator2 package: Android's own "uiautomator dump" waits for a still screen, and the camera never is.
 """
 import os, re, subprocess, sys, tempfile, time, xml.etree.ElementTree as ET, zipfile
+
+import uiautomator2
 
 APP = "com.vanguard.lumi"
 MODES = ("background", "feedback", "lighting", "framing")
@@ -18,11 +21,10 @@ def shell(*args, check=True):
 
 
 def nodes():
-    shell("uiautomator", "dump", "/sdcard/ui.xml", check=False)
-    text = shell("cat", "/sdcard/ui.xml", check=False)
     try:
-        return list(ET.fromstring(text[text.index("<?xml") :]).iter("node"))
-    except (ValueError, ET.ParseError):
+        return list(ET.fromstring(uiautomator2.connect().dump_hierarchy().encode()).iter("node"))
+    except Exception as error:
+        print("screen not read:", str(error)[:200], flush=True)
         return []
 
 
@@ -110,6 +112,9 @@ def main():
     shot("end")
     with open("shots/logcat.txt", "w") as out:
         out.write(adb("logcat", "-d", check=False))
+    lines = open("shots/logcat.txt", errors="replace").read().splitlines()
+    wanted = re.compile(r"ReactNativeJS|AndroidRuntime|libc  |DEBUG  |tflite|lowmemorykiller|has died|am_crash|ANR in", re.I)
+    print("\n".join(line[:300] for line in lines if wanted.search(line))[-9000:])
     crash = adb("logcat", "-b", "crash", "-d", check=False)
     print(crash[-6000:])
     print("memory", shell("dumpsys", "meminfo", APP, check=False)[-1800:])
