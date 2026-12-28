@@ -71,18 +71,25 @@ def main():
     def shot(name):
         with open(f"shots/{name}.png", "wb") as out:
             subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=out, timeout=60)
+        if os.environ.get("PRINT_SHOTS"):
+            from PIL import Image
+            import base64, io
+            small, data = Image.open(f"shots/{name}.png").convert("RGB"), io.BytesIO()
+            small.thumbnail((400, 800))
+            small.save(data, "JPEG", quality=45)
+            print("SHOT", name, base64.b64encode(data.getvalue()).decode(), flush=True)
 
     install(sys.argv[1])
     adb("logcat", "-c")
     shell("am", "start", "-W", "-n", f"{APP}/.MainActivity")
     steps = {"camera-shutter", "camera-bar", "camera-mode-feedback"}
-    for _ in range(40):
+    for _ in range(20):
         seen = nodes()
         if any(n.get("resource-id") in steps for n in seen):
             break
-        hit = tap({"tutorial-camera", "permission-next", "tutorial-next", "welcome-next", "welcome-start", "home-camera",
+        hit = tap({"welcome-skip", "tutorial-camera", "permission-next", "tutorial-next",
                    "permission_allow_foreground_only_button", "permission_allow_button", "aerr_wait"}, seen)
-        print("step", hit, "|", words(seen)[:160], flush=True)
+        print("step", hit, "|", words([n for n in seen if n.get("package") == APP])[:160], flush=True)
         time.sleep(3)
     else:
         problems.append("camera screen never opened")
@@ -113,8 +120,8 @@ def main():
     with open("shots/logcat.txt", "w") as out:
         out.write(adb("logcat", "-d", check=False))
     lines = open("shots/logcat.txt", errors="replace").read().splitlines()
-    wanted = re.compile(r"ReactNativeJS|AndroidRuntime|libc  |DEBUG  |tflite|lowmemorykiller|has died|am_crash|ANR in", re.I)
-    print("\n".join(line[:300] for line in lines if wanted.search(line))[-9000:])
+    mine = re.compile(rf"^\S+ \S+ +{first or '-'} +\d+ [IWEF] |lowmemorykiller|has died|am_crash|ANR in|{APP}.*(kill|crash)", re.I)
+    print("\n".join(line[:260] for line in lines if mine.search(line))[-14000:])
     crash = adb("logcat", "-b", "crash", "-d", check=False)
     print(crash[-6000:])
     print("memory", shell("dumpsys", "meminfo", APP, check=False)[-1800:])
