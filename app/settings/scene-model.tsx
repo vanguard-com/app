@@ -45,7 +45,9 @@ export default function SceneModelScreen() {
           await checkCapacity(value);
           if (!live) return;
           setManifest(value);
-          const consent = t.consent(t.modelNames[kind], t.size(value.bytes));
+          const consent =
+            t.consent(t.modelNames[kind], t.size(value.bytes)) +
+            (kind === 'detailed' ? ` ${t.optional}` : '');
           setMessage(consent);
           cues.say({ id: 'model.consent', category: 'system', text: consent, force: true });
         })
@@ -107,7 +109,7 @@ export default function SceneModelScreen() {
           : installed
             ? selected === kind
               ? t.selected
-              : t.installed
+              : t.notInUse
             : message}
         {included ? ` ${t.included}` : ''}
       </Text>
@@ -146,21 +148,22 @@ export default function SceneModelScreen() {
         />
       ) : installed ? (
         <>
-          <AccessibleButton
-            icon="checkmark-circle-outline"
-            label={t.select.label}
-            hint={t.select.hint}
-            disabled={selected === kind}
-            onPress={() => {
-              useSettings.getState().update({ sceneModel: kind });
-              cues.say({
-                id: 'model.selected',
-                category: 'system',
-                text: `${t.modelNames[kind]}. ${t.selected}`,
-                force: true,
-              });
-            }}
-          />
+          {selected === kind ? null : (
+            <AccessibleButton
+              icon="checkmark-circle-outline"
+              label={t.select.label}
+              hint={t.select.hint}
+              onPress={() => {
+                useSettings.getState().update({ sceneModel: kind });
+                cues.say({
+                  id: 'model.selected',
+                  category: 'system',
+                  text: `${t.modelNames[kind]}. ${t.selected}`,
+                  force: true,
+                });
+              }}
+            />
+          )}
           {included ? null : (
             <AccessibleButton
               icon="trash-outline"
