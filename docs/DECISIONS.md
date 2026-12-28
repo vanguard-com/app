@@ -893,3 +893,27 @@ labelled photos this corrects all 3 crying faces (of 11) that were called smiles
 - These are posed and 3 show the same person, so everyday sad faces will do worse. The labelled photos give 47%.
 - Closed eyes are announced before any look, so a crying face with shut eyes can still hear "Eyes appear closed."
 - 19 plain stock photos went through the same rules: 18 got no look, 1 was called sad and none disgusted.
+
+## Dark glasses
+
+Many blind users wear dark glasses, and llumi had no handling for them. Closed eyes silence every expression, so hidden
+eyes that ML Kit guesses are closed would do that all the time. ML Kit itself runs only on phones, so this is not confirmed.
+
+- **Finding them:** both eye areas are compared with the skin of the cheeks and forehead in the crop llumi already makes, so no
+  model or download is added. 3 of 5 readings must agree. The owner's 17 photos: 13 found, 1 with no face found, and 3 missed (side
+  view, looking over the lenses, a cap shading the skin). None of 34 plain and sad photos and 18 of 916 others were
+  flagged. By eye, 12 of those 18 do wear dark glasses, 3 are animals and 3 are mistakes.
+- **What llumi then says:** "Dark glasses seen. Reading mouth and head only." once. Eye messages stop, and only smiles and mouth
+  movements are named. Looking away becomes "Turn your face to camera."
+- **Why mouth only:** dark lenses painted on our labelled photos left smiles as good as before, but not the rest:
+
+| Look (photos)  | Bare eyes | Painted lenses |
+| -------------- | --------- | -------------- |
+| Happy (156)    | 121       | 126            |
+| Sad (30)       | 17        | 1              |
+| Angry (13)     | 7         | 3              |
+| Scared (6)     | 2         | 1              |
+| Surprised (41) | 18        | 13             |
+
+- 4 of the 30 sad faces read as smiles behind painted lenses, because the crying rule needs the sad score.
+- Teach my face is not used while dark glasses are on. Light or clear glasses are not detected. Phones are not tested.

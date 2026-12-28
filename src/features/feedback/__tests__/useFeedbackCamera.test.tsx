@@ -312,6 +312,85 @@ describe('feedback camera integration', () => {
     unmount();
     jest.mocked(loadExpressionModels).mockImplementation(() => mockNeverLoads());
   });
+  it('says once that dark glasses are worn, then never calls the hidden eyes closed or a look sad', async () => {
+    const xyz = new Float32Array(1434);
+    xyz.set([96, 100], 468 * 3);
+    xyz.set([160, 100], 473 * 3);
+    const scores = new Float32Array(52);
+    jest.mocked(loadExpressionModels).mockResolvedValueOnce({
+      mesh: { runSync: () => [xyz.buffer, new Float32Array([10]).buffer] },
+      blends: { runSync: () => [scores.buffer] },
+      looks: { runSync: () => [new Float32Array([0, 0, 0, 0, 0.9, 0, 0.1]).buffer] },
+      emotions: { runSync: () => [new Float32Array([0, 0, 0, 0, 0, 0, 9, 0]).buffer] },
+    } as unknown as ExpressionModels);
+    const { result, unmount } = renderHook(() =>
+      useFeedbackCamera(camera, true, 'front', { width: 100, height: 100 }),
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(0);
+    });
+    const subject = {
+      bounds: { x: 0.2, y: 0.2, width: 0.6, height: 0.6 },
+      trackingId: 1,
+      yawAngle: 0,
+      pitchAngle: 0,
+      rollAngle: 0,
+      smilingProbability: 0.1,
+      leftEyeOpenProbability: 0.05,
+      rightEyeOpenProbability: 0.05,
+      landmarks: {
+        LEFT_EYE: { x: 0.625, y: 0.39 },
+        RIGHT_EYE: { x: 0.375, y: 0.39 },
+        NOSE_BASE: { x: 0.5, y: 0.5 },
+      },
+    };
+    const detector = jest.mocked(createFaceDetector).mock.results.at(-1)!.value;
+    detector.detectFaces.mockReturnValue([subject]);
+    // Light skin with a black bar across both eyes.
+    const pixels = new Uint8Array(65536).fill(180);
+    pixels.fill(10, 80 * 256, 126 * 256);
+    const tick = (times: number) => {
+      for (let i = 0; i < times; i++)
+        act(() => {
+          jest.advanceTimersByTime(200);
+          process({
+            width: 256,
+            height: 256,
+            isPlanar: true,
+            pixelFormat: 'yuv-420-8-bit-full',
+            convertCameraPointToFramePoint: ({ x, y }: { x: number; y: number }) => ({
+              x: x * 256,
+              y: y * 256,
+            }),
+            getPlanes: () => [
+              { width: 256, height: 256, bytesPerRow: 256, getPixelBuffer: () => pixels.buffer },
+            ],
+          } as unknown as Partial<Frame>);
+        });
+    };
+    const said = (id: string) =>
+      jest.mocked(cues.say).mock.calls.filter(([cue]) => cue.id === id).length;
+    tick(12);
+    expect(result.current.observation).toMatchObject({ darkGlasses: true, eyesClosed: undefined });
+    expect(result.current.observation.movement).toBeUndefined();
+    expect(said('feedback.darkGlasses')).toBe(1);
+    expect(said('feedback.eyesClosed')).toBe(0);
+    scores[44] = scores[45] = 0.8;
+    tick(5);
+    expect(result.current.observation.movement).toBe('smile');
+    // Turning away asks for the face, not the eyes.
+    detector.detectFaces.mockReturnValue([{ ...subject, yawAngle: 40 }]);
+    tick(20);
+    expect(cues.say).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'feedback.lookAtCamera', text: strings.feedback.turnFace }),
+    );
+    // Glasses off, so eyes count again.
+    detector.detectFaces.mockReturnValue([subject]);
+    pixels.fill(180);
+    tick(5);
+    expect(result.current.observation).toMatchObject({ darkGlasses: false, eyesClosed: true });
+    unmount();
+  });
   it('keeps describing the main face, turned 20 degrees, with someone behind it', async () => {
     const xyz = new Float32Array(1434);
     xyz.set([96, 100], 468 * 3);

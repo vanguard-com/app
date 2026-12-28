@@ -508,6 +508,8 @@ export const en = {
     teachFailed: 'Teaching stopped. Face the camera in good light and try again.',
     forget: { label: 'Forget my face', hint: 'Deletes the expressions you taught' },
     forgotten: 'Your expressions were deleted.',
+    darkGlasses: 'Dark glasses seen. Reading mouth and head only.',
+    turnFace: 'Turn your face to camera.',
     basic: 'Detailed facial movements unavailable. Basic cues still work.',
     expression: (value: FeedbackObservation, facing?: Facing) =>
       value.eyesClosed ? null : expressionText(value, facing),
@@ -524,7 +526,9 @@ export const en = {
             ? 'Facing camera.'
             : facing === 'back'
               ? 'Looking away from camera.'
-              : 'Look at camera.',
+              : value.darkGlasses
+                ? 'Turn your face to camera.'
+                : 'Look at camera.',
         expressionText(value, facing),
         value.posture === 'good'
           ? 'Upright.'
