@@ -866,3 +866,30 @@ file on TensorFlow Lite 2.17. Of 421 objects covering at least 1% of the photo, 
 - Curtains, walls and windows are not among its types. Describe covers those.
 - A check now takes longer, so a phone needs 580 ms or less for small and furniture together before it tries large. Phone
   speed, heat and memory with both models are not measured.
+
+### Both face models decide disgusted
+
+Disgusted shipped without an accuracy number, because our photo set has no disgusted label. The owner supplied a page of
+stock photos. All 15 real faces on it went through the app's crop, models and limits. The emotions model already scored
+disgusted, but llumi ignored it. Now disgusted is named when the looks model gives 0.08 or the emotions model gives 0.6.
+
+| Photos                             | Before | Now  |
+| ---------------------------------- | ------ | ---- |
+| Disgusted faces named (15)         | 7      | 9    |
+| Plain faces called disgusted (208) | 5      | 6    |
+| Angry, sad, scared, surprised      |        | Same |
+
+- The limit was chosen on these same 15 posed photos, so the real gain may be smaller. Phones are not tested.
+- Misses were named scared (2), angry (1), sad (1) or nothing (2).
+- Teach my face saves the new score. Faces taught before stay valid.
+
+### Crying is not a smile
+
+The owner supplied 16 sad stock photos. llumi called 1 crying face a smile and said "You look happy", because crying
+stretches the mouth in the same way. A strong smile is now ignored when sad is at least 0.6 and happy is below 0.2. On our
+labelled photos this corrects all 3 crying faces (of 11) that were called smiles, and changes none of the 156 happy or 208 plain ones.
+
+- Of the 16, llumi now names 11 sad, against 10 before. The others are angry (1), scared (1), nothing (2) and no face found (1).
+- These are posed and 3 show the same person, so everyday sad faces will do worse. The labelled photos give 47%.
+- Closed eyes are announced before any look, so a crying face with shut eyes can still hear "Eyes appear closed."
+- 19 plain stock photos went through the same rules: 18 got no look, 1 was called sad and none disgusted.

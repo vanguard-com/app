@@ -19,7 +19,7 @@ ML Kit supplies eye and nose positions for an aligned 256-pixel crop. The existi
 
 ## Sad and scared faces
 
-`face-emotions.tflite` (16 MB) is `enet_b0_8_best_vgaf` from EmotiEffLib, converted to TensorFlow Lite with unchanged weights. llumi uses only its sad and scared scores. The code is Apache 2.0 (`LICENSE-EmotiEffLib.txt`). The authors state no terms for the weights, which were trained on AffectNet, a photo set for non-commercial research and education only. llumi is non-commercial and its owner is asking the authors for permission. **Remove this model if they refuse, or before llumi earns money.** `face-emotions.json` records the source and checksums.
+`face-emotions.tflite` (16 MB) is `enet_b0_8_best_vgaf` from EmotiEffLib, converted to TensorFlow Lite with unchanged weights. llumi uses its sad and scared scores, and combines both face models for surprised and disgusted. The code is Apache 2.0 (`LICENSE-EmotiEffLib.txt`). The authors state no terms for the weights, which were trained on AffectNet, a photo set for non-commercial research and education only. llumi is non-commercial and its owner is asking the authors for permission. **Remove this model if they refuse, or before llumi earns money.** `face-emotions.json` records the source and checksums.
 
 ## D-FINE large and small
 

@@ -25,7 +25,7 @@ const LOOKS: Record<Look, readonly [number, number]> = {
   angry: [0.4, 0.25],
   sad: [0.45, 0.2],
   scared: [0.4, 0.22],
-  disgusted: [0.08, 0.08],
+  disgusted: [0.6, 0.6],
 };
 const RISE = 0.15;
 const USUAL_SAMPLES = 10,
@@ -47,7 +47,9 @@ export function strongestMovement(
   const strong = (key: Movement) =>
     values[key] >= Math.max(MOVEMENTS[key], neutral ? neutral[key] + 0.16 : 0);
   // A broad smile also lifts cheeks, narrows eyes and can pull brows down, so it comes first.
-  if (strong('smile')) return values.jaw >= 0.25 ? 'laugh' : 'smile';
+  // Crying stretches the mouth like a smile, so a clearly sad face with no sign of happy is not one.
+  const crying = values.sad >= 0.6 && values.happy < 0.2;
+  if (strong('smile') && !crying) return values.jaw >= 0.25 ? 'laugh' : 'smile';
   if (taught) return taught;
   if (values.happy < 0.6) {
     let best: Look | undefined,
