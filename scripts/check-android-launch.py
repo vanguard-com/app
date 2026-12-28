@@ -8,6 +8,7 @@ import os, re, subprocess, sys, tempfile, time, xml.etree.ElementTree as ET, zip
 import uiautomator2
 
 APP = "com.vanguard.lumi"
+LINK = "lumi"
 MODES = ("background", "feedback", "lighting", "framing")
 FAILED = re.compile(r"unavailable|check paused|not work", re.I)
 
@@ -82,6 +83,7 @@ def main():
     install(sys.argv[1])
     adb("logcat", "-c")
     shell("am", "start", "-W", "-n", f"{APP}/.MainActivity")
+    links = []
     steps = {"camera-shutter", "camera-bar", "camera-mode-feedback"}
     for _ in range(20):
         seen = nodes()
@@ -90,14 +92,19 @@ def main():
         hit = tap({"welcome-skip", "tutorial-camera", "permission-next", "tutorial-next",
                    "permission_allow_foreground_only_button", "permission_allow_button", "aerr_wait"}, seen)
         print("step", hit, "|", words([n for n in seen if n.get("package") == APP])[:160], flush=True)
+        if hit and hit.split("/")[-1] in ("welcome-skip", "tutorial-camera") and not links:
+            for wait in (0, 1, 4):
+                time.sleep(wait)
+                shot(f"tap{wait}")
+            print("after tap:", words(nodes())[:300], flush=True)
+            shell("am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", f"{LINK}://camera", APP, check=False)
+            time.sleep(6)
+            shot("link")
+            print("after link:", words(nodes())[:300], flush=True)
+            links.append(1)
         time.sleep(3)
     else:
         problems.append("camera screen never opened")
-        print(shell("top", "-H", "-b", "-n", "1", "-m", "25", "-p", pid(), check=False), flush=True)
-        # What every thread is waiting for, in case the app hangs instead of crashing.
-        for line in shell("debuggerd", "-b", pid(), check=False).splitlines():
-            if line.startswith('"') or re.match(r"\s+#0\d ", line):
-                print(line[:190])
     first = pid()
     for mode in MODES:
         if problems:
@@ -126,7 +133,7 @@ def main():
         out.write(adb("logcat", "-d", check=False))
     lines = open("shots/logcat.txt", errors="replace").read().splitlines()
     mine = re.compile(rf"^\S+ \S+ +{first or '-'} +\d+ [IWEF] |lowmemorykiller|has died|am_crash|ANR in|{APP}.*(kill|crash)", re.I)
-    print("\n".join(line[:260] for line in lines if mine.search(line))[-14000:])
+    print("\n".join(line[:260] for line in lines if mine.search(line) and "ViewManager" not in line)[-16000:])
     crash = adb("logcat", "-b", "crash", "-d", check=False)
     print(crash[-6000:])
     print("memory", shell("dumpsys", "meminfo", APP, check=False)[-1800:])

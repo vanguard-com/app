@@ -19,7 +19,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download 52405537651 --name lumi-ab63f96-apk && mv lumi-ab63f96.apk lumi-latest.apk
-      - run: pip install uiautomator2 pillow # hang report
+      - run: pip install uiautomator2 pillow # tap report
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
