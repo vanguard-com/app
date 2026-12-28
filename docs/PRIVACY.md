@@ -1,6 +1,6 @@
 # llumi 2.2 privacy policy
 
-Last updated: 27 December 2026
+Last updated: 28 December 2026
 
 Contact: projectvanguard.sg@gmail.com
 
@@ -16,7 +16,7 @@ llumi does not send camera images, videos, face landmarks or scene prompts to an
 
 llumi uses face position, head angle and eye and mouth measurements to help you stay
 in frame and look toward the lens. In Feedback mode, MediaPipe can describe visible
-movements of your eyes, brows and mouth. A second small model on your phone compares your whole face
+movements of your eyes, brows and mouth. Two more models on your phone compare your whole face
 with common looks, and llumi can say how your face may look to a viewer: angry, sad, surprised,
 scared or disgusted. This describes appearance on camera. It does not measure how you feel. These estimates can be wrong. The app does not identify people, detect
 your emotional state, build identity profiles or use face data for advertising.
@@ -24,7 +24,7 @@ your emotional state, build identity profiles or use face data for advertising.
 Face analysis runs on your device. Face crops, landmark coordinates and movement scores
 are processed in memory and are not written to the recording history.
 
-Teach my face is optional. It saves 59 movement and look scores for your relaxed face and for each
+Teach my face is optional. It saves 61 movement and look scores (59 in version 2.1) for your relaxed face and for each
 expression you teach. It saves no picture and no face shape, and llumi does not use the scores to
 recognise you. They stay in llumi's settings on your phone, and in any phone backup you control, until you teach again, choose Forget my
 face in Settings, or delete the app. llumi does not send face measurements or taught expressions to Project Vanguard, Google or other third parties.
