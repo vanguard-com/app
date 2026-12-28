@@ -22,6 +22,8 @@ export interface FeedbackObservation {
   movement?: Named;
   eyesClosed?: boolean;
   oneEyeClosed?: boolean;
+  /** Dark lenses hide the eyes, so nothing about them is said. */
+  darkGlasses?: boolean;
   posture: Posture;
 }
 export type FeedbackCue = 'eyesClosed' | 'lookAtCamera' | 'trySmiling' | 'sitUp' | 'levelHead';

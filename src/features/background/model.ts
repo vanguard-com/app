@@ -1,10 +1,12 @@
 import type { Box } from '@/features/framing/model';
-import { COCO_LABELS, DENSE_LABELS } from './labels';
+import { COCO_LABELS, DENSE_LABELS, ROOM_LABELS } from './labels';
 
 export interface Detection {
   label: string;
   box: Box;
   score: number;
+  /** From the furniture model: part of the room, so never counted as clutter. */
+  room?: boolean;
 }
 export interface TrackedObject extends Detection {
   id: number;
@@ -22,8 +24,10 @@ export const DFINE_ROWS = 300;
 export const MIN_DFINE_SCORE = 0.65;
 /** A phone that needs longer than this for one check moves to the next lighter model. */
 export const SLOW_CHECK_MS = 1000;
-/** Large takes about 2.3 times as long as small. This leaves it under a second. */
-export const QUICK_CHECK_MS = 380;
+/** With the furniture model, a check with large takes about 1.7 times as long as with small. This leaves it under a second. */
+export const QUICK_CHECK_MS = 580;
+/** Furniture smaller than this part of the picture was named wrongly more often. */
+const MIN_ROOM_AREA = 0.01;
 /** Sure enough to list after 1 check. Only 2% of these were wrong on 160 test photos. */
 export const SURE_SCORE = 0.75;
 /** Rest at least as long as a check takes, so a slower phone stays cool. */
@@ -80,8 +84,11 @@ export function parseDetections(outputs: readonly ArrayBuffer[]): Detection[] {
   }
   return result;
 }
-/** D-FINE rows are ymin, xmin, ymax, xmax, class, score. Repeats of one object are dropped. */
-export function parseDfineDetections(outputs: readonly ArrayBuffer[]): Detection[] {
+/**
+ * D-FINE rows are ymin, xmin, ymax, xmax, class, score. Repeats of one object are dropped.
+ * `room` reads the furniture model, which has its own types and limits.
+ */
+export function parseDfineDetections(outputs: readonly ArrayBuffer[], room = false): Detection[] {
   'worklet';
   if (outputs.length !== 1) throw new Error('Unexpected object output');
   const rows = new Float32Array(outputs[0]);
@@ -90,14 +97,16 @@ export function parseDfineDetections(outputs: readonly ArrayBuffer[]): Detection
   const found: Detection[] = [];
   for (let i = 0; i < rows.length; i += 6) {
     const score = rows[i + 5];
-    if (!(score >= MIN_DFINE_SCORE && score <= 1)) continue;
-    const label = DENSE_LABELS[Math.round(rows[i + 4])];
+    const type = Math.round(rows[i + 4]);
+    const known = room ? ROOM_LABELS[type] : { label: DENSE_LABELS[type], min: MIN_DFINE_SCORE };
+    if (!known || !(score >= known.min && score <= 1)) continue;
+    const label = known.label;
     const y = Math.max(0, rows[i]),
       x = Math.max(0, rows[i + 1]),
       height = Math.min(1, rows[i + 2]) - y,
       width = Math.min(1, rows[i + 3]) - x;
-    if (label && width > 0 && height > 0)
-      found.push({ label, score, box: { x, y, width, height } });
+    if (label && width > 0 && height > 0 && (!room || width * height >= MIN_ROOM_AREA))
+      found.push({ label, score, box: { x, y, width, height }, ...(room ? { room } : null) });
   }
   found.sort((a, b) => b.score - a.score);
   const result: Detection[] = [];
@@ -105,6 +114,15 @@ export function parseDfineDetections(outputs: readonly ArrayBuffer[]): Detection
     if (!result.some((kept) => kept.label === d.label && overlap(kept.box, d.box) > 0.5))
       result.push(d);
   return result;
+}
+/** Adds furniture, except where the main model already named the same thing. */
+export function withFurniture(objects: Detection[], furniture: Detection[]): Detection[] {
+  'worklet';
+  return objects.concat(
+    furniture.filter(
+      (f) => !objects.some((o) => o.label !== 'person' && overlap(o.box, f.box) > 0.6),
+    ),
+  );
 }
 export function position(box: Box): 'left' | 'centre' | 'right' {
   const x = box.x + box.width / 2;
@@ -192,7 +210,10 @@ export function backgroundWarnings(
       width: face.width + 0.24,
       height: face.height + 0.24,
     };
-    if (fresh.filter((o) => o.label !== 'person' && overlap(o.box, near) > 0.015).length >= 3)
+    if (
+      fresh.filter((o) => o.label !== 'person' && !o.room && overlap(o.box, near) > 0.015).length >=
+      3
+    )
       warnings.push('clutter');
   }
   return warnings;

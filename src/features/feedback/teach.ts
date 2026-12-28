@@ -10,6 +10,10 @@ export type TeachStep = 'relax' | TaughtLook;
  * picture and no face shape. A face taught before the emotions model was added must be taught again.
  */
 export const SIGNATURE_LENGTH = 61;
+/** Disgusted from the emotions model follows. It is not compared, and a face taught before it stays valid. */
+const DISGUSTED = SIGNATURE_LENGTH;
+/** Brings the looks model's low disgusted scores to the scale of the emotions model: 0.08 there is 0.6 here. */
+const DISGUST_SCALE = 7.5;
 export interface TaughtFace {
   rest: number[];
   looks: Partial<Record<TaughtLook, number[]>>;
@@ -45,7 +49,9 @@ const wobble = (samples: readonly number[][], centre: number[]) =>
 /** Stored data can be damaged or come from another version, so never trust its shape. */
 export function validFace(face: TaughtFace | null | undefined): face is TaughtFace {
   const valid = (s: unknown) =>
-    Array.isArray(s) && s.length === SIGNATURE_LENGTH && s.every(Number.isFinite);
+    Array.isArray(s) &&
+    (s.length === SIGNATURE_LENGTH || s.length === SIGNATURE_LENGTH + 1) &&
+    s.every(Number.isFinite);
   return !!face && valid(face.rest) && !!face.looks && Object.values(face.looks).every(valid);
 }
 
@@ -62,7 +68,7 @@ export function movementsFrom(s: readonly number[]): Movements {
     smile: Math.min(s[44], s[45]),
     half: Math.abs(s[44] - s[45]),
     angry: s[52],
-    disgusted: s[53],
+    disgusted: Math.max(s[53] * DISGUST_SCALE, s[DISGUSTED] ?? 0),
     scared: s[59],
     happy: s[55],
     sad: s[60],

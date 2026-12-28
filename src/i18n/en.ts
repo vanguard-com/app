@@ -149,11 +149,29 @@ export const en = {
       'hair drier',
       'toothbrush',
     ],
+    roomLabels: {
+      lamp: 'lamp',
+      cabinet: 'cabinet or shelf',
+      picture: 'picture',
+      pillow: 'pillow',
+      carpet: 'carpet',
+      mirror: 'mirror',
+      flowers: 'flowers',
+      basket: 'basket',
+      nightstand: 'bedside table',
+      stove: 'stove',
+      washer: 'washing machine',
+      fan: 'fan',
+      stool: 'stool',
+      sign: 'sign',
+      flag: 'flag',
+    },
     title: 'Background recognition',
     waiting: 'Checking the background. Hold still.',
     debug: ({ kind, took }: { kind: string | null; took: number }) =>
       kind ? `Object model ${kind}. Last check ${Math.round(took)} ms.` : 'No object model loaded.',
-    noObjects: 'No other common objects detected.',
+    noObjects: 'Background is not clear. It may be plain or too far away. Tap Describe for more.',
+    faceTooClose: 'Your face covers most of the picture. Move back to show the background.',
     handheld: 'possible phone or remote',
     item: (label: string, position: 'left' | 'centre' | 'right') =>
       `${label} ${position === 'centre' ? 'in the centre' : `on the ${position}`}`,
@@ -448,7 +466,7 @@ export const en = {
       right: 'Move phone right.',
       up: 'Raise phone.',
       down: 'Lower phone.',
-      back: 'Move phone back.',
+      back: 'Too close. Move phone back.',
       closer: 'Move phone closer.',
     },
     looking: 'Looking for your face.',
@@ -490,6 +508,8 @@ export const en = {
     teachFailed: 'Teaching stopped. Face the camera in good light and try again.',
     forget: { label: 'Forget my face', hint: 'Deletes the expressions you taught' },
     forgotten: 'Your expressions were deleted.',
+    darkGlasses: 'Dark glasses seen. Reading mouth and head only.',
+    turnFace: 'Turn your face to camera.',
     basic: 'Detailed facial movements unavailable. Basic cues still work.',
     expression: (value: FeedbackObservation, facing?: Facing) =>
       value.eyesClosed ? null : expressionText(value, facing),
@@ -506,7 +526,9 @@ export const en = {
             ? 'Facing camera.'
             : facing === 'back'
               ? 'Looking away from camera.'
-              : 'Look at camera.',
+              : value.darkGlasses
+                ? 'Turn your face to camera.'
+                : 'Look at camera.',
         expressionText(value, facing),
         value.posture === 'good'
           ? 'Upright.'

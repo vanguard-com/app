@@ -45,7 +45,36 @@ export default function PermissionSetup() {
     router.replace('/welcome');
   };
   return (
-    <Screen stars={firstRun}>
+    <Screen
+      stars={firstRun}
+      footer={
+        <AccessibleButton
+          variant="primary"
+          label={action.label}
+          hint={action.hint}
+          disabled={busy}
+          onPress={() => {
+            narration.stop();
+            if (firstRun) {
+              void finishFirstRun();
+              return;
+            }
+            if (VisionCamera.cameraPermissionStatus !== 'authorized') {
+              cues.say({
+                id: 'access.required',
+                category: 'system',
+                text: t.needCamera,
+                force: true,
+              });
+              return;
+            }
+            useSettings.getState().update({ permissionsReviewed: true });
+            finishOnboarding();
+          }}
+          testID="permission-next"
+        />
+      }
+    >
       <ScreenHeader
         title={t.accessTitle}
         announce={false}
@@ -94,31 +123,6 @@ export default function PermissionSetup() {
           <PermissionDetails key={kind} kind={kind} inline blocked={busy} onBusy={setBusy} />
         ))
       )}
-      <AccessibleButton
-        variant="primary"
-        label={action.label}
-        hint={action.hint}
-        disabled={busy}
-        onPress={() => {
-          narration.stop();
-          if (firstRun) {
-            void finishFirstRun();
-            return;
-          }
-          if (VisionCamera.cameraPermissionStatus !== 'authorized') {
-            cues.say({
-              id: 'access.required',
-              category: 'system',
-              text: t.needCamera,
-              force: true,
-            });
-            return;
-          }
-          useSettings.getState().update({ permissionsReviewed: true });
-          finishOnboarding();
-        }}
-        testID="permission-next"
-      />
     </Screen>
   );
 }

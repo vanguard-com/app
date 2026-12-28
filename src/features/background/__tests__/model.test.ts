@@ -10,6 +10,7 @@ import {
   parseDetections,
   parseDfineDetections,
   position,
+  withFurniture,
   type Detection,
   type TrackedObject,
 } from '../model';
@@ -81,6 +82,25 @@ describe('D-FINE rows', () => {
     expect(found.map((d) => d.label)).toEqual(['person', 'bottle', 'bottle', 'toothbrush']);
     expect(found[0].box).toMatchObject({ y: 0, height: 1 });
     expect(found[1].score).toBeCloseTo(0.9);
+  });
+  it('names furniture by its own types and limits, and drops repeats of the main list', () => {
+    const furniture = parseDfineDetections(
+      rows(
+        [0.1, 0.1, 0.5, 0.3, 7, 0.7],
+        [0.1, 0.6, 0.5, 0.9, 17, 0.6],
+        [0.1, 0.1, 0.15, 0.15, 17, 0.9],
+        [0.5, 0, 1, 1, 48, 0.8],
+        [0, 0, 1, 1, 45, 0.95],
+      ),
+      true,
+    );
+    expect(furniture.map((d) => [d.label, d.room])).toEqual([
+      ['stool', true],
+      ['lamp', true],
+    ]);
+    const chair = { label: 'chair', score: 0.9, box: { x: 0, y: 0.5, width: 1, height: 0.5 } };
+    expect(withFurniture([chair], furniture).map((d) => d.label)).toEqual(['chair', 'lamp']);
+    expect(withFurniture([{ ...chair, label: 'person' }], furniture)).toHaveLength(3);
   });
   it('rejects malformed tensors, unknown classes, low scores and NaN', () => {
     expect(() => parseDfineDetections([])).toThrow();

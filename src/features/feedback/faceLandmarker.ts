@@ -27,7 +27,7 @@ export interface Movements {
   /** How far the 2 mouth corners differ in a smile. */
   half: number;
   // How closely the whole face matches each look, from 0 to 1. Sad and scared come from their own model,
-  // and both models vote on surprised.
+  // both models vote on surprised, and the surer model decides disgusted, which can pass 1.
   angry: number;
   disgusted: number;
   scared: number;
@@ -236,7 +236,7 @@ export function measureMovements(
   for (let i = 0; i < 7; i++) signature.push(looks[i]);
   const emotions: number[] = [];
   for (let i = 0; i < 8; i++) emotions.push(Math.exp(raw[i] - most) / total);
-  signature.push(emotions[3], emotions[6]);
+  signature.push(emotions[3], emotions[6], emotions[2]);
   return {
     movements: { ...movementsFrom(signature), surprised: surprisedVote(looks, emotions) },
     signature,

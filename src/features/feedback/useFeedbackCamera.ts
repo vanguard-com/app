@@ -31,6 +31,7 @@ import {
   type Keypoint,
 } from './model';
 import { cpuModelInput } from './cpuResize';
+import { darkLenses, DarkGlasses, mouthOnly } from './darkGlasses';
 import { parsePose, posePointToFrame } from './pose';
 import { loadPoseResources } from './poseResources';
 import { loadExpressionModels, type ExpressionModels } from './expressionResources';
@@ -44,6 +45,7 @@ interface FacePacket extends FaceSample {
   id?: number;
   movements?: Movements;
   signature?: number[];
+  darkLenses?: boolean;
 }
 type PoseResources = Awaited<ReturnType<typeof loadPoseResources>>;
 const UNKNOWN: FeedbackObservation = { eyeContact: null, smiling: null, posture: 'unknown' };
@@ -79,6 +81,8 @@ export function useFeedbackCamera(
   // The back camera films someone else, so what this user taught does not apply.
   const taught = facing === 'front' && validFace(saved) ? saved : null;
   const movement = useRef(new MovementTracker());
+  const glasses = useRef(new DarkGlasses());
+  const glassesSaid = useRef(false);
   const idle = useSession((s) => s.recordingPhase === 'idle');
   useEffect(() => {
     let cancelled = false;
@@ -379,11 +383,16 @@ export function useFeedbackCamera(
         Math.abs(face.roll) > FEEDBACK.headTiltDegrees
       )
         posture = 'tilted';
+      const darkGlasses = current.settings.expression
+        ? glasses.current.update(face?.darkLenses, selected?.id)
+        : undefined;
+      const readEyes = current.settings.expression && !darkGlasses;
       const next: FeedbackObservation = {
         ...observeFace(face),
         posture,
-        oneEyeClosed: current.settings.expression ? oneEyeClosed(face) : undefined,
-        eyesClosed: current.settings.expression ? bothEyesClosed(face) : undefined,
+        darkGlasses,
+        oneEyeClosed: readEyes ? oneEyeClosed(face) : undefined,
+        eyesClosed: readEyes ? bothEyesClosed(face) : undefined,
       };
       if (!current.settings.eyeContact) next.eyeContact = null;
       if (!current.settings.expression) next.smiling = null;
@@ -394,15 +403,24 @@ export function useFeedbackCamera(
         tracker.current.reset();
         return;
       }
-      next.movement = movement.current.update(
+      if (darkGlasses && !glassesSaid.current)
+        glassesSaid.current = cues.say({
+          id: 'feedback.darkGlasses',
+          category: 'feedback',
+          text: strings.feedback.darkGlasses,
+        });
+      const seen =
         current.settings.expression && !next.oneEyeClosed && !next.eyesClosed
           ? face?.movements
-          : undefined,
+          : undefined;
+      next.movement = movement.current.update(
+        seen && darkGlasses ? mouthOnly(seen) : seen,
         selected?.id,
         at,
         next.smiling,
         face?.signature,
-        current.taught,
+        // Taught looks rely on the eyes and brows too.
+        darkGlasses ? null : current.taught,
       );
       if (next.movement === 'smile' || next.movement === 'laugh') next.smiling = true;
       setObservation((previous) =>
@@ -411,6 +429,7 @@ export function useFeedbackCamera(
         previous.movement === next.movement &&
         previous.eyesClosed === next.eyesClosed &&
         previous.oneEyeClosed === next.oneEyeClosed &&
+        previous.darkGlasses === next.darkGlasses &&
         previous.posture === next.posture
           ? previous
           : next,
@@ -442,7 +461,10 @@ export function useFeedbackCamera(
         cues.say({
           id: `feedback.${cue}`,
           category: 'feedback',
-          text: strings.feedback[current.facing === 'back' ? 'backCues' : 'cues'][cue],
+          text:
+            cue === 'lookAtCamera' && darkGlasses && current.facing === 'front'
+              ? strings.feedback.turnFace
+              : strings.feedback[current.facing === 'back' ? 'backCues' : 'cues'][cue],
           maxWaitMs: 4000,
         })
       ) {
@@ -505,6 +527,7 @@ export function useFeedbackCamera(
                 landmarks.NOSE_BASE,
               );
               if (crop) {
+                faces[main].darkLenses = darkLenses(crop);
                 try {
                   const reading = measureMovements(crop, { mesh, blends, looks, emotions });
                   faces[main].movements = reading?.movements;
@@ -583,6 +606,7 @@ export function useFeedbackCamera(
     available.set(enabled);
     tracker.current.reset();
     movement.current.reset();
+    glasses.current.reset();
     lastRequests.current.clear();
     currentCue.current = null;
     target.current = null;

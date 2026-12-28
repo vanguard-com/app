@@ -16,7 +16,7 @@ import {
   type Movements,
 } from '../faceLandmarker';
 import { MovementTracker, Settler, strongestMovement } from '../movements';
-import { SIGNATURE_LENGTH } from '../teach';
+import { movementsFrom, SIGNATURE_LENGTH } from '../teach';
 
 const neutral: Movements = {
   wide: 0,
@@ -125,6 +125,7 @@ it('passes the ordered XY subset, rejects low confidence and mismatched faces an
     ...looks,
     expect.closeTo(2 / 3),
     expect.closeTo(1 / 3),
+    expect.closeTo(0),
   ]);
   expect(reading?.movements).toEqual({
     wide: 0.5,
@@ -136,7 +137,7 @@ it('passes the ordered XY subset, rejects low confidence and mismatched faces an
     smile: 0.5,
     half: 0.25,
     angry: 0.5,
-    disgusted: 0,
+    disgusted: expect.closeTo(0),
     scared: expect.closeTo(2 / 3),
     happy: 0,
     sad: expect.closeTo(1 / 3),
@@ -194,7 +195,7 @@ it.each([
   [{ surprised: 0.8, scared: 0.5 }, 'surprised|scared', 'You may look surprised or scared.'],
   [{ browsUp: 0.6, jaw: 0.3 }, 'surprised', 'You may look surprised.'],
   [{ scared: 0.5, surprised: 0.1 }, 'scared', 'You may look scared.'],
-  [{ disgusted: 0.15, angry: 0.2 }, 'disgusted', 'You may look disgusted.'],
+  [{ disgusted: 1.1, angry: 0.2 }, 'disgusted', 'You may look disgusted.'],
 ])('turns %j into a hedged look', (scores, look, label) => {
   const movement = strongestMovement({ ...neutral, ...scores }, null, false);
   expect(movement).toBe(look);
@@ -205,9 +206,28 @@ it.each([
   expect(
     strongestMovement({ ...neutral, ...scores }, { ...neutral, ...scores }, false),
   ).toBeUndefined();
-  expect(strongestMovement({ ...neutral, ...scores, jaw: 0, smile: 0.8 }, null, false)).toBe(
-    'smile',
-  );
+  expect(
+    strongestMovement({ ...neutral, ...scores, jaw: 0, smile: 0.8, happy: 0.9 }, null, false),
+  ).toBe('smile');
+});
+it('does not call a crying face a smile', () => {
+  const crying = { ...neutral, smile: 0.73, jaw: 0.3, sad: 0.67, happy: 0.04 };
+  expect(strongestMovement(crying, null, false)).toBe('sad');
+  expect(strongestMovement({ ...crying, happy: 0.3 }, null, false)).toBe('laugh');
+  expect(strongestMovement({ ...crying, sad: 0.5 }, null, false)).toBe('laugh');
+});
+it('names disgusted when either face model is sure, and reads faces taught before that score', () => {
+  const look = (own: number, second?: number) => {
+    const scores = new Array<number>(SIGNATURE_LENGTH).fill(0);
+    scores[53] = own;
+    if (second !== undefined) scores.push(second);
+    return strongestMovement(movementsFrom(scores), null, false);
+  };
+  expect(look(0.09, 0)).toBe('disgusted');
+  expect(look(0, 0.7)).toBe('disgusted');
+  expect(look(0.05, 0.5)).toBeUndefined();
+  expect(look(0.09)).toBe('disgusted');
+  expect(look(0)).toBeUndefined();
 });
 it('reads broad smiles as smiles, open ones as big smiles', () => {
   expect(

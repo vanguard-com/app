@@ -640,8 +640,9 @@ restarted its 1.5 second timer and was cut off whenever the list changed, so a s
 Medium is gone. Times on a phone are still unmeasured.
 
 **Framing.** The face detector's box ends before the ears and hair, so a side looked cut off before the app
-noticed. The box now counts 8% extra on each side and on top, and 3% below. The order is fixed: a cut side, then a cut
-top or bottom, then distance, then centring with sideways first.
+noticed. The box now counts 8% extra on each side and on top, and 3% below. The order is fixed: a face wider than 60% or
+taller than 80% of the picture (since build 23, except for a close shot), a cut side, a cut top or bottom, then distance,
+then centring with sideways first.
 
 **Expressions.** Looks needed 2 strong movements at once and thresholds had never been checked on real faces.
 They also stopped above 12 degrees of turn, 15 degrees of tilt (a phone held low) or with 2 people in view. We measured 916
@@ -835,3 +836,84 @@ that were not used to write it, through `llama.node`, the desktop version of our
   `assets/models/LICENSE-LFM2.5.txt`.
 - Android deletes the old model's copy the first time a description is asked for.
 - Speed, memory and quality on phones are not measured.
+
+### Build 22 feedback: large text, distance and furniture
+
+- **Bottom bar.** At large text sizes Background slid past the edge of the scrolling bar. The bar no longer scrolls: all
+  buttons fit in 1 row, or in 2 rows of 2 when text is about 1.3 times normal size or more.
+- **Tutorial and approvals.** Next, Open camera and Continue stay fixed below the page. The lesson picture shrinks or goes
+  first when space is short.
+- **Distance.** A face that fills the picture now hears "Too close. Move phone back." before any sideways direction.
+- **No objects.** The old line sounded like a failure. The new one says the background is not clear and offers Describe.
+  When a face covers most of the picture, it says so.
+- **Furniture.** COCO has no lamps, cabinets, pictures, pillows, carpets or mirrors. D-FINE small trained on Objects365
+  (Apache 2.0, 28 MB) now runs in the same check as the main model. EfficientDet phones go without it.
+
+15 of its 365 types are used. Types and limits were chosen on 358 ADE20K photos, then checked on 400 others with the bundled
+file on TensorFlow Lite 2.17. Of 421 objects covering at least 1% of the photo, 94% were right:
+
+| Type    | Right | Photos with it where it was found |
+| ------- | ----- | --------------------------------- |
+| Lamp    | 90%   | 97%                               |
+| Picture | 91%   | 82%                               |
+| Cabinet | 93%   | 61%                               |
+| Pillow  | 89%   | 100%                              |
+| Carpet  | 97%   | 78%                               |
+| Mirror  | 89%   | 74%                               |
+
+- The table counts every size, so its numbers are lower than 94%. Desks (79% right) and bins (63%) were left out after
+  that second check. Fans, stoves, baskets and washing machines had 6 or fewer examples there.
+- Curtains, walls and windows are not among its types. Describe covers those.
+- A check now takes longer, so a phone needs 580 ms or less for small and furniture together before it tries large. Phone
+  speed, heat and memory with both models are not measured.
+
+### Both face models decide disgusted
+
+Disgusted shipped without an accuracy number, because our photo set has no disgusted label. The owner supplied a page of
+stock photos. All 15 real faces on it went through the app's crop, models and limits. The emotions model already scored
+disgusted, but llumi ignored it. Now disgusted is named when the looks model gives 0.08 or the emotions model gives 0.6.
+
+| Photos                             | Before | Now  |
+| ---------------------------------- | ------ | ---- |
+| Disgusted faces named (15)         | 7      | 9    |
+| Plain faces called disgusted (208) | 5      | 6    |
+| Angry, sad, scared, surprised      |        | Same |
+
+- The limit was chosen on these same 15 posed photos, so the real gain may be smaller. Phones are not tested.
+- Misses were named scared (2), angry (1), sad (1) or nothing (2).
+- Teach my face saves the new score. Faces taught before stay valid.
+
+### Crying is not a smile
+
+The owner supplied 16 sad stock photos. llumi called 1 crying face a smile and said "You look happy", because crying
+stretches the mouth in the same way. A strong smile is now ignored when sad is at least 0.6 and happy is below 0.2. On our
+labelled photos this corrects all 3 crying faces (of 11) that were called smiles, and changes none of the 156 happy or 208 plain ones.
+
+- Of the 16, llumi now names 11 sad, against 10 before. The others are angry (1), scared (1), nothing (2) and no face found (1).
+- These are posed and 3 show the same person, so everyday sad faces will do worse. The labelled photos give 47%.
+- Closed eyes are announced before any look, so a crying face with shut eyes can still hear "Eyes appear closed."
+- 19 plain stock photos went through the same rules: 18 got no look, 1 was called sad and none disgusted.
+
+## Dark glasses
+
+Many blind users wear dark glasses, and llumi had no handling for them. Closed eyes silence every expression, so hidden
+eyes that ML Kit guesses are closed would do that all the time. ML Kit itself runs only on phones, so this is not confirmed.
+
+- **Finding them:** both eye areas are compared with the skin of the cheeks and forehead in the crop llumi already makes, so no
+  model or download is added. 3 of 5 readings must agree. The owner's 17 photos: 13 found, 1 with no face found, and 3 missed (side
+  view, looking over the lenses, a cap shading the skin). None of 34 plain and sad photos and 18 of 916 others were
+  flagged. By eye, 12 of those 18 do wear dark glasses, 3 are animals and 3 are mistakes.
+- **What llumi then says:** "Dark glasses seen. Reading mouth and head only." once. Eye messages stop, and only smiles and mouth
+  movements are named. Looking away becomes "Turn your face to camera."
+- **Why mouth only:** dark lenses painted on our labelled photos left smiles as good as before, but not the rest:
+
+| Look (photos)  | Bare eyes | Painted lenses |
+| -------------- | --------- | -------------- |
+| Happy (156)    | 121       | 126            |
+| Sad (30)       | 17        | 1              |
+| Angry (13)     | 7         | 3              |
+| Scared (6)     | 2         | 1              |
+| Surprised (41) | 18        | 13             |
+
+- 4 of the 30 sad faces read as smiles behind painted lenses, because the crying rule needs the sad score.
+- Teach my face is not used while dark glasses are on. Light or clear glasses are not detected. Phones are not tested.
