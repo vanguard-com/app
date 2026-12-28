@@ -73,7 +73,7 @@ are connected. An unsigned GitHub archive cannot be installed directly on an iPh
 ## Remaining release work
 
 The Phase 8 archive predates the EAS project link. The current configuration targets
-[@projectvanguard/lumi](https://expo.dev/accounts/projectvanguard/projects/lumi).
+[@projectvanguards-team/lumi](https://expo.dev/accounts/projectvanguards-team/projects/lumi).
 See [RELEASE.md](RELEASE.md) for remote build numbers, signing and submission.
 Signed AAB/IPA validation, real-device acceptance, real screenshots/feature graphic and final
 store privacy/rating forms remain pending. There are no new physical-device test results.

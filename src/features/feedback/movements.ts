@@ -5,6 +5,8 @@ import { average, matchTaught, movementsFrom, type TaughtFace } from './teach';
 type Look = 'angry' | 'disgusted' | 'scared' | 'sad' | 'surprised';
 type Movement = Exclude<keyof Movements, Look | 'happy'>;
 export type Expression = Movement | Look | 'laugh';
+/** One expression, or 2 looks llumi cannot tell apart. */
+export type Named = Expression | `${Look}|${Look}`;
 
 // Set on 916 public photos of faces with human labels. See docs/DECISIONS.md for the results.
 const MOVEMENTS: Record<Movement, number> = {
@@ -19,7 +21,7 @@ const MOVEMENTS: Record<Movement, number> = {
 };
 /** [enough on any face, enough when it clearly rises above how this face usually looks] */
 const LOOKS: Record<Look, readonly [number, number]> = {
-  surprised: [0.2, 0.18],
+  surprised: [0.69, 0.62],
   angry: [0.4, 0.25],
   sad: [0.45, 0.2],
   scared: [0.4, 0.22],
@@ -41,7 +43,7 @@ export function strongestMovement(
   smiling: boolean | null,
   usual: Movements | null = null,
   taught?: Expression,
-): Expression | undefined {
+): Named | undefined {
   const strong = (key: Movement) =>
     values[key] >= Math.max(MOVEMENTS[key], neutral ? neutral[key] + 0.16 : 0);
   // A broad smile also lifts cheeks, narrows eyes and can pull brows down, so it comes first.
@@ -50,6 +52,7 @@ export function strongestMovement(
   if (values.happy < 0.6) {
     let best: Look | undefined,
       most = 1;
+    const enough: Look[] = [];
     for (const look of names) {
       const value = values[look],
         [any, risen] = LOOKS[look],
@@ -57,11 +60,19 @@ export function strongestMovement(
       const rose = resting !== null && value >= resting[look] + RISE;
       if (neutral && !rose) continue;
       const match = value / (rose ? risen : any);
+      if (match >= 1) enough.push(look);
       if (match >= most) {
         best = look;
         most = match;
       }
     }
+    // Wide eyes and raised brows fit both, so say both when both have enough.
+    if (
+      (best === 'surprised' || best === 'scared') &&
+      enough.includes('surprised') &&
+      enough.includes('scared')
+    )
+      return 'surprised|scared';
     if (best) return best;
     const lifted = !neutral || values.browsUp >= neutral.browsUp + 0.16;
     if (lifted && values.browsUp >= 0.5 && (values.jaw >= 0.25 || values.wide >= 0.1))
@@ -73,10 +84,34 @@ export function strongestMovement(
   return undefined;
 }
 
+const READINGS = 5,
+  AGREE = 3;
+/** Holds one answer steady, so a single odd reading neither shows nor hides an expression. */
+export class Settler {
+  private recent: (Named | undefined)[] = [];
+  private shown: Named | undefined;
+  reset() {
+    this.recent = [];
+    this.shown = undefined;
+  }
+  update(now: Named | undefined): Named | undefined {
+    this.recent.push(now);
+    if (this.recent.length > READINGS) this.recent.shift();
+    const times = (name: Named | undefined) => this.recent.filter((r) => r === name).length;
+    const agreed = this.recent.find((name) => times(name) >= AGREE);
+    if (agreed || times(undefined) >= AGREE) return (this.shown = agreed);
+    // The answer keeps switching between 2 looks, so name both.
+    const looks = names.filter((look) => times(look) >= 2);
+    if (looks.length === 2) return (this.shown = `${looks[0]}|${looks[1]}`);
+    return this.shown;
+  }
+}
+
 /** Keep a short rolling average in memory. Never pool observations from different faces. */
 export class MovementTracker {
   private samples: Movements[] = [];
   private signatures: number[][] = [];
+  private settler = new Settler();
   private usual: Movements | null = null;
   private usualCount = 0;
   private lastId: number | undefined;
@@ -87,6 +122,7 @@ export class MovementTracker {
     this.lastAt = -Infinity;
     this.samples = [];
     this.signatures = [];
+    this.settler.reset();
   }
   update(
     values: Movements | undefined,
@@ -95,12 +131,13 @@ export class MovementTracker {
     smiling: boolean | null,
     signature?: number[],
     taught: TaughtFace | null = null,
-  ): Expression | undefined {
+  ): Named | undefined {
     // Another person, or the same one under a new ID, needs a usual face of their own.
     if (id !== this.lastId || at <= this.lastAt) this.usual = null;
     if (id !== this.lastId || at - this.lastAt > FEEDBACK.staleMs || at <= this.lastAt || !values) {
       this.samples = [];
       this.signatures = [];
+      this.settler.reset();
     }
     if (!values) return undefined;
     const usual = this.usualCount >= USUAL_SAMPLES ? this.usual : null;
@@ -112,12 +149,16 @@ export class MovementTracker {
     if (signature) this.signatures.push(signature);
     if (this.signatures.length > 3) this.signatures.shift();
     if (this.samples.length < 2) return undefined;
-    return strongestMovement(
-      mean(this.samples),
-      taught && movementsFrom(taught.rest),
-      smiling,
-      usual,
-      taught && this.signatures.length ? matchTaught(taught, average(this.signatures)) : undefined,
+    return this.settler.update(
+      strongestMovement(
+        mean(this.samples),
+        taught && movementsFrom(taught.rest),
+        smiling,
+        usual,
+        taught && this.signatures.length
+          ? matchTaught(taught, average(this.signatures))
+          : undefined,
+      ),
     );
   }
   /** A slow average, so holding a look for a few seconds hardly moves it. */

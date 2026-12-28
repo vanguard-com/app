@@ -745,3 +745,26 @@ With all the app's rules, on faces within 25 degrees:
   non-commercial research and education. The owner chose to include the model because llumi is non-commercial, and is
   asking the authors. Remove it if they refuse, or before llumi earns money.
 - Speed on phones is not measured. The authors report about 60 ms on a 2021 Samsung Fold 3.
+
+## Both face models vote on surprised, and answers hold steady
+
+A tester on an iPhone found surprised hard to detect, angry hard to tell from scared, and sad named only now and then.
+
+- **Vote:** a small set of weights combines the 15 scores of both face models into one surprised score. It was measured
+  only on photos left out of its fitting, 8 times over, with plain faces named as often as before.
+
+| Look (photos)  | One model each | With the vote |
+| -------------- | -------------- | ------------- |
+| Surprised (41) | 46%            | 63%           |
+| Scared (6)     | 50%            | 50%           |
+| Sad (30)       | 47%            | 47%           |
+| Angry (13)     | 62%            | 62%           |
+| Plain (208)    | 23% named      | 23% named     |
+
+- The surprised gain has a 95% range of 7 to 29 points. It counts "surprised or scared", which llumi says when both have
+  enough, because wide eyes and raised brows fit both. That happens on about 4% of photos.
+- Voting on sad, angry or scared was tried and dropped: it named more plain faces, or caught fewer angry and scared ones.
+- **Steady answers:** 3 of the last 5 readings must agree before an expression is named or cleared. When the readings keep
+  switching between 2 looks, llumi names both. Photos cannot measure this; it needs a phone.
+- Teach my face is suggested once, because a person's own examples are the best way to tell angry from scared.
+- The vote needs the emotions model. If that model is removed, go back to the looks model alone with limits 0.2 and 0.18.

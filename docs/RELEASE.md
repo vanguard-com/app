@@ -99,7 +99,7 @@ hardening, minimum versions, EAS output settings and existing 1024px icon source
    STORE_LISTING. Verify both public GitHub pages after merging the phase. Finish the phone
    checks in PHASE_8. Use the actual chosen release commit.
 2. Sign in using `npx eas-cli@latest login`. The repository is linked to
-   [@projectvanguard/lumi](https://expo.dev/accounts/projectvanguard/projects/lumi).
+   [@projectvanguards-team/lumi](https://expo.dev/accounts/projectvanguards-team/projects/lumi).
    Keep the owner and project ID in `app.json`. Store credentials separately.
 3. Confirm `npx eas-cli@latest whoami` and `npx eas-cli@latest project:info`. Inspect both
    platforms with `npx eas-cli@latest config --platform ios --profile production` and its

@@ -26,6 +26,8 @@ export interface Settings {
   feedback: FeedbackToggles;
   /** Scores of the user's own looks, kept on this phone. No picture. */
   taughtFace: TaughtFace | null;
+  /** Teach my face was suggested once. */
+  teachOffered: boolean;
   cueType: CueType;
   /** Speech rate multiplier passed to TTS. 1 = normal. */
   voiceRate: number;
@@ -58,6 +60,7 @@ export const defaultSettings: Settings = {
   liveFeedback: false,
   feedback: { eyeContact: true, expression: true, posture: true, voice: true },
   taughtFace: null,
+  teachOffered: false,
   cueType: 'both',
   voiceRate: 1,
   cueVolume: 0.8,

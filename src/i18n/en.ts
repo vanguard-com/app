@@ -1,4 +1,5 @@
 import type { FeedbackObservation } from '@/features/feedback/model';
+import type { Expression, Named } from '@/features/feedback/movements';
 import type { TeachStep } from '@/features/feedback/teach';
 import type { LightingState } from '@/features/lighting/model';
 import type { VoiceSummary } from '@/features/feedback/recordedVoice';
@@ -19,13 +20,17 @@ const movements = {
   scared: 'You may look scared.',
   disgusted: 'You may look disgusted.',
 };
+function movementText(name: Named) {
+  if (name in movements) return movements[name as Expression];
+  return `You may look ${name.replace('|', ' or ')}.`;
+}
 type Facing = 'front' | 'back';
 // The back camera may be pointed at someone else, so it never says “you”.
 function expressionText(value: FeedbackObservation, facing: Facing = 'front') {
   if (value.eyesClosed) return 'Eyes appear closed.';
   if (value.oneEyeClosed) return 'One eye appears closed.';
   const text = value.movement
-    ? movements[value.movement]
+    ? movementText(value.movement)
     : value.smiling === null
       ? null
       : value.smiling
@@ -463,6 +468,8 @@ export const en = {
     off: 'Live feedback is off. Turn it on in Settings, Live feedback.',
     poseUnavailable: 'Posture check is limited on this phone. Head tilt still works.',
     teach: { label: 'Teach my face', hint: 'Learns your expressions in 5 short steps' },
+    teachOffer:
+      'Tip. Teach my face, on this screen, helps llumi tell your angry, scared, sad and surprised faces apart.',
     stopTeaching: { label: 'Stop teaching', hint: 'Keeps what llumi knew before' },
     teachSteps: {
       relax: 'Look at the camera, relax your face and hold still.',
