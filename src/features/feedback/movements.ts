@@ -103,6 +103,8 @@ export class Settler {
     // The answer keeps switching between 2 looks, so name both.
     const looks = names.filter((look) => times(look) >= 2);
     if (looks.length === 2) return (this.shown = `${looks[0]}|${looks[1]}`);
+    // Without agreement, the last answer stays only while recent readings still support it.
+    if (!this.shown?.split('|').some((look) => times(look as Named) >= 2)) this.shown = undefined;
     return this.shown;
   }
 }

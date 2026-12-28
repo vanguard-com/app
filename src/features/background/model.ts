@@ -47,7 +47,8 @@ export function overlap(a: Box, b: Box): number {
 
 export function parseDetections(outputs: readonly ArrayBuffer[]): Detection[] {
   'worklet';
-  if (outputs.length !== 4) return [];
+  // A broken answer must never look like an empty room.
+  if (outputs.length !== 4) throw new Error('Unexpected object output');
   const boxes = new Float32Array(outputs[0]),
     classes = new Float32Array(outputs[1]),
     scores = new Float32Array(outputs[2]),
@@ -56,9 +57,10 @@ export function parseDetections(outputs: readonly ArrayBuffer[]): Detection[] {
     boxes.length !== MAX_DETECTIONS * 4 ||
     classes.length !== MAX_DETECTIONS ||
     scores.length !== MAX_DETECTIONS ||
-    !Number.isFinite(count)
+    !Number.isFinite(count) ||
+    !scores.some((v) => Number.isFinite(v))
   )
-    return [];
+    throw new Error('Unexpected object output');
   const result: Detection[] = [];
   for (let i = 0; i < Math.min(MAX_DETECTIONS, count); i++) {
     const label = COCO_LABELS[Math.round(classes[i])];
@@ -81,9 +83,10 @@ export function parseDetections(outputs: readonly ArrayBuffer[]): Detection[] {
 /** D-FINE rows are ymin, xmin, ymax, xmax, class, score. Repeats of one object are dropped. */
 export function parseDfineDetections(outputs: readonly ArrayBuffer[]): Detection[] {
   'worklet';
-  if (outputs.length !== 1) return [];
+  if (outputs.length !== 1) throw new Error('Unexpected object output');
   const rows = new Float32Array(outputs[0]);
-  if (rows.length !== DFINE_ROWS * 6) return [];
+  if (rows.length !== DFINE_ROWS * 6 || !rows.some((v) => Number.isFinite(v)))
+    throw new Error('Unexpected object output');
   const found: Detection[] = [];
   for (let i = 0; i < rows.length; i += 6) {
     const score = rows[i + 5];

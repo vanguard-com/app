@@ -10,8 +10,18 @@ import { loadExpressionModels, type ExpressionModels } from '../expressionResour
 import { loadPoseResources } from '../poseResources';
 import { useFeedbackCamera } from '../useFeedbackCamera';
 
+const mockPending: ((error: Error) => void)[] = [];
+/** Still loading for the whole test. Ended afterwards, because all models share one queue. */
+const mockNeverLoads = () =>
+  new Promise<never>((_resolve, reject) => {
+    mockPending.push(reject);
+  });
+afterEach(async () => {
+  mockPending.splice(0).forEach((reject) => reject(new Error('test over')));
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+});
 jest.mock('../expressionResources', () => ({
-  loadExpressionModels: jest.fn(() => new Promise(() => {})),
+  loadExpressionModels: jest.fn(() => mockNeverLoads()),
 }));
 jest.mock('../poseResources', () => ({ loadPoseResources: jest.fn() }));
 
@@ -175,7 +185,7 @@ describe('feedback camera integration', () => {
     await open('front');
     await open('front');
     expect(offers()).toBe(1);
-    jest.mocked(loadExpressionModels).mockImplementation(() => new Promise(() => {}));
+    jest.mocked(loadExpressionModels).mockImplementation(() => mockNeverLoads());
   });
   it('teaches each look by voice, saves it, uses it on the front camera only and can stop', async () => {
     const xyz = new Float32Array(1434);
@@ -300,7 +310,7 @@ describe('feedback camera integration', () => {
     // Someone else gets only the shared limits, which call this wide eyes.
     expect(result.current.observation.movement).toBe('wide');
     unmount();
-    jest.mocked(loadExpressionModels).mockImplementation(() => new Promise(() => {}));
+    jest.mocked(loadExpressionModels).mockImplementation(() => mockNeverLoads());
   });
   it('keeps describing the main face, turned 20 degrees, with someone behind it', async () => {
     const xyz = new Float32Array(1434);
@@ -433,11 +443,14 @@ describe('feedback camera integration', () => {
     jest
       .mocked(loadPoseResources)
       .mockResolvedValueOnce(resources as unknown as Awaited<ReturnType<typeof loadPoseResources>>);
+    jest.mocked(loadExpressionModels).mockRejectedValueOnce(new Error('unavailable'));
     const { result, unmount } = renderHook(() =>
       useFeedbackCamera(camera, true, 'front', { width: 100, height: 100 }),
     );
+    // Posture loads after the expression models, never together with them.
     await act(async () => {
-      jest.advanceTimersByTime(0);
+      await jest.advanceTimersByTimeAsync(10);
+      await jest.advanceTimersByTimeAsync(10);
     });
     const detector = jest.mocked(createFaceDetector).mock.results.at(-1)!.value;
     detector.detectFaces.mockReturnValue([

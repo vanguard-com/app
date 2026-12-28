@@ -378,6 +378,16 @@ export default function CameraScreen() {
         ),
         ...(feedbackWanted.current ? { feedbackSummary: feedback.finishStats() } : {}),
       }),
+      onCancelled: () => {
+        cues.say({
+          id: 'sys.rec.cancelled',
+          category: 'system',
+          text: t.recordingCancelled,
+          force: true,
+          earcon: 'stop',
+          haptic: 'single',
+        });
+      },
       onFinished: () => {
         cues.say({
           id: `sys.rec.stop.${Date.now()}`,
@@ -417,7 +427,10 @@ export default function CameraScreen() {
     (touched = false) => {
       const current = useSession.getState().recordingPhase;
       if (current === 'recording') {
-        void recorder.stop(touched);
+        void recorder.stop();
+      } else if (current === 'starting') {
+        // A held volume button repeats, so only a touch may cancel.
+        if (touched) recorder.cancelStart();
       } else if (current === 'idle') {
         if (!cameraReady) {
           cues.say({
@@ -755,7 +768,7 @@ export default function CameraScreen() {
     accessibilityElementsHidden: quietTake,
     importantForAccessibility: quietTake ? 'no-hide-descendants' : 'auto',
   } as const;
-  const recordBusy = !quietTake && (phase === 'starting' || phase === 'stopping');
+  const recordBusy = !quietTake && phase === 'stopping';
   const recordHint = [stopAction ? t.record.stopHint : t.record.idleHint]
     .concat(!stopAction && (!micAllowed || videoOnly) ? [t.micOff] : [])
     .concat(volumeButton ? [t.record.volumeHint] : [])

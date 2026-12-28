@@ -302,13 +302,7 @@ export function useBackgroundCamera(
   );
   const failed = useCallback((generation: number, at: number) => {
     const view = latest.current;
-    if (
-      !view.active ||
-      view.framing ||
-      generation !== expected.current ||
-      at <= lastPacket.current ||
-      Date.now() - at > 1500
-    )
+    if (!view.active || view.framing || generation !== expected.current || at <= lastPacket.current)
       return;
     // Background inference runs at 1 Hz. Don't interrupt a fresh result for a single dropped frame.
     if (++consecutiveFailures.current >= 3) {

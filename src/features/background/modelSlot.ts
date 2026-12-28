@@ -1,9 +1,29 @@
+// One queue for the whole app: objects, faces, posture and scene descriptions load after each other, never together.
+let queue: Promise<unknown> = Promise.resolve();
+/** A load stuck for this long no longer holds up the others. */
+export const STUCK_MS = 20_000;
+export function loadInTurn<T>(load: () => Promise<T>): Promise<T> {
+  const run = queue.then(load);
+  // The clock starts when this load does, not while it waits for its turn.
+  queue = queue.then(
+    () =>
+      new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, STUCK_MS);
+        const done = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+        run.then(done, done);
+      }),
+  );
+  return run;
+}
+
 /**
  * Loads one model at a time. Switching modes quickly used to start a new load on every tap, so several copies of
  * the same models filled the memory together. A load nobody waits for any more is kept for the next request.
  */
 export class ModelSlot<T> {
-  private tail: Promise<unknown> = Promise.resolve();
   private spare: T | null = null;
   private closed = false;
   constructor(private readonly free: (value: T) => void) {}
@@ -14,7 +34,7 @@ export class ModelSlot<T> {
     wanted: () => boolean,
     fits: (spare: T) => boolean = () => true,
   ): Promise<T | null> {
-    const run = this.tail.then(async () => {
+    return loadInTurn(async () => {
       if (!wanted()) return null;
       const spare = this.spare;
       this.spare = null;
@@ -28,8 +48,6 @@ export class ModelSlot<T> {
       else this.spare = value;
       return null;
     });
-    this.tail = run.catch(() => {});
-    return run;
   }
   open() {
     this.closed = false;

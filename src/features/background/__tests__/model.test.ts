@@ -49,7 +49,11 @@ describe('bundled COCO output contract', () => {
     expect(parseDetections(outputs(0))[0].label).toBe('person');
   });
   it('rejects malformed tensors, unknown classes, low scores and NaN coordinates', () => {
-    expect(parseDetections([])).toEqual([]);
+    // A broken answer is an error, never an empty room.
+    expect(() => parseDetections([])).toThrow();
+    const broken = outputs();
+    new Float32Array(broken[2]).fill(NaN);
+    expect(() => parseDetections(broken)).toThrow();
     expect(parseDetections(outputs(11))).toEqual([]);
     expect(parseDetections(outputs(999))).toEqual([]);
     expect(parseDetections(outputs(43, 0.4))).toEqual([]);
@@ -79,8 +83,9 @@ describe('D-FINE rows', () => {
     expect(found[1].score).toBeCloseTo(0.9);
   });
   it('rejects malformed tensors, unknown classes, low scores and NaN', () => {
-    expect(parseDfineDetections([])).toEqual([]);
-    expect(parseDfineDetections([new Float32Array(6).buffer])).toEqual([]);
+    expect(() => parseDfineDetections([])).toThrow();
+    expect(() => parseDfineDetections([new Float32Array(6).buffer])).toThrow();
+    expect(() => parseDfineDetections([new Float32Array(1800).fill(NaN).buffer])).toThrow();
     expect(
       parseDfineDetections(
         rows(

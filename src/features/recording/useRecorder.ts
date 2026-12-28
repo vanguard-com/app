@@ -11,19 +11,17 @@ import { cues, waitForPreviewAudio } from '@/cues';
 import { useSession, type RecordingInfo } from '@/store/sessionStore';
 import { useSettings } from '@/store/settingsStore';
 
-import { deleteRecording, keepRecording, saveToPhotos, trimRecording } from './files';
+import { deleteRecording, keepRecording, saveToPhotos } from './files';
 
 const CONFIGURE_TIMEOUT_MS = 4000;
-/** Cut before a touched Stop, where TalkBack or VoiceOver makes its sounds. */
-export const STOP_TRIM_MS = 1000;
-/** Never cut a clip down to almost nothing. */
-const MIN_KEPT_MS = 1000;
 
 export interface RecorderCallbacks {
   onStarted: (hasAudio: boolean) => void;
   onCaptured?: (info: RecordingInfo) => RecordingInfo;
   onFinished: (info: RecordingInfo) => void;
   onError: (error: unknown) => void;
+  /** Stop was pressed while recording was still starting, so there is no clip. */
+  onCancelled?: () => void;
 }
 
 interface Attempt {
@@ -33,7 +31,8 @@ interface Attempt {
   recorder?: Recorder;
   startedAt: number;
   stoppedAt?: number;
-  trimEnd?: boolean;
+  /** Stop was pressed before recording began. */
+  stopped?: boolean;
   wake?: () => void;
   photos: AbortController;
 }
@@ -103,6 +102,7 @@ export function useRecorder(micAllowed: boolean, callbacks: RecorderCallbacks, a
       attempt.wake?.();
       attemptRef.current = null;
       releaseAudio();
+      if (attempt.stopped && mounted.current) callbacksRef.current.onCancelled?.();
     },
     [releaseAudio],
   );
@@ -166,13 +166,9 @@ export function useRecorder(micAllowed: boolean, callbacks: RecorderCallbacks, a
           }
           if (!owns() || attempt.terminal) return;
           attempt.terminal = true;
-          let durationMs = Math.max(0, (attempt.stoppedAt ?? Date.now()) - attempt.startedAt);
+          const durationMs = Math.max(0, (attempt.stoppedAt ?? Date.now()) - attempt.startedAt);
           try {
             const uri = keepRecording(path);
-            const keepMs = durationMs - STOP_TRIM_MS;
-            if (hasAudio && attempt.trimEnd && keepMs >= MIN_KEPT_MS) {
-              if (await trimRecording(uri, keepMs)) durationMs = keepMs;
-            }
             const base: RecordingInfo = { uri, durationMs, hasAudio, savedToPhotos: false };
             const info =
               mounted.current && !attempt.starting
@@ -229,32 +225,26 @@ export function useRecorder(micAllowed: boolean, callbacks: RecorderCallbacks, a
     [micAllowed, markStarted, complete, releaseAudio, setLastRecording, setPhase],
   );
 
-  /** `touched` means the on-screen button, which a screen reader speaks or clicks on. */
-  const stop = useCallback(
-    async (touched = false) => {
-      const attempt = attemptRef.current;
-      if (
-        !attempt?.recorder ||
-        attempt.starting ||
-        attempt.terminal ||
-        useSession.getState().recordingPhase !== 'recording'
-      )
-        return;
-      setPhase('stopping');
-      attempt.stoppedAt = Date.now();
-      const { screenReaderOn, earphonesConnected } = cues.getState();
-      attempt.trimEnd = touched && screenReaderOn && !earphonesConnected;
-      try {
-        await attempt.recorder.stopRecording();
-      } catch (error) {
-        if (attemptRef.current !== attempt || attempt.terminal) return;
-        attempt.terminal = true;
-        complete(attempt);
-        if (mounted.current) callbacksRef.current.onError(error);
-      }
-    },
-    [complete, setPhase],
-  );
+  const stop = useCallback(async () => {
+    const attempt = attemptRef.current;
+    if (
+      !attempt?.recorder ||
+      attempt.starting ||
+      attempt.terminal ||
+      useSession.getState().recordingPhase !== 'recording'
+    )
+      return;
+    setPhase('stopping');
+    attempt.stoppedAt = Date.now();
+    try {
+      await attempt.recorder.stopRecording();
+    } catch (error) {
+      if (attemptRef.current !== attempt || attempt.terminal) return;
+      attempt.terminal = true;
+      complete(attempt);
+      if (mounted.current) callbacksRef.current.onError(error);
+    }
+  }, [complete, setPhase]);
 
   const interrupt = useCallback(() => {
     const attempt = attemptRef.current;
@@ -268,6 +258,14 @@ export function useRecorder(micAllowed: boolean, callbacks: RecorderCallbacks, a
       void stop();
     }
   }, [stop]);
+
+  /** Stop pressed during startup, for example while waiting for the phone to go quiet. */
+  const cancelStart = useCallback(() => {
+    const attempt = attemptRef.current;
+    if (!attempt?.starting || attempt.terminal || attempt.cancelled) return;
+    attempt.stopped = true;
+    interrupt();
+  }, [interrupt]);
 
   useLayoutEffect(() => {
     mounted.current = true;
@@ -290,7 +288,7 @@ export function useRecorder(micAllowed: boolean, callbacks: RecorderCallbacks, a
 
   const outputs = useMemo<CameraOutput[]>(() => [videoOutput], [videoOutput]);
   return useMemo(
-    () => ({ outputs, onConfigured, start, stop, interrupt, enableAudio }),
-    [outputs, onConfigured, start, stop, interrupt, enableAudio],
+    () => ({ outputs, onConfigured, start, stop, cancelStart, interrupt, enableAudio }),
+    [outputs, onConfigured, start, stop, cancelStart, interrupt, enableAudio],
   );
 }

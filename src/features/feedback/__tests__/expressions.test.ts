@@ -244,6 +244,8 @@ it('needs 3 of the last 5 readings to agree, and names both looks when it keeps 
   expect(run('sad', 'sad', 'sad', none, none, none).at(-1)).toBeUndefined();
   expect(run('angry', 'scared', 'angry', 'scared').at(-1)).toBe('angry|scared');
   expect(run('angry', 'scared', 'angry', 'scared', 'scared').at(-1)).toBe('scared');
+  // An old answer goes once the face has moved on, even when no new look wins.
+  expect(run('sad', 'sad', 'sad', 'angry', 'jaw', 'wide', 'squint').at(-1)).toBeUndefined();
   const seen = {
     movement: 'angry|scared',
     eyeContact: true,

@@ -43,6 +43,7 @@ function expressionText(value: FeedbackObservation, facing: Facing = 'front') {
 // On the back camera the person holding the phone moves, not the person in the picture.
 const backLighting = {
   dark: 'Lighting too dark. Move closer to a light.',
+  tooBright: 'The light on the person is too bright. Move them away from it.',
   backlit: 'Bright light behind the person. Move so the light is behind you.',
   shadowLeft: 'Shadow on the left side of the face. Move so light falls on both sides.',
   shadowRight: 'Shadow on the right side of the face. Move so light falls on both sides.',
@@ -348,6 +349,7 @@ export const en = {
     flip: { label: 'Flip camera', hint: 'Front or back camera' },
     facing: { front: 'Front camera', back: 'Back camera' },
     recordingStarted: 'Recording',
+    recordingCancelled: 'Recording cancelled',
     recordingStopped: 'Stopped',
     elapsed: (duration: string) => duration,
     timerLabel: (duration: string) => `Recording, ${duration}`,
@@ -574,6 +576,7 @@ export const en = {
       unavailable: 'Lighting guidance is unavailable. You can still record.',
       needsFace: 'Face not found. Checking overall brightness.',
       dark: 'Lighting too dark. Move towards a light.',
+      tooBright: 'Too bright. Turn or move away from the light.',
       backlit: 'Light behind you. Turn to face the light.',
       shadowLeft: 'Shadow on the left side of your preview. Turn slightly right.',
       shadowRight: 'Shadow on the right side of your preview. Turn slightly left.',

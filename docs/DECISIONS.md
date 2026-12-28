@@ -518,12 +518,10 @@ Testers rarely use earphones, so a microphone take with a screen reader on now d
 - Everything except Stop is hidden from the reader. Stop keeps one label and state for the whole take
   and has no hint. Flip and status are therefore unreachable by touch with a reader on. Voice
   commands still work if the owner has enabled them while recording.
-- Touching Stop without earphones removes the last second. The native `lumi-video-trim` module copies
-  encoded samples, so quality is unchanged. If it fails, llumi keeps the full clip. Clips under
-  2 seconds, silent clips, and stops by volume key, voice or interruption are never cut.
+- Stop no longer cuts the clip. It used to remove the last second, which could remove real speech.
 
 Notifications read aloud, and Stop being read again when someone touches it to find it, can still be
-heard if they fall outside that last second. Needs phone checks on both platforms.
+heard. Needs phone checks on both platforms.
 
 ### Stronger objects, sad and scared, one camera layout
 
@@ -781,3 +779,32 @@ object check paused". No crash report arrived, so the cause below comes from rea
   answer every tap.
 - Leaving Background cleared the failure count, so coming back never reloaded a model that had stopped working. Now llumi
   reloads it by itself, first after 4 seconds, and tries a lighter model if that fails too.
+
+## Reliability fixes after an outside review
+
+A second review of 2.2 found these faults. Each was checked in the code before it was fixed.
+
+- **Background:** a broken model answer was read as an empty room, and failures slower than 1.5 seconds were ignored. Both now
+  count as failures, so llumi says it is trying again and reloads the model.
+- **Expressions:** an old answer could stay for as long as new readings disagreed. It now goes unless 2 of the last 5
+  readings still support it.
+- **Stop:** pressing Stop while a recording was still starting did nothing. It now cancels and says so. A held volume button cannot
+  cancel, because it repeats.
+- **Lighting:** a washed out face or picture was called good. "Too bright" now needs 40% of the face, or 80% of a picture with
+  no face, to be almost pure white. These limits are untested on phones.
+- **Loading:** objects, faces, posture and scene descriptions share 1 queue, so they never load together.
+- **Recording:** the last second is kept.
+
+### Models tested
+
+MobileFaceNet from OpenCV Zoo (4.8 MB, published 88% on RAF-DB) was compared on our photos, with every model wrongly flagging
+5% of plain faces. It was **not added**.
+
+| Look (photos)  | Small FER | EmotiEffLib | MobileFaceNet, grey |
+| -------------- | --------- | ----------- | ------------------- |
+| Angry (23)     | 52%       | 30%         | 48%                 |
+| Sad (34)       | 21%       | 35%         | 9%                  |
+| Scared (13)    | 38%       | 54%         | 23%                 |
+| Surprised (50) | 54%       | 32%         | 62%                 |
+
+Colour did not help it: 52%, 9%, 23% and 60%.

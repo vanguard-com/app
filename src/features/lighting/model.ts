@@ -7,6 +7,7 @@ export type LightingState =
   | 'unavailable'
   | 'needsFace'
   | 'dark'
+  | 'tooBright'
   | 'backlit'
   | 'shadowLeft'
   | 'shadowRight'
@@ -77,12 +78,18 @@ export function analyseLighting(
     } else groups.background.push(v);
   });
   const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+  const white = (a: readonly number[]) => a.filter((v) => v >= LIGHTING.white).length / a.length;
   if (
     groups.face.length < LIGHTING.minimumFaceCells ||
     [groups.left, groups.right, groups.top, groups.bottom].some((a) => a.length < 2)
   ) {
     return {
-      state: overall < LIGHTING.dark ? 'dark' : 'needsFace',
+      state:
+        overall < LIGHTING.dark
+          ? 'dark'
+          : white(grid) >= LIGHTING.whitePictureShare
+            ? 'tooBright'
+            : 'needsFace',
       overall,
       face: null,
       background: overall,
@@ -91,6 +98,7 @@ export function analyseLighting(
   const face = mean(groups.face);
   const background = groups.background.length ? mean(groups.background) : null;
   const result = { overall, face, background };
+  if (white(groups.face) >= LIGHTING.whiteFaceShare) return { ...result, state: 'tooBright' };
   // Skin tone changes face brightness, so a face alone never decides that light is poor.
   // The room must be dim too, or the light must visibly come from behind.
   if (Math.max(face, background ?? 0) < LIGHTING.dark) return { ...result, state: 'dark' };

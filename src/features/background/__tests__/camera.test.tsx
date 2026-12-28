@@ -372,3 +372,17 @@ it('does not start a new load on every quick switch', async () => {
   expect(hook.result.current.summary()).toContain('bottle');
   hook.unmount();
 });
+
+it('reports a broken or slow failing model instead of an empty room', async () => {
+  const native = resources();
+  const { result, unmount } = await startBackground(native);
+  native.model.runSync.mockImplementation(() => {
+    // An overloaded phone can take seconds before it fails.
+    jest.setSystemTime(Date.now() + 2500);
+    return [];
+  });
+  for (let i = 0; i < 3; i++) nextFrame();
+  expect(result.current.status).toBe('unavailable');
+  expect(result.current.summary()).toContain('Trying again');
+  unmount();
+});
