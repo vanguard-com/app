@@ -808,3 +808,30 @@ MobileFaceNet from OpenCV Zoo (4.8 MB, published 88% on RAF-DB) was compared on 
 | Surprised (50) | 54%       | 32%         | 62%                 |
 
 Colour did not help it: 52%, 9%, 23% and 60%.
+
+**EfficientViT B1 and B3** (Apache 2.0, 19 and 159 MB) name doors, windows, stairs and signs, which D-FINE cannot. On labelled ADE20K
+photos, with a region of at least 1% of the photo, they were **not added** because llumi's other objects are wrong only 5% of the time:
+
+| Named  | B1 finds | B1 names one that is absent | B3 finds | B3 names one that is absent |
+| ------ | -------- | --------------------------- | -------- | --------------------------- |
+| Door   | 49%      | 32%                         | 45%      | 29%                         |
+| Stairs | 43%      | 31%                         | 59%      | 17%                         |
+| Window | 74%      | 17%                         | 63%      | 20%                         |
+
+B1 was run on 283 photos and B3 on 135. Stricter limits lowered the errors but missed most doors and stairs.
+
+**LFM2.5-VL 450M** by Liquid AI **replaces SmolVLM2 500M** for scene descriptions. Both got the same question on 20 photos
+that were not used to write it, through `llama.node`, the desktop version of our phone runtime:
+
+| Model          | Size   | Listed objects named correctly | Absent from the labels | Time per photo, 2 server threads |
+| -------------- | ------ | ------------------------------ | ---------------------- | -------------------------------- |
+| SmolVLM2 500M  | 546 MB | 22                             | 3                      | 50 s                             |
+| LFM2.5-VL 450M | 482 MB | 33                             | 1                      | 32 s                             |
+
+- The old question made LFM2.5-VL list coordinates and numbers, so the question is new. Such an answer is now rejected and
+  llumi reads its measured object list instead.
+- The smaller Q4_0 file named 8 absent objects on 30 photos against 2 for Q8_0, so Q8_0 is used.
+- The licence allows free use, and commercial use by companies under $10 million a year in revenue. Its text is in
+  `assets/models/LICENSE-LFM2.5.txt`.
+- Android deletes the old model's copy the first time a description is asked for.
+- Speed, memory and quality on phones are not measured.

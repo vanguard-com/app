@@ -20,7 +20,7 @@ building the wrong app. EAS profiles explicitly set the same environment variabl
 All keep `com.vanguard.lumi`, Expo version 2.2.0, iOS 16.4+ and Android API 29+.
 The iOS marketing version is 2.2. Version 2.1 (build 13) went to App Review on 27 December 2026.
 
-Preview and production builds include the Standard scene model (546 MB). `withBundledSceneModel.cjs`
+Preview and production builds include the Standard scene model (482 MB). `withBundledSceneModel.cjs`
 fetches the pinned files from Hugging Face during prebuild and checks their SHA-256. Set
 `LUMI_BUNDLE_SCENE=0` to build without them. **Google Play:** the store bundle is over Play's size limit
 for the main module, so the model must move to an install-time asset pack before the next Play upload.

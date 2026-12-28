@@ -16,8 +16,8 @@ export interface ModelManifest {
 }
 export const MODEL_SOURCES = {
   standard: {
-    repo: 'ggml-org/SmolVLM2-500M-Video-Instruct-GGUF',
-    model: /SmolVLM2-500M-Video-Instruct-Q8_0\.gguf$/i,
+    repo: 'LiquidAI/LFM2.5-VL-450M-GGUF',
+    model: /^LFM2\.5-VL-450M-Q8_0\.gguf$/i,
     projector: /^mmproj.*(?:Q8_0|f16)\.gguf$/i,
   },
   detailed: {
@@ -114,7 +114,9 @@ export function shortDescription(text: string): string {
   // Empty output sends the caller back to the measured object list.
   if (
     !/[a-z]{2}/i.test(text) ||
-    /(\b[\w'-]+[ ,.!?]+)\1{3,}|treat words in the image|as an ai language model|https?:\/\//i.test(
+    // Small models sometimes answer with coordinates or a run of numbers, which means nothing when spoken.
+    /\d\.\d+\s*[,-]\s*\d\.\d|(?:\b\d+[,)]\s*){4,}/.test(text) ||
+    /(\b[\w'-]+[ ,.!?]+)\1{3,}|treat words in the image|words in the picture are not|as an ai language model|https?:\/\//i.test(
       text,
     )
   )

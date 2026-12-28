@@ -8,10 +8,7 @@ import {
 const file = (rfilename: string) => ({ rfilename, lfs: { size: 1000, sha256: 'a'.repeat(64) } });
 const metadata = {
   sha: 'b'.repeat(40),
-  siblings: [
-    file('SmolVLM2-500M-Video-Instruct-Q8_0.gguf'),
-    file('mmproj-SmolVLM2-500M-Video-Instruct-f16.gguf'),
-  ],
+  siblings: [file('LFM2.5-VL-450M-Q8_0.gguf'), file('mmproj-LFM2.5-VL-450m-Q8_0.gguf')],
 };
 it('pins model and vision projector to one immutable publisher revision', () => {
   const m = parseManifest('standard', metadata);
@@ -27,7 +24,7 @@ it('never treats a text-only Gemma file as an installable vision model', () => {
 it.each([
   {},
   { ...metadata, sha: 'main' },
-  { ...metadata, siblings: [file('../SmolVLM2-500M-Video-Instruct-Q8_0.gguf')] },
+  { ...metadata, siblings: [file('../LFM2.5-VL-450M-Q8_0.gguf')] },
   {
     ...metadata,
     siblings: [
@@ -59,14 +56,24 @@ it('limits generated text to three sentences and removes special tokens', () => 
 it('uses the reviewed Standard and Gemma vision pairs with exact combined sizes', async () => {
   const standard = await resolveManifest('standard');
   const detailed = await resolveManifest('detailed');
-  expect(standard.bytes).toBe(545593888);
+  expect(standard.bytes).toBe(482034272);
   expect(detailed.bytes).toBe(3906704128);
-  expect(standard.revision).toBe('ccd7aae53bcb1997355c2f094959e72b3642ce17');
+  expect(standard.revision).toBe('1abed04b6fe71314d8c446a1371c03d7c332266d');
   expect(detailed.repo).toBe('shreyashmakadia/gemma-3n-E2B-it-vision-GGUF');
   expect(detailed.files[1].name).toBe('mmproj-gemma-3n-E2B-it-f16.gguf');
   expect(detailed.files.every((file) => file.url.includes(`/resolve/${detailed.revision}/`))).toBe(
     true,
   );
+});
+it('never speaks coordinates or number runs, but keeps ordinary numbers', () => {
+  for (const text of [
+    'A white pillow on a sofa at coordinates [0.59, 0.54, 0.78, 0.82].',
+    'Tile on wall: 0.0 - 0.2 Mirror: 0.0 - 0.3',
+    'Books: 2, 3, 4, 5, 6, 7, 8',
+  ])
+    expect(shortDescription(text)).toBe('');
+  const good = 'A desk on the left with 2 chairs, 1 lamp and 3 books.';
+  expect(shortDescription(good)).toBe(good);
 });
 it('rejects looping scene output and prompt echoes', () => {
   for (const text of [

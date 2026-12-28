@@ -127,7 +127,7 @@ export default function SceneModelScreen() {
             void Linking.openURL(
               kind === 'detailed'
                 ? 'https://ai.google.dev/gemma/terms'
-                : 'https://www.apache.org/licenses/LICENSE-2.0',
+                : 'https://huggingface.co/LiquidAI/LFM2.5-VL-450M-GGUF/blob/1abed04b6fe71314d8c446a1371c03d7c332266d/LICENSE',
             ).catch(() =>
               cues.say({
                 id: 'sys.link.failed',

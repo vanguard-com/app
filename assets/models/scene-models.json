@@ -1,18 +1,18 @@
 {
   "standard": {
-    "repo": "ggml-org/SmolVLM2-500M-Video-Instruct-GGUF",
-    "revision": "ccd7aae53bcb1997355c2f094959e72b3642ce17",
-    "license": "Apache-2.0",
+    "repo": "LiquidAI/LFM2.5-VL-450M-GGUF",
+    "revision": "1abed04b6fe71314d8c446a1371c03d7c332266d",
+    "license": "LFM Open License v1.0",
     "files": [
       {
-        "name": "SmolVLM2-500M-Video-Instruct-Q8_0.gguf",
-        "bytes": 436808704,
-        "sha256": "6f67b8036b2469fcd71728702720c6b51aebd759b78137a8120733b4d66438bc"
+        "name": "LFM2.5-VL-450M-Q8_0.gguf",
+        "bytes": 379219104,
+        "sha256": "263aca93039e22140d55e046831c700c796affa8143d7638581c488a30c712bc"
       },
       {
-        "name": "mmproj-SmolVLM2-500M-Video-Instruct-Q8_0.gguf",
-        "bytes": 108785184,
-        "sha256": "921dc7e259f308e5b027111fa185efcbf33db13f6e35749ddf7f5cdb60ef520b"
+        "name": "mmproj-LFM2.5-VL-450m-Q8_0.gguf",
+        "bytes": 102815168,
+        "sha256": "ebfc428baa37efad8bae93864f914b2634a09009f91ad59f974fe1a1565d8561"
       }
     ]
   },
