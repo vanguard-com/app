@@ -26,13 +26,43 @@ export interface Movements {
   smile: number;
   /** How far the 2 mouth corners differ in a smile. */
   half: number;
-  // How closely the whole face matches each look, from 0 to 1. Sad and scared come from their own model.
+  // How closely the whole face matches each look, from 0 to 1. Sad and scared come from their own model,
+  // and both models vote on surprised.
   angry: number;
   disgusted: number;
   scared: number;
   happy: number;
   sad: number;
   surprised: number;
+}
+
+// Bias, then a weight for the log of each looks score and each emotions score. Fitted on the labelled photos in
+// docs/DECISIONS.md, "Both face models vote on surprised".
+const VOTE = {
+  rest: [
+    1.443, 0.012, 0.111, -0.068, 0.003, -0.019, -0.083, 0.064, -0.016, 0.137, -0.055, -0.094, 0.091,
+    0.091, -0.019, -0.042,
+  ],
+  happy: [
+    -1.437, -0.027, -0.052, -0.094, 0.144, -0.083, -0.117, -0.111, -0.037, 0.008, 0.068, -0.072,
+    0.209, -0.098, -0.058, -0.023,
+  ],
+  surprised: [
+    -0.269, 0.012, 0.158, -0.063, -0.079, -0.071, 0.245, -0.043, -0.151, -0.025, -0.203, 0.051,
+    -0.018, -0.059, -0.055, 0.146,
+  ],
+};
+/** How much more both face models together favour surprised than a plain or happy face, from 0 to 1. */
+export function surprisedVote(looks: ArrayLike<number>, emotions: ArrayLike<number>): number {
+  'worklet';
+  const total = (weights: number[]) => {
+    let sum = weights[0];
+    for (let i = 0; i < 7; i++) sum += weights[1 + i] * Math.log(Math.max(looks[i], 1e-3));
+    for (let i = 0; i < 8; i++) sum += weights[8 + i] * Math.log(Math.max(emotions[i], 1e-3));
+    return sum;
+  };
+  const other = Math.max(total(VOTE.rest), total(VOTE.happy));
+  return 1 / (1 + Math.exp(other - total(VOTE.surprised)));
 }
 
 /** The face inside the aligned crop: 184 pixels square, averaged down to 64, from -1 to 1. */
@@ -204,6 +234,11 @@ export function measureMovements(
   const signature: number[] = [];
   for (let i = 0; i < 52; i++) signature.push(scores[i]);
   for (let i = 0; i < 7; i++) signature.push(looks[i]);
-  signature.push(Math.exp(raw[3] - most) / total, Math.exp(raw[6] - most) / total);
-  return { movements: movementsFrom(signature), signature };
+  const emotions: number[] = [];
+  for (let i = 0; i < 8; i++) emotions.push(Math.exp(raw[i] - most) / total);
+  signature.push(emotions[3], emotions[6]);
+  return {
+    movements: { ...movementsFrom(signature), surprised: surprisedVote(looks, emotions) },
+    signature,
+  };
 }

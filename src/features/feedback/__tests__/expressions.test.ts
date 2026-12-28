@@ -12,9 +12,10 @@ import {
   faceCrop,
   looksInput,
   measureMovements,
+  surprisedVote,
   type Movements,
 } from '../faceLandmarker';
-import { MovementTracker, strongestMovement } from '../movements';
+import { MovementTracker, Settler, strongestMovement } from '../movements';
 import { SIGNATURE_LENGTH } from '../teach';
 
 const neutral: Movements = {
@@ -139,7 +140,7 @@ it('passes the ordered XY subset, rejects low confidence and mismatched faces an
     scared: expect.closeTo(2 / 3),
     happy: 0,
     sad: expect.closeTo(1 / 3),
-    surprised: 0.125,
+    surprised: expect.closeTo(surprisedVote(looks, [0, 0, 0, 2 / 3, 0, 0, 1 / 3, 0])),
   });
   const xy = new Float32Array(blends.mock.calls[0][0][0]);
   expect(xy.length).toEqual(292);
@@ -189,7 +190,8 @@ it.each([
 it.each([
   [{ angry: 0.55 }, 'angry', 'You may look angry.'],
   [{ sad: 0.7 }, 'sad', 'You may look sad.'],
-  [{ surprised: 0.3 }, 'surprised', 'You may look surprised.'],
+  [{ surprised: 0.8 }, 'surprised', 'You may look surprised.'],
+  [{ surprised: 0.8, scared: 0.5 }, 'surprised|scared', 'You may look surprised or scared.'],
   [{ browsUp: 0.6, jaw: 0.3 }, 'surprised', 'You may look surprised.'],
   [{ scared: 0.5, surprised: 0.1 }, 'scared', 'You may look scared.'],
   [{ disgusted: 0.15, angry: 0.2 }, 'disgusted', 'You may look disgusted.'],
@@ -226,8 +228,43 @@ it('needs less proof for a look that rises above how the same face usually looks
   for (let i = 0; i < 20; i++) expect(say(0.4, (at += 200))).toBeUndefined();
   expect(say(0.4, (at += 200), 2)).toBeUndefined();
   for (let i = 0; i < 15; i++) say(0.1, (at += 200), 2);
-  for (let i = 0; i < 2; i++) say(0.4, (at += 200), 2);
+  for (let i = 0; i < 4; i++) say(0.4, (at += 200), 2);
   expect(say(0.4, (at += 200), 2)).toBe('sad');
+});
+it('needs 3 of the last 5 readings to agree, and names both looks when it keeps switching', () => {
+  const run = (...readings: Parameters<Settler['update']>[0][]) => {
+    const settler = new Settler();
+    return readings.map((reading) => settler.update(reading));
+  };
+  const none = undefined;
+  expect(run('sad', 'sad', 'sad')).toEqual([none, none, 'sad']);
+  // One odd reading neither shows nor hides a look. Three plain ones clear it.
+  expect(run('sad', 'sad', 'sad', 'angry', none, 'sad').at(-1)).toBe('sad');
+  expect(run(none, none, none, 'sad', none).at(-1)).toBeUndefined();
+  expect(run('sad', 'sad', 'sad', none, none, none).at(-1)).toBeUndefined();
+  expect(run('angry', 'scared', 'angry', 'scared').at(-1)).toBe('angry|scared');
+  expect(run('angry', 'scared', 'angry', 'scared', 'scared').at(-1)).toBe('scared');
+  const seen = {
+    movement: 'angry|scared',
+    eyeContact: true,
+    posture: 'good',
+    smiling: false,
+  } as const;
+  expect(strings.feedback.expression(seen)).toBe('You may look angry or scared.');
+  expect(strings.feedback.expression(seen, 'back')).toBe('This face may look angry or scared.');
+});
+it('lets both face models vote on surprised', () => {
+  const plain = [0, 0, 0, 0, 0, 0, 1],
+    surprised = [0, 0, 0, 0, 0, 1, 0];
+  const plain8 = [0, 0, 0, 0, 0, 1, 0, 0],
+    surprised8 = [0, 0, 0, 0, 0, 0, 0, 1];
+  const both = surprisedVote(surprised, surprised8),
+    one = surprisedVote(surprised, plain8),
+    neither = surprisedVote(plain, plain8);
+  expect(both).toBeGreaterThan(0.69);
+  expect(both).toBeGreaterThan(one);
+  expect(one).toBeGreaterThan(neither);
+  expect(neither).toBeLessThan(0.3);
 });
 it('averages the face down to a 64 pixel square', () => {
   const crop = new Float32Array(256 * 256 * 3);
@@ -249,13 +286,14 @@ it('uses the relaxed face the user taught, resets across subjects and discards i
     tracker.update({ ...neutral, browsDown: brows }, id, at, false, signature(brows), face);
   say(0.65, 200);
   expect(say(0.65, 400)).toBeUndefined();
-  for (const t of [600, 800]) say(0.95, t);
-  expect(say(0.95, 1000)).toBe('browsDown');
-  expect(say(0.65, 1200, 2, null)).toBeUndefined();
-  expect(say(0.65, 1400, 2, null)).toBe('browsDown');
-  expect(say(0.65, 3000, 2, null)).toBeUndefined();
-  tracker.update(undefined, 2, 3200, false);
-  expect(say(0.65, 3400, 2, null)).toBeUndefined();
+  for (const t of [600, 800, 1000, 1200]) say(0.95, t);
+  expect(say(0.95, 1400)).toBe('browsDown');
+  expect(say(0.65, 1600, 2, null)).toBeUndefined();
+  for (const t of [1800, 2000]) expect(say(0.65, t, 2, null)).toBeUndefined();
+  expect(say(0.65, 2200, 2, null)).toBe('browsDown');
+  expect(say(0.65, 4000, 2, null)).toBeUndefined();
+  tracker.update(undefined, 2, 4200, false);
+  expect(say(0.65, 4400, 2, null)).toBeUndefined();
 });
 it('names a subtle look once the user has taught it, but a smile still comes first', () => {
   const signature = (sad: number) => {
@@ -268,8 +306,8 @@ it('names a subtle look once the user has taught it, but a smile still comes fir
     const tracker = new MovementTracker();
     const say = (at: number) =>
       tracker.update({ ...neutral, ...extra }, 1, at, false, signature(0.28), face);
-    say(200);
-    return say(400);
+    for (const t of [200, 400, 600]) say(t);
+    return say(800);
   };
   expect(run(null)).toBeUndefined();
   expect(run(taught)).toBe('sad');

@@ -122,16 +122,15 @@ describe('feedback camera integration', () => {
         jest.advanceTimersByTime(200);
         process(frame);
       });
-    tick();
-    tick();
+    for (let i = 0; i < 4; i++) tick();
     expect(result.current.observation.movement).toBe('wide');
     act(() => result.current.teach());
     expect(result.current.teaching).toBe(strings.feedback.teachSteps.relax);
     detector.detectFaces.mockReturnValue([]);
     tick();
     expect(result.current.observation.movement).toBeUndefined();
-    expect(mesh).toHaveBeenCalledTimes(2);
-    expect(blends).toHaveBeenCalledTimes(2);
+    expect(mesh).toHaveBeenCalledTimes(4);
+    expect(blends).toHaveBeenCalledTimes(4);
     act(() => {
       jest.advanceTimersByTime(20000);
     });
@@ -145,8 +144,38 @@ describe('feedback camera integration', () => {
     expect(result.current.limited).toBe(true);
     expect(result.current.observation.smiling).toBe(false);
     tick();
-    expect(mesh).toHaveBeenCalledTimes(3);
+    expect(mesh).toHaveBeenCalledTimes(5);
     unmount();
+  });
+  it('suggests Teach my face once, on the front camera only', async () => {
+    jest.mocked(loadExpressionModels).mockResolvedValue({
+      mesh: {},
+      blends: {},
+      looks: {},
+      emotions: {},
+    } as unknown as ExpressionModels);
+    useSettings.getState().update({ teachOffered: false, taughtFace: null });
+    jest.mocked(cues.say).mockClear().mockReturnValue(true);
+    const offers = () =>
+      jest.mocked(cues.say).mock.calls.filter(([cue]) => cue.id === 'feedback.teach.offer').length;
+    const open = async (facing: 'front' | 'back') => {
+      const { unmount } = renderHook(() =>
+        useFeedbackCamera(camera, true, facing, { width: 100, height: 100 }),
+      );
+      await act(async () => {
+        jest.advanceTimersByTime(0);
+      });
+      act(() => {
+        jest.advanceTimersByTime(9000);
+      });
+      unmount();
+    };
+    await open('back');
+    expect(offers()).toBe(0);
+    await open('front');
+    await open('front');
+    expect(offers()).toBe(1);
+    jest.mocked(loadExpressionModels).mockImplementation(() => new Promise(() => {}));
   });
   it('teaches each look by voice, saves it, uses it on the front camera only and can stop', async () => {
     const xyz = new Float32Array(1434);
@@ -253,7 +282,7 @@ describe('feedback camera integration', () => {
     const saved = useSettings.getState().taughtFace!;
     expect(Object.keys(saved.looks)).toEqual(['sad', 'scared', 'angry', 'surprised']);
     pose(21, 22, 46);
-    watch(4);
+    watch(6);
     expect(result.current.observation.movement).toBe('scared');
 
     act(() => result.current.teach());
@@ -312,7 +341,7 @@ describe('feedback camera integration', () => {
           landmarks,
         },
       ]);
-    for (let i = 0; i < 3; i++)
+    for (let i = 0; i < 5; i++)
       act(() => {
         jest.advanceTimersByTime(200);
         process({

@@ -1,4 +1,4 @@
-import type { Expression } from './movements';
+import type { Named } from './movements';
 import { FEEDBACK } from './config';
 
 export interface FaceSample {
@@ -19,7 +19,7 @@ export type Posture = 'good' | 'tilted' | 'slouching' | 'unknown';
 export interface FeedbackObservation {
   eyeContact: boolean | null;
   smiling: boolean | null;
-  movement?: Expression;
+  movement?: Named;
   eyesClosed?: boolean;
   oneEyeClosed?: boolean;
   posture: Posture;

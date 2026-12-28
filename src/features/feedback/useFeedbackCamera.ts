@@ -124,6 +124,23 @@ export function useFeedbackCamera(
     // Speech can be off or interrupted.
     setTimeout(listen, 9000);
   }, []);
+  const offer = useSettings((s) => !s.teachOffered && !s.taughtFace) && canTeach;
+  useEffect(() => {
+    if (!offer) return;
+    // Let the mode and the first status be heard first.
+    const timer = setTimeout(() => {
+      if (teacher.current) return;
+      if (
+        cues.say({
+          id: 'feedback.teach.offer',
+          category: 'system',
+          text: strings.feedback.teachOffer,
+        })
+      )
+        useSettings.getState().update({ teachOffered: true });
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, [offer]);
   const teachStep = useRef((_step: 'next' | 'retry' | TeachResult) => {});
   useLayoutEffect(() => {
     teachStep.current = (step) => {
