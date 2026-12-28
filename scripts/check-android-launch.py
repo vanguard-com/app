@@ -93,6 +93,11 @@ def main():
         time.sleep(3)
     else:
         problems.append("camera screen never opened")
+        print(shell("top", "-H", "-b", "-n", "1", "-m", "25", "-p", pid(), check=False), flush=True)
+        # What every thread is waiting for, in case the app hangs instead of crashing.
+        for line in shell("debuggerd", "-b", pid(), check=False).splitlines():
+            if line.startswith('"') or re.match(r"\s+#0\d ", line):
+                print(line[:190])
     first = pid()
     for mode in MODES:
         if problems:
