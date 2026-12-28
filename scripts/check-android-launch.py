@@ -1,0 +1,121 @@
+"""Opens the release APK on an emulator, uses every camera mode and fails if the app crashes or a model does not load.
+
+Usage: python3 scripts/check-android-launch.py app.apk. Run it only on a fresh emulator that nothing else uses.
+"""
+import os, re, subprocess, sys, tempfile, time, xml.etree.ElementTree as ET, zipfile
+
+APP = "com.vanguard.lumi"
+MODES = ("background", "feedback", "lighting", "framing")
+FAILED = re.compile(r"unavailable|check paused|not work", re.I)
+
+
+def adb(*args, check=True):
+    return subprocess.run(["adb", *args], check=check, capture_output=True, text=True, timeout=600).stdout
+
+
+def shell(*args, check=True):
+    return adb("shell", *args, check=check).strip()
+
+
+def nodes():
+    shell("uiautomator", "dump", "/sdcard/ui.xml", check=False)
+    text = shell("cat", "/sdcard/ui.xml", check=False)
+    try:
+        return list(ET.fromstring(text[text.index("<?xml") :]).iter("node"))
+    except (ValueError, ET.ParseError):
+        return []
+
+
+def tap(ids, seen=None):
+    for node in seen if seen is not None else nodes():
+        name = node.get("resource-id", "")
+        if name in ids or name.split("/")[-1] in ids:
+            a, b, c, d = map(int, re.findall(r"\d+", node.get("bounds")))
+            shell("input", "tap", str((a + c) // 2), str((b + d) // 2))
+            return name
+    return None
+
+
+def words(seen):
+    return " | ".join(dict.fromkeys(t for n in seen for t in (n.get("text"), n.get("content-desc")) if t))
+
+
+def pid():
+    return shell("pidof", APP, check=False)
+
+
+def install(apk):
+    adb("install", "-g", apk)
+    if shell("getprop", "ro.product.cpu.abi") != "x86_64":
+        return
+    # The APK holds ARM code only. Unpack it where the emulator's ARM translation looks for it.
+    adb("root")
+    adb("wait-for-device")
+    base = re.search(r"package:(/data/app/\S+)/base\.apk", shell("pm", "path", APP)).group(1)
+    with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(apk) as z:
+        for name in z.namelist():
+            if name.startswith("lib/arm64-v8a/"):
+                with open(os.path.join(folder, os.path.basename(name)), "wb") as out:
+                    out.write(z.read(name))
+        shell("mkdir", "-p", f"{base}/lib/arm64")
+        adb("push", f"{folder}/.", f"{base}/lib/arm64/")
+    shell("restorecon", "-R", f"{base}/lib")
+
+
+def main():
+    problems = []
+    os.makedirs("shots", exist_ok=True)
+
+    def shot(name):
+        with open(f"shots/{name}.png", "wb") as out:
+            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=out, timeout=60)
+
+    install(sys.argv[1])
+    adb("logcat", "-c")
+    shell("am", "start", "-W", "-n", f"{APP}/.MainActivity")
+    steps = {"camera-shutter", "camera-bar", "camera-mode-feedback"}
+    for _ in range(40):
+        seen = nodes()
+        if any(n.get("resource-id") in steps for n in seen):
+            break
+        hit = tap({"tutorial-camera", "permission-next", "tutorial-next", "welcome-next", "welcome-start", "home-camera",
+                   "permission_allow_foreground_only_button", "permission_allow_button", "aerr_wait"}, seen)
+        print("step", hit, "|", words(seen)[:160], flush=True)
+        time.sleep(3)
+    else:
+        problems.append("camera screen never opened")
+    first = pid()
+    for mode in MODES:
+        if problems:
+            break
+        tap({f"camera-mode-{mode}"})
+        text = ""
+        for _ in range(8):
+            time.sleep(5)
+            seen = nodes()
+            text = next((words([n]) for n in seen if n.get("resource-id") == "camera-status"), "") or words(seen)
+            print(mode, pid(), "|", text[:240], flush=True)
+        shot(mode)
+        if pid() != first:
+            problems.append(f"app stopped in {mode}")
+        if FAILED.search(text):
+            problems.append(f"{mode}: {text[:200]}")
+    if not problems:
+        for _ in range(4):
+            for mode in MODES:
+                tap({f"camera-mode-{mode}"})
+        time.sleep(10)
+        if pid() != first:
+            problems.append("app stopped while switching modes quickly")
+    shot("end")
+    with open("shots/logcat.txt", "w") as out:
+        out.write(adb("logcat", "-d", check=False))
+    crash = adb("logcat", "-b", "crash", "-d", check=False)
+    print(crash[-6000:])
+    print("memory", shell("dumpsys", "meminfo", APP, check=False)[-1800:])
+    if problems:
+        sys.exit("FAILED\n" + "\n".join(problems))
+    print("All camera modes opened, models loaded and the app kept running.")
+
+
+main()
