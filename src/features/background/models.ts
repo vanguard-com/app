@@ -205,6 +205,8 @@ export async function installModel(manifest: ModelManifest) {
     check();
     complete = true;
     useModels.setState((s) => ({ installed: { ...s.installed, [manifest.kind]: manifest } }));
+    // Someone who asked for this download wants to use it.
+    useSettings.getState().update({ sceneModel: manifest.kind });
     cues.say({
       id: 'model.installed',
       category: 'system',

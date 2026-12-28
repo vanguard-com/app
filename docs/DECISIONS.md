@@ -713,7 +713,8 @@ scene sits on the camera screen in Background.
 
 - iPhone reads the model inside the app. The runtime needs a real file on Android, so the first description makes one
   copy, which is spoken. This uses the space twice.
-- Gemma stays an optional download of 3.9 GB.
+- Gemma stays an optional download of 3.9 GB. The owner considered removing it and kept it. llumi switches to it after
+  the download, and Use this model only shows when there is another model to switch to.
 - Speed and memory use on phones are not measured.
 
 ## A second face model for sad and scared

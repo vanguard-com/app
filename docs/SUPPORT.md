@@ -41,6 +41,10 @@ on-device speech recognition. In Background, tap **Describe scene** on the camer
 download is needed. On Android the first description takes longer and uses about 550 MB more storage.
 Phones with less than 3 GB of memory use the object list instead.
 
+For more detailed descriptions, phones with at least 8 GB of memory available to apps can download an optional stronger
+model (3.9 GB) in **Settings > More > Scene description models**. Keep llumi open during the download. llumi uses it once
+it is installed. Deleting it brings back the included model.
+
 llumi requires iOS 16.4 or later or a 64-bit ARM device running Android 10 or later.
 Read the [privacy policy](PRIVACY.md) for details on face measurements, SDK diagnostics,
 speech recognition, downloads, storage and sharing.

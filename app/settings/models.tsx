@@ -17,7 +17,7 @@ export default function ModelsScreen() {
           key={model}
           icon="cube-outline"
           label={t.modelNames[model]}
-          hint={t.modelHint}
+          hint={t.modelHints[model]}
           onPress={() => router.push({ pathname: '/settings/scene-model', params: { model } })}
         />
       ))}

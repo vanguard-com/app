@@ -174,14 +174,22 @@ export const en = {
     information: { label: 'App information', hint: 'Privacy and About' },
     models: {
       label: 'Scene description models',
-      hint: 'Included model, and an optional larger one',
+      hint: 'Included model, and an optional stronger one',
     },
-    modelNames: { standard: 'Standard: SmolVLM2 500M', detailed: 'Detailed: Gemma 3n E2B' },
-    modelHint: 'Download or manage this model',
+    modelNames: {
+      standard: 'Standard: SmolVLM2 500M',
+      detailed: 'Detailed, stronger: Gemma 3n E2B',
+    },
+    modelHints: {
+      standard: 'Works without a download',
+      detailed: 'Optional 3.9 gigabyte download for phones with a lot of memory',
+    },
     checking: 'Checking download size.',
-    size: (bytes: number) => `${Math.ceil(bytes / 1000000)} megabytes`,
+    size: (bytes: number) =>
+      bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} gigabyte` : `${Math.ceil(bytes / 1e6)} megabyte`,
     consent: (name: string, size: string) =>
       `${name} is a ${size} download. Photos stay on this phone.`,
+    optional: 'It is optional and describes scenes in more detail. Standard works without it.',
     standardLicense: 'Apache 2.0 licence.',
     gemmaLicense:
       'Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use. Google does not endorse llumi.',
@@ -192,9 +200,10 @@ export const en = {
     },
     downloading: (progress: number) => `Downloading ${progress}%`,
     verifying: 'Checking the download. This can take a few minutes.',
-    installed: 'Model installed.',
+    installed: 'Model installed and in use.',
+    notInUse: 'Installed, not in use.',
     notInstalled: 'Model not installed',
-    selected: 'Selected model',
+    selected: 'In use.',
     select: {
       label: 'Use this model',
       hint: 'Uses this model for scene descriptions',
@@ -205,7 +214,8 @@ export const en = {
     },
     deleted: 'Model deleted',
     wifi: 'Connect to Wi-Fi, or allow mobile data in Download settings.',
-    detailedCapacity: 'Detailed mode is not supported on this phone. Use Standard.',
+    detailedCapacity:
+      'This phone does not have enough memory or storage for the stronger model. Standard still works.',
     capacity: 'Not enough memory or storage for this model.',
     detailedUnsupported: 'Detailed mode is not available yet. Use Standard.',
     catalogFailed: 'Model information is unavailable. Try again later.',
@@ -803,7 +813,7 @@ export const en = {
     voiceCommandsWhileRecording: { label: 'Voice commands while recording' },
     sceneModel: {
       label: 'Scene description model',
-      hint: 'Standard or Detailed',
+      hint: 'Standard, or Detailed if downloaded',
     },
     replayTutorial: { label: 'Replay tutorial', hint: 'Plays the lessons again' },
     reverseSelfie: 'Reverse selfie left and right cues',

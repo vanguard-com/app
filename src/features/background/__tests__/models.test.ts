@@ -101,6 +101,15 @@ it('checks space before downloading and prepares backup exclusion before writing
   expect(inspectSceneModel).toHaveBeenCalledWith(manifest);
   expect(useModels.getState().installed.standard).toEqual(manifest);
 });
+it('uses the stronger model as soon as it is installed, but not after a failed download', async () => {
+  const detailed = { ...manifest, kind: 'detailed' as const };
+  jest.replaceProperty(jest.requireMock('expo-device'), 'totalMemory', 16 * 1024 ** 3);
+  jest.mocked(hashModelFile).mockResolvedValueOnce('f'.repeat(64));
+  await expect(installModel(detailed)).rejects.toThrow('checksum');
+  expect(useSettings.getState().sceneModel).toBe('standard');
+  await installModel(detailed);
+  expect(useSettings.getState().sceneModel).toBe('detailed');
+});
 it('never installs a corrupt file and cleans the partial directory', async () => {
   jest.mocked(hashModelFile).mockResolvedValueOnce('f'.repeat(64));
   await expect(installModel(manifest)).rejects.toThrow('checksum');
