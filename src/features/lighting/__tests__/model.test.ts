@@ -33,6 +33,37 @@ describe('lighting measurements', () => {
         face,
       ).state,
     ).toBe('dark'));
+  it('calls a washed out face or picture too bright, with or without a face', () => {
+    expect(
+      analyseLighting(
+        grid(() => 255),
+        32,
+        face,
+      ).state,
+    ).toBe('tooBright');
+    expect(
+      analyseLighting(
+        grid(() => 255),
+        32,
+        null,
+      ).state,
+    ).toBe('tooBright');
+    expect(
+      analyseLighting(
+        grid((x, y) => (inFace(x, y) ? 254 : 90)),
+        32,
+        face,
+      ).state,
+    ).toBe('tooBright');
+    // A white wall behind a well lit face is fine.
+    expect(
+      analyseLighting(
+        grid((x, y) => (inFace(x, y) ? 215 : 252)),
+        32,
+        face,
+      ).state,
+    ).toBe('good');
+  });
   it('compares background with the face rather than just overall brightness', () => {
     const pixels = grid((x, y) => (inFace(x, y) ? 50 : 200));
     const result = analyseLighting(pixels, 32, face);

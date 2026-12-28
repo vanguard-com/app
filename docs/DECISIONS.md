@@ -518,12 +518,10 @@ Testers rarely use earphones, so a microphone take with a screen reader on now d
 - Everything except Stop is hidden from the reader. Stop keeps one label and state for the whole take
   and has no hint. Flip and status are therefore unreachable by touch with a reader on. Voice
   commands still work if the owner has enabled them while recording.
-- Touching Stop without earphones removes the last second. The native `lumi-video-trim` module copies
-  encoded samples, so quality is unchanged. If it fails, llumi keeps the full clip. Clips under
-  2 seconds, silent clips, and stops by volume key, voice or interruption are never cut.
+- Stop no longer cuts the clip. It used to remove the last second, which could remove real speech.
 
 Notifications read aloud, and Stop being read again when someone touches it to find it, can still be
-heard if they fall outside that last second. Needs phone checks on both platforms.
+heard. Needs phone checks on both platforms.
 
 ### Stronger objects, sad and scared, one camera layout
 
@@ -768,3 +766,72 @@ A tester on an iPhone found surprised hard to detect, angry hard to tell from sc
   switching between 2 looks, llumi names both. Photos cannot measure this; it needs a phone.
 - Teach my face is suggested once, because a person's own examples are the best way to tell angry from scared.
 - The vote needs the emotions model. If that model is removed, go back to the looks model alone with limits 0.2 and 0.18.
+
+## Quick mode switching
+
+A tester's iPhone crashed when he switched camera modes very quickly in 2.2 (16), and Background then stayed on "Live
+object check paused". No crash report arrived, so the cause below comes from reading the code, not from a crash log.
+
+- Every tap rebuilt the camera session and started loading that mode's models again, 27 to 61 MB for objects and 20 MB for
+  faces, while earlier loads were still running. Now one load runs at a time, a late one is reused, and loaded models stay
+  while the camera screen is open.
+- The camera follows the chosen mode at once for one tap, then at most once a second. The button and speech still
+  answer every tap.
+- Leaving Background cleared the failure count, so coming back never reloaded a model that had stopped working. Now llumi
+  reloads it by itself, first after 4 seconds, and tries a lighter model if that fails too.
+
+## Reliability fixes after an outside review
+
+A second review of 2.2 found these faults. Each was checked in the code before it was fixed.
+
+- **Background:** a broken model answer was read as an empty room, and failures slower than 1.5 seconds were ignored. Both now
+  count as failures, so llumi says it is trying again and reloads the model.
+- **Expressions:** an old answer could stay for as long as new readings disagreed. It now goes unless 2 of the last 5
+  readings still support it.
+- **Stop:** pressing Stop while a recording was still starting did nothing. It now cancels and says so. A held volume button cannot
+  cancel, because it repeats.
+- **Lighting:** a washed out face or picture was called good. "Too bright" now needs 40% of the face, or 80% of a picture with
+  no face, to be almost pure white. These limits are untested on phones.
+- **Loading:** objects, faces, posture and scene descriptions share 1 queue, so they never load together.
+- **Recording:** the last second is kept.
+
+### Models tested
+
+MobileFaceNet from OpenCV Zoo (4.8 MB, published 88% on RAF-DB) was compared on our photos, with every model wrongly flagging
+5% of plain faces. It was **not added**.
+
+| Look (photos)  | Small FER | EmotiEffLib | MobileFaceNet, grey |
+| -------------- | --------- | ----------- | ------------------- |
+| Angry (23)     | 52%       | 30%         | 48%                 |
+| Sad (34)       | 21%       | 35%         | 9%                  |
+| Scared (13)    | 38%       | 54%         | 23%                 |
+| Surprised (50) | 54%       | 32%         | 62%                 |
+
+Colour did not help it: 52%, 9%, 23% and 60%.
+
+**EfficientViT B1 and B3** (Apache 2.0, 19 and 159 MB) name doors, windows, stairs and signs, which D-FINE cannot. On labelled ADE20K
+photos, with a region of at least 1% of the photo, they were **not added** because llumi's other objects are wrong only 5% of the time:
+
+| Named  | B1 finds | B1 names one that is absent | B3 finds | B3 names one that is absent |
+| ------ | -------- | --------------------------- | -------- | --------------------------- |
+| Door   | 49%      | 32%                         | 45%      | 29%                         |
+| Stairs | 43%      | 31%                         | 59%      | 17%                         |
+| Window | 74%      | 17%                         | 63%      | 20%                         |
+
+B1 was run on 283 photos and B3 on 135. Stricter limits lowered the errors but missed most doors and stairs.
+
+**LFM2.5-VL 450M** by Liquid AI **replaces SmolVLM2 500M** for scene descriptions. Both got the same question on 20 photos
+that were not used to write it, through `llama.node`, the desktop version of our phone runtime:
+
+| Model          | Size   | Listed objects named correctly | Absent from the labels | Time per photo, 2 server threads |
+| -------------- | ------ | ------------------------------ | ---------------------- | -------------------------------- |
+| SmolVLM2 500M  | 546 MB | 22                             | 3                      | 50 s                             |
+| LFM2.5-VL 450M | 482 MB | 33                             | 1                      | 32 s                             |
+
+- The old question made LFM2.5-VL list coordinates and numbers, so the question is new. Such an answer is now rejected and
+  llumi reads its measured object list instead.
+- The smaller Q4_0 file named 8 absent objects on 30 photos against 2 for Q8_0, so Q8_0 is used.
+- The licence allows free use, and commercial use by companies under $10 million a year in revenue. Its text is in
+  `assets/models/LICENSE-LFM2.5.txt`.
+- Android deletes the old model's copy the first time a description is asked for.
+- Speed, memory and quality on phones are not measured.

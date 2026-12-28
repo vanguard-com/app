@@ -3,7 +3,7 @@ import { useVideoOutput, type Recorder } from 'react-native-vision-camera';
 import { cues, waitForPreviewAudio } from '@/cues';
 import { useSession } from '@/store/sessionStore';
 import { useSettings } from '@/store/settingsStore';
-import { deleteRecording, keepRecording, saveToPhotos, trimRecording } from '../files';
+import { deleteRecording, keepRecording, saveToPhotos } from '../files';
 import { useRecorder, type RecorderCallbacks } from '../useRecorder';
 
 jest.mock('@/cues', () => ({
@@ -17,7 +17,6 @@ jest.mock('../files', () => ({
   keepRecording: jest.fn(() => 'file:///documents/clip.mp4'),
   saveToPhotos: jest.fn(async () => 'saved'),
   deleteRecording: jest.fn(),
-  trimRecording: jest.fn(async () => true),
 }));
 
 function deferred<T>() {
@@ -375,59 +374,51 @@ it('prevents another start until native cancellation has resolved', async () => 
   expect(callbacks.onStarted).not.toHaveBeenCalled();
 });
 
-describe('cutting the screen reader off the end', () => {
-  const state = (screenReaderOn: boolean, earphonesConnected = false) =>
-    jest.mocked(cues.getState).mockReturnValue({
-      screenReaderOn,
-      earphonesConnected,
-    } as ReturnType<typeof cues.getState>);
-  afterEach(() => state(false));
-  async function take({ mic = true, ms = 5000, touched = true } = {}) {
-    const { result } = mount(mic);
-    let start!: Promise<void>;
-    act(() => {
-      start = result.current.start();
-    });
-    await act(async () => {
-      result.current.onConfigured();
-      await start;
-    });
-    act(() => jest.advanceTimersByTime(ms));
-    await act(async () => {
-      await result.current.stop(touched);
-    });
-    await act(async () => {
-      finished('/temporary/clip.mp4');
-    });
-    return useSession.getState().lastRecording;
-  }
-  it('removes 1 second before a touched Stop, before saving to Photos', async () => {
-    state(true);
-    expect((await take())?.durationMs).toBe(4000);
-    expect(trimRecording).toHaveBeenCalledWith('file:///documents/clip.mp4', 4000);
-    expect(jest.mocked(trimRecording).mock.invocationCallOrder[0]).toBeLessThan(
-      jest.mocked(saveToPhotos).mock.invocationCallOrder[0],
-    );
+it('keeps every second of a clip stopped with a screen reader on', async () => {
+  const { result } = mount();
+  await act(async () => {
+    await result.current.start();
   });
-  it.each([
-    ['no screen reader', false, false, {}],
-    ['earphones', true, true, {}],
-    ['a volume key or voice stop', true, false, { touched: false }],
-    ['a silent clip', true, false, { mic: false }],
-    ['a very short clip', true, false, { ms: 1500 }],
-  ])('keeps the whole clip with %s', async (_name, reader, earphones, options) => {
-    state(reader, earphones);
-    const clip = await take(options);
-    expect(clip?.durationMs).toBe('ms' in options ? 1500 : 5000);
-    expect(trimRecording).not.toHaveBeenCalled();
+  act(() => jest.advanceTimersByTime(5000));
+  await act(async () => {
+    await result.current.stop();
   });
-  it('saves the full clip if trimming fails', async () => {
-    state(true);
-    jest.mocked(trimRecording).mockResolvedValueOnce(false);
-    expect((await take())?.durationMs).toBe(5000);
-    expect(saveToPhotos).toHaveBeenCalledTimes(1);
-    expect(callbacks.onError).not.toHaveBeenCalled();
+  await act(async () => {
+    finished('/temporary/clip.mp4');
   });
+  expect(useSession.getState().lastRecording?.durationMs).toBe(5000);
+});
+it('cancels a recording that is still starting when Stop is pressed, and can record again', async () => {
+  const onCancelled = jest.fn();
+  callbacks.onCancelled = onCancelled;
+  const { result } = mount(true);
+  let start!: Promise<void>;
+  act(() => {
+    start = result.current.start();
+  });
+  expect(useSession.getState().recordingPhase).toBe('starting');
+  await act(async () => {
+    result.current.cancelStart();
+    result.current.cancelStart();
+    jest.advanceTimersByTime(4000);
+    await start;
+  });
+  expect(create).not.toHaveBeenCalled();
+  expect(onCancelled).toHaveBeenCalledTimes(1);
+  expect(callbacks.onStarted).not.toHaveBeenCalled();
+  expect(useSession.getState().recordingPhase).toBe('idle');
+  let again!: Promise<void>;
+  act(() => {
+    again = result.current.start();
+  });
+  await act(async () => {
+    result.current.onConfigured();
+    await again;
+  });
+  expect(callbacks.onStarted).toHaveBeenCalledTimes(1);
+  // Too late to cancel once recording runs.
+  act(() => result.current.cancelStart());
+  expect(useSession.getState().recordingPhase).toBe('recording');
 });
 
 it('leaves Photos alone unless automatic saving is on', async () => {

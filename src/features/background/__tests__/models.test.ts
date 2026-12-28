@@ -34,7 +34,7 @@ jest.mock('expo-file-system/legacy', () => ({
 }));
 const manifest: ModelManifest = {
   kind: 'standard',
-  repo: 'ggml-org/SmolVLM2-500M-Video-Instruct-GGUF',
+  repo: 'LiquidAI/LFM2.5-VL-450M-GGUF',
   revision: 'b'.repeat(40),
   bytes: 2000,
   files: [

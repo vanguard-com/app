@@ -9,6 +9,14 @@ import { isBundled, modelDirectory, readsFromApp } from './modelStore';
 export async function unpackSceneModel(manifest: ModelManifest, check: () => void) {
   if (!isBundled(manifest.kind) || readsFromApp(manifest.kind)) return;
   const dir = modelDirectory(manifest.kind);
+  // An update can bring a different model. The old copy takes up hundreds of MB and is never read again.
+  const wanted = new Set<string>(manifest.files.map((file) => file.name));
+  const present = (await FileSystem.getInfoAsync(dir)).exists
+    ? await FileSystem.readDirectoryAsync(dir)
+    : [];
+  for (const name of present)
+    if (/\.gguf(\.part)?$/.test(name) && !wanted.has(name))
+      await FileSystem.deleteAsync(`${dir}${name}`, { idempotent: true });
   const missing = [];
   for (const file of manifest.files) {
     const info = await FileSystem.getInfoAsync(`${dir}${file.name}`);

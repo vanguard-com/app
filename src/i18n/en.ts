@@ -43,6 +43,7 @@ function expressionText(value: FeedbackObservation, facing: Facing = 'front') {
 // On the back camera the person holding the phone moves, not the person in the picture.
 const backLighting = {
   dark: 'Lighting too dark. Move closer to a light.',
+  tooBright: 'The light on the person is too bright. Move them away from it.',
   backlit: 'Bright light behind the person. Move so the light is behind you.',
   shadowLeft: 'Shadow on the left side of the face. Move so light falls on both sides.',
   shadowRight: 'Shadow on the right side of the face. Move so light falls on both sides.',
@@ -163,7 +164,7 @@ export const en = {
       brightBack: 'Bright area behind the person, possibly a window. Try moving to the side.',
       clutter: 'Several objects are close to the face in the picture. Check for distractions.',
     },
-    unavailable: 'Live object check paused. Switch modes and back to retry. You can still record.',
+    unavailable: 'Live object check paused. Trying again. You can still record.',
     describe: {
       label: 'Describe scene',
       text: 'Describe',
@@ -182,7 +183,7 @@ export const en = {
       hint: 'Included model, and an optional stronger one',
     },
     modelNames: {
-      standard: 'Standard: SmolVLM2 500M',
+      standard: 'Standard: LFM2.5-VL 450M',
       detailed: 'Detailed, stronger: Gemma 3n E2B',
     },
     modelHints: {
@@ -195,7 +196,7 @@ export const en = {
     consent: (name: string, size: string) =>
       `${name} is a ${size} download. Photos stay on this phone.`,
     optional: 'It is optional and describes scenes in more detail. Standard works without it.',
-    standardLicense: 'Apache 2.0 licence.',
+    standardLicense: 'LFM Open License v1.0, by Liquid AI.',
     gemmaLicense:
       'Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use. Google does not endorse llumi.',
     licence: { label: 'Licence', hint: 'Opens in your browser' },
@@ -348,6 +349,7 @@ export const en = {
     flip: { label: 'Flip camera', hint: 'Front or back camera' },
     facing: { front: 'Front camera', back: 'Back camera' },
     recordingStarted: 'Recording',
+    recordingCancelled: 'Recording cancelled',
     recordingStopped: 'Stopped',
     elapsed: (duration: string) => duration,
     timerLabel: (duration: string) => `Recording, ${duration}`,
@@ -574,6 +576,7 @@ export const en = {
       unavailable: 'Lighting guidance is unavailable. You can still record.',
       needsFace: 'Face not found. Checking overall brightness.',
       dark: 'Lighting too dark. Move towards a light.',
+      tooBright: 'Too bright. Turn or move away from the light.',
       backlit: 'Light behind you. Turn to face the light.',
       shadowLeft: 'Shadow on the left side of your preview. Turn slightly right.',
       shadowRight: 'Shadow on the right side of your preview. Turn slightly left.',
@@ -843,7 +846,7 @@ export const en = {
     aboutBody:
       'llumi analyses video on your phone. Face detection by Google ML Kit may send usage data to Google. Spoken commands may use Apple or Google speech services. Optional model downloads come from Hugging Face. See the Privacy policy for details.',
     licences:
-      'Licences: MoveNet Lightning, D-FINE, EfficientDet-Lite2 and SmolVLM2 under Apache 2.0. EmotiEffLib code by Sber AI Lab under Apache 2.0, its expression model trained on AffectNet for non-commercial use. FER by Justin Shenk under MIT. Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use at ai.google.dev/gemma/terms. Google does not endorse llumi.',
+      'Licences: MoveNet Lightning, D-FINE and EfficientDet-Lite2 under Apache 2.0. LFM2.5-VL by Liquid AI under the LFM Open License v1.0. EmotiEffLib code by Sber AI Lab under Apache 2.0, its expression model trained on AffectNet for non-commercial use. FER by Justin Shenk under MIT. Gemma 3n, converted by shreyashmakadia, under the Gemma Terms of Use at ai.google.dev/gemma/terms. Google does not endorse llumi.',
     debugEnabled: 'Debug overlay on',
     debugDisabled: 'Debug overlay off',
   },

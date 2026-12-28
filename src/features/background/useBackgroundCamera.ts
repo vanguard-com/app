@@ -36,10 +36,14 @@ import {
   type ObjectModelKind,
   type TrackedObject,
 } from './model';
+import { ModelSlot } from './modelSlot';
 import { loadObjectResources } from './resources';
 
 const WARNING_IDS = ['background.bright', 'background.person', 'background.clutter'];
 const RESOLUTION = { width: 640, height: 480 };
+const RETRY_MS = 4000,
+  MAX_RETRY_MS = 30_000;
+type ObjectResources = Awaited<ReturnType<typeof loadObjectResources>>;
 // Remembered until the app closes, so each phone is measured once. Small answers quickly on any recent
 // phone. Phones that run it fast enough then move up to large, which finds more.
 let phoneModel: ObjectModelKind = 'small';
@@ -76,9 +80,18 @@ export function useBackgroundCamera(
   framing: boolean,
   onLighting?: (result: LightingResult, at: number) => void,
 ) {
-  const [resources, setResources] = useState<Awaited<
-    ReturnType<typeof loadObjectResources>
-  > | null>(null);
+  const [resources, setResources] = useState<ObjectResources | null>(null);
+  const [slot] = useState(
+    () =>
+      new ModelSlot<ObjectResources>((value) => {
+        value.model.dispose();
+        value.resizer?.dispose();
+      }),
+  );
+  const [attempt, setAttempt] = useState(0);
+  // The loaded model kept failing, so it must be loaded again.
+  const broken = useRef(false),
+    retries = useRef(0);
   const [wanted, setWanted] = useState<ObjectModelKind>(phoneModel);
   const running = useRef<ObjectModelKind | null>(null);
   const slowChecks = useRef(0),
@@ -122,22 +135,25 @@ export function useBackgroundCamera(
   );
   useEffect(() => {
     // Coming back to this mode reuses the loaded model, unless it stopped working.
-    if (!analyseScene || (running.current === wanted && consecutiveFailures.current < 3)) return;
+    if (!analyseScene || (running.current === wanted && !broken.current)) return;
     let abandoned = false;
     let timer: ReturnType<typeof setTimeout>;
     const load = (retry: boolean) => {
       // Keep checking with the current model while another one loads.
       if (!running.current) setStatus('loading');
-      loadObjectResources(wanted)
+      slot
+        .take(
+          () => loadObjectResources(wanted),
+          () => !abandoned,
+          (spare) => spare.kind === wanted,
+        )
         .then((value) => {
-          if (abandoned) {
-            value.model.dispose();
-            value.resizer?.dispose();
-          } else {
+          if (value && !abandoned) {
             // A model that did not load is not tried again until the app reopens.
             if (wanted === 'large' && value.kind !== 'large') largeTooHeavy = true;
             phoneModel = value.kind;
             running.current = value.kind;
+            broken.current = false;
             slowChecks.current = quickChecks.current = consecutiveFailures.current = 0;
             earlyChecks.set(2);
             setWanted(value.kind);
@@ -148,7 +164,7 @@ export function useBackgroundCamera(
         .catch(() => {
           if (abandoned) return;
           if (retry) timer = setTimeout(() => load(false), 1500);
-          else if (!running.current) setStatus('unavailable');
+          else if (!running.current || broken.current) setStatus('unavailable');
         });
     };
     timer = setTimeout(() => load(true), 0);
@@ -156,7 +172,28 @@ export function useBackgroundCamera(
       abandoned = true;
       clearTimeout(timer);
     };
-  }, [analyseScene, wanted, earlyChecks]);
+  }, [analyseScene, wanted, attempt, slot, earlyChecks]);
+  useEffect(() => {
+    slot.open();
+    return () => slot.close();
+  }, [slot]);
+  useEffect(() => {
+    if (!analyseScene || status !== 'unavailable') return;
+    // Try again without asking for a tap, less often each time.
+    const timer = setTimeout(
+      () => {
+        const lighter = LIGHTER_MODEL[wanted];
+        if (++retries.current > 1 && lighter) {
+          if (wanted === 'large') largeTooHeavy = true;
+          phoneModel = lighter;
+          setWanted(lighter);
+        }
+        setAttempt((value) => value + 1);
+      },
+      Math.min(MAX_RETRY_MS, RETRY_MS * 2 ** retries.current),
+    );
+    return () => clearTimeout(timer);
+  }, [analyseScene, status, wanted, attempt]);
   const receive = useCallback(
     (
       faces: FacePacket[],
@@ -207,7 +244,8 @@ export function useBackgroundCamera(
       latest.current.onLighting?.(light, at);
       if (detections === null) return;
       // Only a completed object inference may clear a failure or publish an empty list.
-      consecutiveFailures.current = 0;
+      consecutiveFailures.current = retries.current = 0;
+      broken.current = false;
       setStatus('ready');
       const mapped: Detection[] = [];
       for (const d of detections) {
@@ -264,16 +302,13 @@ export function useBackgroundCamera(
   );
   const failed = useCallback((generation: number, at: number) => {
     const view = latest.current;
-    if (
-      !view.active ||
-      view.framing ||
-      generation !== expected.current ||
-      at <= lastPacket.current ||
-      Date.now() - at > 1500
-    )
+    if (!view.active || view.framing || generation !== expected.current || at <= lastPacket.current)
       return;
     // Background inference runs at 1 Hz. Don't interrupt a fresh result for a single dropped frame.
-    if (++consecutiveFailures.current >= 3) setStatus('unavailable');
+    if (++consecutiveFailures.current >= 3) {
+      broken.current = true;
+      setStatus('unavailable');
+    }
   }, []);
   const onFrame = useCallback(
     (frame: Frame) => {

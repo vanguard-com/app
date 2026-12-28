@@ -4,6 +4,10 @@ export const LIGHTING = {
   staleMs: 1500,
   settleMs: 1000,
   dark: 60,
+  // Detail is lost once this much of the face, or of a picture without one, is almost pure white.
+  white: 250,
+  whiteFaceShare: 0.4,
+  whitePictureShare: 0.8,
   // Even very dark skin measures brighter than this in usable light.
   darkestFace: 35,
   // A moderate difference counts only with a near-white light source behind the face.

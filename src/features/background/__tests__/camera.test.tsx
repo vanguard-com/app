@@ -316,3 +316,73 @@ it('retries transient model loading errors and does not mistake them for an empt
   expect(result.current.summary()).toContain('bottle');
   unmount();
 });
+it('loads the model again by itself when it keeps failing', async () => {
+  const bad = resources(),
+    good = resources();
+  bad.model.runSync.mockImplementation(() => {
+    throw new Error('model stopped');
+  });
+  const { result, unmount } = await startBackground(bad);
+  jest
+    .mocked(loadObjectResources)
+    .mockResolvedValue(good as unknown as Awaited<ReturnType<typeof loadObjectResources>>);
+  for (let i = 0; i < 3; i++) nextFrame();
+  expect(result.current.summary()).toContain('Trying again');
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(4100);
+  });
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(10);
+  });
+  expect(loadObjectResources).toHaveBeenCalledTimes(2);
+  nextFrame();
+  nextFrame();
+  expect(result.current.summary()).toContain('bottle');
+  unmount();
+});
+it('does not start a new load on every quick switch', async () => {
+  const native = resources();
+  const loader = jest.mocked(loadObjectResources);
+  let finish = (_value: Awaited<ReturnType<typeof loadObjectResources>>) => {};
+  loader.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+  const hook = renderHook(
+    ({ active }: { active: boolean }) =>
+      useBackgroundCamera(camera, active, 'front', { width: 300, height: 300 }, jest.fn(), false),
+    { initialProps: { active: true } },
+  );
+  for (let i = 0; i < 11; i++) {
+    hook.rerender({ active: i % 2 === 1 });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(50);
+    });
+  }
+  hook.rerender({ active: true });
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(50);
+  });
+  expect(loader).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    finish(native as unknown as Awaited<ReturnType<typeof loadObjectResources>>);
+    await jest.advanceTimersByTimeAsync(0);
+  });
+  expect(loader).toHaveBeenCalledTimes(1);
+  expect(native.model.dispose).not.toHaveBeenCalled();
+  nextFrame();
+  nextFrame();
+  expect(hook.result.current.summary()).toContain('bottle');
+  hook.unmount();
+});
+
+it('reports a broken or slow failing model instead of an empty room', async () => {
+  const native = resources();
+  const { result, unmount } = await startBackground(native);
+  native.model.runSync.mockImplementation(() => {
+    // An overloaded phone can take seconds before it fails.
+    jest.setSystemTime(Date.now() + 2500);
+    return [];
+  });
+  for (let i = 0; i < 3; i++) nextFrame();
+  expect(result.current.status).toBe('unavailable');
+  expect(result.current.summary()).toContain('Trying again');
+  unmount();
+});

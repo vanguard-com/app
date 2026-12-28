@@ -18,6 +18,7 @@ jest.mock('expo-file-system/legacy', () => ({
   bundleDirectory: 'file:///llumi.app/',
   getFreeDiskStorageAsync: jest.fn(async () => 10e9),
   getInfoAsync: jest.fn(async () => ({ exists: false })),
+  readDirectoryAsync: jest.fn(async () => []),
   deleteAsync: jest.fn(async () => {}),
   copyAsync: jest.fn(async () => {}),
   moveAsync: jest.fn(async () => {}),
@@ -78,12 +79,24 @@ it('copies the model once on Android, says so, and reuses the copy', async () =>
       ({
         exists: true,
         isDirectory: false,
-        size: manifest.files.find((file) => uri.endsWith(`/${file.name}`))!.bytes,
+        size: manifest.files.find((file) => uri.endsWith(`/${file.name}`))?.bytes,
       }) as FS.FileInfo,
   );
   await unpackSceneModel(manifest, check);
   expect(FS.copyAsync).not.toHaveBeenCalled();
   jest.mocked(FS.getInfoAsync).mockResolvedValue({ exists: false } as FS.FileInfo);
+});
+it('frees the space of the model an earlier version used', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const manifest = await standard();
+  jest.mocked(FS.getInfoAsync).mockResolvedValueOnce({ exists: true } as FS.FileInfo);
+  jest
+    .mocked(FS.readDirectoryAsync)
+    .mockResolvedValueOnce([names[0], 'SmolVLM2-500M-Video-Instruct-Q8_0.gguf', 'ready.json']);
+  await unpackSceneModel(manifest, check);
+  expect(jest.mocked(FS.deleteAsync).mock.calls.map(([uri]) => uri)).toEqual([
+    'file:///docs/scene-models/standard/SmolVLM2-500M-Video-Instruct-Q8_0.gguf',
+  ]);
 });
 it('removes a damaged Android copy but never touches the iPhone app', async () => {
   jest.replaceProperty(Platform, 'OS', 'ios');
