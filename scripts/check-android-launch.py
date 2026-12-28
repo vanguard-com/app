@@ -132,8 +132,8 @@ def main():
     with open("shots/logcat.txt", "w") as out:
         out.write(adb("logcat", "-d", check=False))
     lines = open("shots/logcat.txt", errors="replace").read().splitlines()
-    mine = re.compile(rf"^\S+ \S+ +{first or '-'} +\d+ [IWEF] |lowmemorykiller|has died|am_crash|ANR in|{APP}.*(kill|crash)", re.I)
-    print("\n".join(line[:260] for line in lines if mine.search(line) and "ViewManager" not in line)[-16000:])
+    mine = re.compile(rf"^\S+ \S+ +{first or '-'} +\d+ [IWEF] |lowmemorykiller|has died|am_crash|ANR in|{APP}.*(kill|crash)|TRACE", re.I)
+    print("\n".join(line[:900] for line in lines if mine.search(line) and "ViewManager" not in line)[-16000:])
     crash = adb("logcat", "-b", "crash", "-d", check=False)
     print(crash[-6000:])
     print("memory", shell("dumpsys", "meminfo", APP, check=False)[-1800:])

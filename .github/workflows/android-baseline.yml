@@ -19,6 +19,26 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download 52405537651 --name lumi-ab63f96-apk && mv lumi-ab63f96.apk lumi-latest.apk
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Trace the JavaScript only
+        run: |
+          npm ci --no-audit --no-fund
+          python3 scripts/trace-js.py
+          mkdir -p /tmp/b/assets /tmp/res
+          EXPO_NO_TELEMETRY=1 NODE_ENV=production npx expo export:embed --platform android --dev false --minify false --reset-cache --bundle-output /tmp/b/plain.js --assets-dest /tmp/res --entry-file node_modules/expo-router/entry.js
+          H=$(find node_modules -path '*linux64-bin/hermesc' | head -1); chmod +x "$H"
+          "$H" -emit-binary -O -w -out /tmp/b/assets/index.android.bundle /tmp/b/plain.js
+          cd /tmp/b
+          zip -q -d "$GITHUB_WORKSPACE/lumi-latest.apk" 'META-INF/*.RSA' 'META-INF/*.SF' 'META-INF/MANIFEST.MF' || true
+          zip -q -0 "$GITHUB_WORKSPACE/lumi-latest.apk" assets/index.android.bundle
+          cd "$GITHUB_WORKSPACE"
+          T=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$T/zipalign" -f -P 16 4 lumi-latest.apk a.apk && mv a.apk lumi-latest.apk
+          keytool -genkeypair -keystore k.jks -storepass android -keypass android -alias k -keyalg RSA -validity 30 -dname CN=test
+          "$T/apksigner" sign --ks k.jks --ks-pass pass:android lumi-latest.apk
       - run: pip install uiautomator2 pillow # tap report
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
