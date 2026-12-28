@@ -32,7 +32,7 @@ for key in ['NSCameraUsageDescription', 'NSMicrophoneUsageDescription',
     assert len(plist[key]) > 10, key
 assert (app / 'main.jsbundle').is_file(), 'Release JavaScript bundle missing'
 models = json.loads(pathlib.Path('assets/models/mediapipe.json').read_text())
-for name in ('dfine-l', 'dfine-s', 'face-looks', 'face-emotions'):
+for name in ('dfine-l', 'dfine-s', 'dfine-rooms', 'face-looks', 'face-emotions'):
     models['files'].append({'name': f'{name}.tflite',
                             **json.loads(pathlib.Path(f'assets/models/{name}.json').read_text())})
 scene = json.loads(pathlib.Path('assets/models/scene-models.json').read_text())['standard']

@@ -21,7 +21,7 @@ describe('framing geometry', () => {
   it('fits the entire box inside the safe zone', () => {
     expect(analyseBox(centered, false).state).toBe('good');
     expect(analyseBox({ ...centered, x: 0.02 }, false).state).toBe('left');
-    expect(analyseBox({ x: 0.1, y: 0.1, width: 0.8, height: 0.8 }, false).state).toBe('good');
+    expect(analyseBox({ x: 0.2, y: 0.12, width: 0.58, height: 0.76 }, false).state).toBe('good');
   });
   it.each([false, true])('supports explicit horizontal reversal=%s', (mirrored) => {
     const r = analyseBox({ ...centered, x: 0.75 }, mirrored);
@@ -49,6 +49,14 @@ describe('framing geometry', () => {
   it('asks for distance changes rather than chasing an impossible safe-zone fit', () => {
     expect(analyseBox({ x: 0.05, y: 0.1, width: 0.9, height: 0.8 }, false).state).toBe('back');
     expect(analyseBox({ x: 0.45, y: 0.45, width: 0.1, height: 0.1 }, false).state).toBe('closer');
+  });
+  it('asks for more distance first when a large face is also off to one side', () => {
+    // A tester's selfie: the face filled 3 quarters of the width and touched the right edge.
+    const face = { x: 0.24, y: 0.31, width: 0.76, height: 0.5 };
+    expect(analyseBox(face, false)).toMatchObject({ state: 'back', status: 'problem', pan: 0 });
+    const close = { position: 'free', size: 'close' } as const;
+    expect(analyseBox(face, false, 0.8, false, close).state).toBe('right');
+    expect(analyseBox({ ...face, x: 0.7, width: 0.35 }, false).state).toBe('right');
   });
   it('has an exit tolerance but requires a strict initial fit', () => {
     const b = { ...centered, x: 0.09 };
@@ -167,12 +175,13 @@ it('prioritises an offscreen side over tilt and respects selfie calibration', ()
   expect(analyseBox(corner, true).state).toBe('right');
   expect(analyseBox({ ...corner, x: 0.35 }, false).state).toBe('up');
 });
-// A cut side always comes before a cut top or bottom, then distance, then centring.
+// A face too big to fit comes first, then a cut side, a cut top or bottom, distance and centring.
 it.each([
   ['left ear cut, face high', { x: 0.03, y: 0.02, width: 0.4, height: 0.4 }, 'left'],
   ['left cut and top cut', { x: 0.02, y: 0, width: 0.4, height: 0.4 }, 'left'],
   ['right ear cut, face low', { x: 0.58, y: 0.7, width: 0.4, height: 0.3 }, 'right'],
-  ['big face cut on 1 side', { x: 0, y: 0.05, width: 0.85, height: 0.85 }, 'left'],
+  ['big face cut on 1 side', { x: 0, y: 0.05, width: 0.85, height: 0.85 }, 'back'],
+  ['face that fits, cut on 1 side', { x: 0, y: 0.2, width: 0.5, height: 0.4 }, 'left'],
   ['big face cut on both sides', { x: 0.02, y: 0.1, width: 0.95, height: 0.7 }, 'back'],
   ['top cut, slightly off centre', { x: 0.05, y: 0, width: 0.4, height: 0.4 }, 'up'],
   ['bottom cut', { x: 0.3, y: 0.62, width: 0.4, height: 0.38 }, 'down'],

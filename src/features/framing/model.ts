@@ -42,6 +42,9 @@ const EAR = 0.08,
   FOREHEAD = 0.08,
   CHIN = 0.03,
   CUT = 0.005;
+/** Largest face, in picture widths and heights, that still leaves room for hair, ears and shoulders. */
+const ROOMY_WIDTH = 0.6,
+  ROOMY_HEIGHT = 0.8;
 
 export function validBox(b: Box): boolean {
   return [b.x, b.y, b.width, b.height].every(Number.isFinite) && b.width > 0 && b.height > 0;
@@ -126,10 +129,14 @@ export function analyseBox(
     positioned ? 0 : Math.abs(offset) - band,
   );
   const sideways = (left: boolean) => (left !== reverseHorizontal ? 'left' : 'right');
-  // One order, always: a cut side, then a cut top or bottom, then distance, then centring with
+  const crowded =
+    shot.size !== 'close' && (w > ROOMY_WIDTH + tolerance || h > ROOMY_HEIGHT + tolerance);
+  // A face that fills the picture comes first, because no sideways move can fit it in.
+  // Then one order, always: a cut side, then a cut top or bottom, then distance, then centring with
   // sideways first. Someone who cannot see the picture never hears up or down before the side is in.
   let state: FramingState;
-  if (cut('left', 'right')) state = sideways(true);
+  if (crowded) state = 'back';
+  else if (cut('left', 'right')) state = sideways(true);
   else if (cut('right', 'left')) state = sideways(false);
   else if (cut('top', 'bottom')) state = 'up';
   else if (cut('bottom', 'top')) state = 'down';

@@ -111,15 +111,17 @@ describe('large text and short camera layouts', () => {
     { width: 390, height: 844, scale: 3, fontScale: 1 },
     { width: 320, height: 568, scale: 2, fontScale: 1 },
     { width: 375, height: 667, scale: 2, fontScale: 2.5 },
+    { width: 375, height: 812, scale: 2, fontScale: 1.25 },
+    { width: 320, height: 693, scale: 2, fontScale: 1.35 },
     { width: 812, height: 375, scale: 2, fontScale: 1 },
-  ])('keeps all controls scrollable without adding an analysis output: %j', async (size) => {
+  ])('keeps all controls in view without adding an analysis output: %j', async (size) => {
     jest
       .spyOn(jest.requireActual<typeof Native>('react-native'), 'useWindowDimensions')
       .mockReturnValue(size);
     useSettings.getState().update({ onboardingComplete: true });
     renderRouter('./app', { initialUrl: '/camera' });
     await act(async () => {});
-    expect(screen.getByTestId('camera-scroll-controls')).toBeTruthy();
+    expect(screen.getByTestId('camera-bar')).toBeTruthy();
     const rail = within(screen.getByTestId('camera-toolbar'));
     // Every phone gets the same bottom bar and shutter row.
     expect(rail.getByTestId('camera-shutter')).toBeTruthy();
@@ -128,14 +130,15 @@ describe('large text and short camera layouts', () => {
       (m) => Native.StyleSheet.flatten(rail.getByTestId('camera-mode-' + m).props.style).width,
     );
     expect(new Set(widths).size).toBe(1);
-    // At normal text size all 4 fit without scrolling on current phones.
-    if (size.fontScale === 1 && size.width >= 375)
-      expect(widths[0] * 4 + 12).toBeLessThanOrEqual(size.width - 16);
+    // Nothing hides past the edge. Large text makes 2 rows of 2.
+    const perRow = size.fontScale > 1.3 ? 2 : 4;
+    expect(widths[0] * perRow + 2 * (perRow - 1) + 8).toBeLessThanOrEqual(size.width - 16);
+    expect(widths[0]).toBeGreaterThanOrEqual(72);
     for (const name of ['background', 'lighting', 'framing', 'feedback']) {
       fireEvent.press(rail.getByTestId('camera-mode-' + name));
       expect(useSession.getState().mode).toBe(name);
-      const strip = screen.getByTestId('camera-scroll-controls');
-      expect(strip.props.horizontal).toBe(true);
+      const strip = screen.getByTestId('camera-bar');
+      expect(strip.props.style).toMatchObject({ flexWrap: 'wrap' });
       const actions = within(strip)
         .getAllByRole('button')
         .map((item) => item.props.testID);
@@ -179,9 +182,7 @@ describe('large text and short camera layouts', () => {
       expect(screen.queryAllByTestId('camera-describe')).toHaveLength(
         name === 'background' ? 1 : 0,
       );
-      expect(
-        within(screen.getByTestId('camera-scroll-controls')).queryByTestId('camera-record'),
-      ).toBeNull();
+      expect(within(screen.getByTestId('camera-bar')).queryByTestId('camera-record')).toBeNull();
       expect(
         screen.getByTestId('vision-camera', { includeHiddenElements: true }).props.outputs,
       ).toHaveLength(2);

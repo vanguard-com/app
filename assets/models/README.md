@@ -23,6 +23,8 @@ ML Kit supplies eye and nose positions for an aligned 256-pixel crop. The existi
 
 ## D-FINE large and small
 
+`dfine-rooms.tflite` (28 MB, Apache 2.0) is the small model with 365 types. Background uses 15 of them for furniture and decor. See `docs/DECISIONS.md`.
+
 Background uses `dfine-l.tflite` (61 MB, Apache 2.0) on phones that run it in under a second. Every phone starts with `dfine-s.tflite` (28 MB), which answers sooner. `dfine-l.json` and `dfine-s.json` record the official checkpoints, SHA-256 values and tensor contracts. `scripts/convert-object-model.py` converts them. Licence text is in `LICENSE-DFINE.txt`. These are modified copies: converted to TensorFlow Lite with 8-bit convolutions.
 
 ## EfficientDet-Lite2

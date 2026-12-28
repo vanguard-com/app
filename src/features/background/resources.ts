@@ -9,18 +9,20 @@ const CONTRACTS = {
   fast: { dataType: 'uint8', outputs: ['1,25,4', '1,25', '1,25', '1'] },
 } as const;
 
-async function loadModel(kind: ObjectModelKind) {
+async function loadModel(kind: ObjectModelKind | 'rooms') {
   /* eslint-disable @typescript-eslint/no-require-imports -- Metro requires static bundled model assets. */
   const asset =
     kind === 'large'
       ? require('../../../assets/models/dfine-l.tflite')
       : kind === 'small'
         ? require('../../../assets/models/dfine-s.tflite')
-        : require('../../../assets/models/efficientdet-lite2.tflite');
+        : kind === 'rooms'
+          ? require('../../../assets/models/dfine-rooms.tflite')
+          : require('../../../assets/models/efficientdet-lite2.tflite');
   /* eslint-enable @typescript-eslint/no-require-imports */
   const model = await loadTensorflowModel(asset, []);
-  const { dataType, outputs } = CONTRACTS[kind],
-    size = OBJECT_INPUT_SIZE[kind];
+  const { dataType, outputs } = kind === 'rooms' ? DFINE : CONTRACTS[kind],
+    size = OBJECT_INPUT_SIZE[kind === 'rooms' ? 'small' : kind];
   if (
     model.inputs.length !== 1 ||
     model.inputs[0].dataType !== dataType ||
@@ -49,6 +51,8 @@ async function loadFirst(
 
 export async function loadObjectResources(preferred: ObjectModelKind = 'large') {
   const { kind, model } = await loadFirst(preferred);
+  // Names furniture and decor. The slowest phones, and any that cannot fit it, go without.
+  const rooms = kind === 'fast' ? null : await loadModel('rooms').catch(() => null);
   const size = OBJECT_INPUT_SIZE[kind];
   // Phones without the Vulkan extensions get `resizer: null` and use the CPU fallback.
   let resizer = null;
@@ -66,5 +70,5 @@ export async function loadObjectResources(preferred: ObjectModelKind = 'large') 
   } catch {
     // A native capability probe or resizer creation can also throw synchronously.
   }
-  return { kind, model, resizer };
+  return { kind, model, rooms, resizer };
 }

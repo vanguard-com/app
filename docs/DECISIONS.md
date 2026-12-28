@@ -640,8 +640,9 @@ restarted its 1.5 second timer and was cut off whenever the list changed, so a s
 Medium is gone. Times on a phone are still unmeasured.
 
 **Framing.** The face detector's box ends before the ears and hair, so a side looked cut off before the app
-noticed. The box now counts 8% extra on each side and on top, and 3% below. The order is fixed: a cut side, then a cut
-top or bottom, then distance, then centring with sideways first.
+noticed. The box now counts 8% extra on each side and on top, and 3% below. The order is fixed: a face wider than 60% or
+taller than 80% of the picture (since build 23, except for a close shot), a cut side, a cut top or bottom, then distance,
+then centring with sideways first.
 
 **Expressions.** Looks needed 2 strong movements at once and thresholds had never been checked on real faces.
 They also stopped above 12 degrees of turn, 15 degrees of tilt (a phone held low) or with 2 people in view. We measured 916
@@ -835,3 +836,33 @@ that were not used to write it, through `llama.node`, the desktop version of our
   `assets/models/LICENSE-LFM2.5.txt`.
 - Android deletes the old model's copy the first time a description is asked for.
 - Speed, memory and quality on phones are not measured.
+
+### Build 22 feedback: large text, distance and furniture
+
+- **Bottom bar.** At large text sizes Background slid past the edge of the scrolling bar. The bar no longer scrolls: all
+  buttons fit in 1 row, or in 2 rows of 2 when text is about 1.3 times normal size or more.
+- **Tutorial and approvals.** Next, Open camera and Continue stay fixed below the page. The lesson picture shrinks or goes
+  first when space is short.
+- **Distance.** A face that fills the picture now hears "Too close. Move phone back." before any sideways direction.
+- **No objects.** The old line sounded like a failure. The new one says the background is not clear and offers Describe.
+  When a face covers most of the picture, it says so.
+- **Furniture.** COCO has no lamps, cabinets, pictures, pillows, carpets or mirrors. D-FINE small trained on Objects365
+  (Apache 2.0, 28 MB) now runs in the same check as the main model. EfficientDet phones go without it.
+
+15 of its 365 types are used. Types and limits were chosen on 358 ADE20K photos, then checked on 400 others with the bundled
+file on TensorFlow Lite 2.17. Of 421 objects covering at least 1% of the photo, 94% were right:
+
+| Type    | Right | Photos with it where it was found |
+| ------- | ----- | --------------------------------- |
+| Lamp    | 90%   | 97%                               |
+| Picture | 91%   | 82%                               |
+| Cabinet | 93%   | 61%                               |
+| Pillow  | 89%   | 100%                              |
+| Carpet  | 97%   | 78%                               |
+| Mirror  | 89%   | 74%                               |
+
+- The table counts every size, so its numbers are lower than 94%. Desks (79% right) and bins (63%) were left out after
+  that second check. Fans, stoves, baskets and washing machines had 6 or fewer examples there.
+- Curtains, walls and windows are not among its types. Describe covers those.
+- A check now takes longer, so a phone needs 580 ms or less for small and furniture together before it tries large. Phone
+  speed, heat and memory with both models are not measured.

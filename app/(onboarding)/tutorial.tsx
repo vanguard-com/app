@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { cues } from '@/cues';
 import { GUIDE_TONES, type GuideDirection } from '@/cues/guideTones';
@@ -45,6 +45,9 @@ export default function Tutorial() {
     lesson = t.lessons[step],
     last = step === t.lessons.length - 1;
   const { colors, typography, spacing, scheme } = useTheme();
+  // The picture is decoration, so it gives way first on a short screen or with large text.
+  const { height, fontScale } = useWindowDimensions();
+  const art = Math.min(188, height / fontScale - 640);
   const progress = t.lesson(step + 1, t.lessons.length);
   const narration = useNarration(
     `tutorial.lesson.${step}`,
@@ -85,7 +88,33 @@ export default function Tutorial() {
     play(0);
   };
   return (
-    <Screen key={step}>
+    <Screen
+      key={step}
+      footer={
+        last ? (
+          <AccessibleButton
+            variant="primary"
+            icon="camera-outline"
+            label={t.finish.label}
+            hint={t.finish.hint}
+            onPress={() => {
+              narration.stop();
+              stopExample();
+              finishOnboarding();
+            }}
+            testID="tutorial-camera"
+          />
+        ) : (
+          <AccessibleButton
+            variant="primary"
+            label={t.nextStep}
+            hint={t.next.hint}
+            onPress={() => go(step + 1)}
+            testID="tutorial-next"
+          />
+        )
+      }
+    >
       <ScreenHeader
         title={t.tutorialTitle}
         action={<HomeButton compact />}
@@ -114,22 +143,22 @@ export default function Tutorial() {
         {progress}
       </Text>
       <View style={{ alignItems: 'center', justifyContent: 'center', marginVertical: spacing.md }}>
-        {scheme === 'dark' ? (
-          <View style={{ width: 188, height: 188, alignItems: 'center', justifyContent: 'center' }}>
+        {art < 90 ? null : scheme === 'dark' ? (
+          <View style={{ width: art, height: art, alignItems: 'center', justifyContent: 'center' }}>
             <Eclipse />
-            <Icon name={ICONS[step]} size={64} color={colors.textPrimary} />
+            <Icon name={ICONS[step]} size={art / 3} color={colors.textPrimary} />
           </View>
         ) : (
           <View
             style={{
-              padding: spacing.xl,
+              padding: art / 6,
               borderRadius: 110,
               backgroundColor: colors.surface,
               borderColor: colors.divider,
               borderWidth: 1,
             }}
           >
-            <Icon name={ICONS[step]} size={80} color={colors.accent} />
+            <Icon name={ICONS[step]} size={art / 2.4} color={colors.accent} />
           </View>
         )}
       </View>
@@ -155,35 +184,12 @@ export default function Tutorial() {
         {played ? lesson.example.join(' ') : ''}
       </Text>
       <AccessibleButton
-        variant={last ? undefined : 'primary'}
         icon="volume-high-outline"
         label={t.hearExample.label}
         hint={t.hearExample.hint}
         onPress={hearExample}
         testID="tutorial-try"
       />
-      {last ? (
-        <AccessibleButton
-          variant="primary"
-          icon="camera-outline"
-          label={t.finish.label}
-          hint={t.finish.hint}
-          onPress={() => {
-            narration.stop();
-            stopExample();
-            finishOnboarding();
-          }}
-          testID="tutorial-camera"
-        />
-      ) : (
-        <AccessibleButton
-          variant="plain"
-          label={t.nextStep}
-          hint={t.next.hint}
-          onPress={() => go(step + 1)}
-          testID="tutorial-next"
-        />
-      )}
       <AccessibleButton
         icon="play-outline"
         label={t.again.label}

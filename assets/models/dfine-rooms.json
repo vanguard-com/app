@@ -1,0 +1,10 @@
+{
+  "source": "https://github.com/Peterande/storage/releases/download/dfinev1.0/dfine_s_obj365.pth",
+  "sourceSha256": "b96e35e5aef3dfe4853b76efa7ac8d02179fedcf60f6f3cfb0e69b29399b71a2",
+  "conversion": "scripts/convert-object-model.py",
+  "license": "Apache-2.0",
+  "input": "float32 [1,640,640,3] RGB from 0 to 1, contain letterbox",
+  "outputs": ["float32 [1,300,6] ymin,xmin,ymax,xmax,class,score with 366 Objects365 classes"],
+  "sha256": "370c16dfa3c8bf3e65b50721b9debabec0ca18d6cbc5b4405c717e9640f555be",
+  "bytes": 28214608
+}

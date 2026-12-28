@@ -1,8 +1,10 @@
-"""Rebuild assets/models/dfine-l.tflite or dfine-s.tflite from an official D-FINE checkpoint.
+"""Rebuild a D-FINE model in assets/models from an official checkpoint.
+
+l and s name the 80 COCO types. rooms is the small model with 365 types, for furniture.
 
 Needs a checkout of https://github.com/Peterande/D-FINE, the checkpoint named in
-assets/models/dfine-l.json or dfine-s.json, torch, onnx, onnx2tf 2.6.9 and ai-edge-quantizer.
-Usage: python convert-object-model.py l|s D-FINE-checkout checkpoint.pth output-folder
+the matching assets/models JSON file, torch, onnx, onnx2tf 2.6.9 and ai-edge-quantizer.
+Usage: python convert-object-model.py l|s|rooms D-FINE-checkout checkpoint.pth output-folder
 
 Only convolutions are stored as 8-bit. Fully connected layers must stay float: an 8-bit version of
 those loads in TensorFlow Lite 2.17, which iPhones use, but returns wrong objects.
@@ -14,11 +16,12 @@ import sys
 import torch
 
 size, repo, checkpoint, out = sys.argv[1:5]
-assert size in ('l', 's')
+assert size in ('l', 's', 'rooms')
+config = 's_obj365' if size == 'rooms' else f'{size}_obj2coco'
 sys.path.insert(0, repo)
 from src.core import YAMLConfig  # noqa: E402
 
-cfg = YAMLConfig(f'{repo}/configs/dfine/objects365/dfine_hgnetv2_{size}_obj2coco.yml')
+cfg = YAMLConfig(f'{repo}/configs/dfine/objects365/dfine_hgnetv2_{config}.yml')
 cfg.yaml_cfg['HGNetv2']['pretrained'] = False
 cfg.yaml_cfg['eval_spatial_size'] = [640, 640]
 saved = torch.load(checkpoint, map_location='cpu', weights_only=True)

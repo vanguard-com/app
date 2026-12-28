@@ -32,6 +32,7 @@ import {
   parseDetections,
   parseDfineDetections,
   position,
+  withFurniture,
   type Detection,
   type ObjectModelKind,
   type TrackedObject,
@@ -55,6 +56,8 @@ export function objectList(objects: TrackedObject[], face: Box | null): string {
     ...new Set(
       objects
         .filter((o) => o.label !== 'person' || !containsFace(o.box, face))
+        // The largest things say most about a place, and only 6 are read out.
+        .sort((a, b) => b.box.width * b.box.height - a.box.width * a.box.height)
         .map((o) =>
           strings.background.item(
             (o.label === 'cell phone' || o.label === 'remote') && o.score < 0.9
@@ -65,9 +68,8 @@ export function objectList(objects: TrackedObject[], face: Box | null): string {
         ),
     ),
   ].slice(0, 6);
-  return entries.length
-    ? strings.background.list(entries.join(', '))
-    : strings.background.noObjects;
+  if (entries.length) return strings.background.list(entries.join(', '));
+  return face && face.width > 0.55 ? strings.background.faceTooClose : strings.background.noObjects;
 }
 
 /** One camera analysis output: face framing at 12 Hz, objects and brightness at 1 Hz. */
@@ -85,6 +87,7 @@ export function useBackgroundCamera(
     () =>
       new ModelSlot<ObjectResources>((value) => {
         value.model.dispose();
+        value.rooms?.dispose();
         value.resizer?.dispose();
       }),
   );
@@ -119,6 +122,7 @@ export function useBackgroundCamera(
   const invalidate = useCallback(() => ++expected.current, []);
   const analyseScene = active && !framing;
   const model = analyseScene ? resources?.model : undefined,
+    rooms = analyseScene ? resources?.rooms : undefined,
     resizer = analyseScene ? resources?.resizer : undefined,
     kind = resources?.kind ?? 'fast';
   const detector = useMemo(
@@ -337,13 +341,25 @@ export function useBackgroundCamera(
             try {
               const size = OBJECT_INPUT_SIZE[kind],
                 bytes = size * size * 3 * (kind === 'fast' ? 1 : 4);
-              let outputs: ArrayBuffer[] | undefined;
+              let outputs: ArrayBuffer[] | undefined,
+                furniture: Detection[] = [];
+              const lookForFurniture = (input: ArrayBuffer) => {
+                if (!rooms) return;
+                try {
+                  furniture = parseDfineDetections(rooms.runSync([input]), true);
+                } catch {
+                  // The main list still stands without furniture.
+                }
+              };
               if (resizer) {
                 try {
                   const resized = resizer.resize(frame);
                   try {
                     const input = resized.getPixelBuffer();
-                    if (input.byteLength === bytes) outputs = model.runSync([input]);
+                    if (input.byteLength === bytes) {
+                      outputs = model.runSync([input]);
+                      lookForFurniture(input);
+                    }
                   } finally {
                     resized.dispose();
                   }
@@ -353,7 +369,9 @@ export function useBackgroundCamera(
               }
               if (!outputs) {
                 const input = cpuModelInput(frame, size);
-                outputs = model.runSync([kind === 'fast' ? input : unitFloats(input)]);
+                const ready = kind === 'fast' ? input : unitFloats(input);
+                outputs = model.runSync([ready]);
+                lookForFurniture(ready);
               }
               took = Date.now() - now;
               // The first 2 checks follow each other closely, so the first list comes quickly.
@@ -361,7 +379,9 @@ export function useBackgroundCamera(
               if (early) earlyChecks.set(earlyChecks.value - 1);
               objectGap.set(early ? Math.max(500, took) : checkGap(took));
               const parsed =
-                kind === 'fast' ? parseDetections(outputs) : parseDfineDetections(outputs);
+                kind === 'fast'
+                  ? parseDetections(outputs)
+                  : withFurniture(parseDfineDetections(outputs), furniture);
               detections = parsed.map((d) => {
                 const b = d.box;
                 const corners = [
@@ -436,6 +456,7 @@ export function useBackgroundCamera(
       lastObject,
       detector,
       model,
+      rooms,
       resizer,
       kind,
       objectGap,

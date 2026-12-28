@@ -807,12 +807,21 @@ export default function CameraScreen() {
     borderColor: outline,
     backgroundColor: surface,
   };
-  // Four equal modes. Large text widens all of them together and the bar scrolls.
-  const modeWidth = Math.max(72, (stripWidth - 16) / 4, 80 * viewport.fontScale);
+  // Every button in the bar is always in view, because nobody can find one hidden past the edge.
+  // Large text makes 2 rows, and the text stops growing only where it would no longer fit.
+  const extraTool = mode !== 'framing' && (mode !== 'feedback' || feedback.canTeach);
+  const barButtons = toolsOpen ? (extraTool ? 3 : 2) : 4;
+  const barGap = 2;
+  const barInside = stripWidth - 8;
+  const widest = toolsOpen ? 60 : 76;
+  const across = (count: number) => Math.floor((barInside - barGap * (count - 1)) / count);
+  const perRow = across(barButtons) * 1.15 >= widest * viewport.fontScale ? barButtons : 2;
+  const barButton = { width: across(perRow), textScale: Math.max(1, across(perRow) / widest) };
   const locked = phase !== 'idle';
   const teach =
     mode === 'feedback' && feedback.canTeach ? (
       <CameraAction
+        bar={toolsOpen ? barButton : undefined}
         solid={solid}
         icon={feedback.teaching ? 'close-outline' : 'happy-outline'}
         {...(feedback.teaching ? strings.feedback.stopTeaching : strings.feedback.teach)}
@@ -827,6 +836,7 @@ export default function CameraScreen() {
   const describeScene =
     mode === 'background' ? (
       <CameraAction
+        bar={toolsOpen ? barButton : undefined}
         solid={solid}
         icon={scene.busy ? 'close-outline' : 'document-text-outline'}
         {...(scene.busy ? strings.background.cancel : strings.background.describe)}
@@ -897,6 +907,7 @@ export default function CameraScreen() {
   const controls = toolsOpen ? (
     <>
       <CameraAction
+        bar={barButton}
         solid={solid}
         icon="arrow-back"
         label={t.tools.close}
@@ -905,6 +916,7 @@ export default function CameraScreen() {
         testID="camera-close-tools"
       />
       <CameraAction
+        bar={barButton}
         solid={solid}
         icon="options-outline"
         label={t.shotSettings}
@@ -919,6 +931,7 @@ export default function CameraScreen() {
       {teach}
       {mode === 'lighting' ? (
         <CameraAction
+          bar={barButton}
           solid={solid}
           icon="compass-outline"
           {...strings.lighting.scan}
@@ -941,7 +954,7 @@ export default function CameraScreen() {
           icon={MODE_ICONS[name]}
           label={t.mode.label(t.modes[name])}
           text={t.modes[name]}
-          stripWidth={modeWidth}
+          bar={barButton}
           hint={name === mode ? t.preview.hint : t.mode.hint}
           selected={name === mode}
           disabled={locked}
@@ -1270,6 +1283,7 @@ export default function CameraScreen() {
                 alignSelf: 'center',
                 backgroundColor: surface,
                 borderRadius: GLASS_RADIUS,
+                paddingHorizontal: 10,
               }}
             >
               {glass}
@@ -1294,15 +1308,17 @@ export default function CameraScreen() {
             ]}
           >
             {glass}
-            <ScrollView
-              key={toolsOpen ? 'tools' : 'modes'}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              testID="camera-scroll-controls"
-              contentContainerStyle={{ gap: 2, flexGrow: 1, justifyContent: 'space-evenly' }}
+            <View
+              testID="camera-bar"
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                gap: barGap,
+                justifyContent: 'center',
+              }}
             >
               {controls}
-            </ScrollView>
+            </View>
           </View>
           <View
             testID="camera-shutter"
@@ -1369,7 +1385,7 @@ function CameraAction({
   hint,
   onPress,
   selected,
-  stripWidth,
+  bar,
   disabled,
   testID,
 }: {
@@ -1380,7 +1396,8 @@ function CameraAction({
   hint: string;
   onPress: () => void;
   selected?: boolean;
-  stripWidth?: number;
+  /** Set for buttons in the bottom bar: their width, and how far text may grow inside it. */
+  bar?: { width: number; textScale: number };
   disabled?: boolean;
   testID: string;
 }) {
@@ -1406,8 +1423,8 @@ function CameraAction({
         {
           minWidth: layout.minTouchTarget,
           minHeight: layout.minTouchTarget,
-          width: stripWidth,
-          borderRadius: stripWidth ? GLASS_RADIUS - 5 : GLASS_RADIUS - 1,
+          width: bar?.width,
+          borderRadius: bar ? GLASS_RADIUS - 5 : GLASS_RADIUS - 1,
           paddingVertical: 4,
           paddingHorizontal: 2,
           backgroundColor: !selected
@@ -1423,16 +1440,20 @@ function CameraAction({
         },
       ]}
     >
-      <Icon name={icon} color={palette.text} size={stripWidth ? 20 : 22} />
+      <Icon name={icon} color={palette.text} size={bar ? 20 : 22} />
       {selected ? (
         <View style={{ position: 'absolute', top: 4, right: 4 }}>
           <Icon name="checkmark-circle" color={palette.text} size={16} />
         </View>
       ) : null}
       <Text
+        maxFontSizeMultiplier={bar?.textScale}
+        numberOfLines={bar && text ? 1 : undefined}
+        adjustsFontSizeToFit={!!(bar && text)}
+        minimumFontScale={0.85}
         style={[
           styles.actionText,
-          stripWidth || fontScale > 1.3 ? captureType.navigation : { fontSize: 14, lineHeight: 20 },
+          bar || fontScale > 1.3 ? captureType.navigation : { fontSize: 14, lineHeight: 20 },
           { color: palette.text },
         ]}
       >
