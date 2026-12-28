@@ -5,6 +5,7 @@ on:
     paths: [.github/workflows/android-baseline.yml]
 permissions:
   contents: read
+  actions: read
 jobs:
   launch:
     runs-on: ubuntu-latest
@@ -17,7 +18,7 @@ jobs:
           persist-credentials: false
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download android-latest --pattern lumi-latest.apk
+        run: gh run download 52405537651 --name lumi-ab63f96-apk && mv lumi-ab63f96.apk lumi-latest.apk
       - run: pip install uiautomator2 pillow
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

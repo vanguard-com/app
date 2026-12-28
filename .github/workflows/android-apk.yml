@@ -116,12 +116,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete android-latest --yes --cleanup-tag || true
-          gh release create android-latest out/lumi-latest.apk "out/lumi-${SHORT_SHA}.apk" \
+          # Uploading takes minutes, so it goes to a draft first and testers keep a working link meanwhile.
+          gh release delete android-next --yes --cleanup-tag || true
+          gh release create android-next --draft out/lumi-latest.apk "out/lumi-${SHORT_SHA}.apk" \
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "Lumi Android test build (${SHORT_SHA})" \
             --notes "Test build from commit ${GITHUB_SHA} on $(date -u +'%Y-%m-%d %H:%M UTC'). Open lumi-latest.apk on your Android phone to install. Not for store release."
+          gh release delete android-latest --yes --cleanup-tag || true
+          gh release edit android-next --tag android-latest --draft=false
 
   # Opens the same APK on an emulator, so a crash or a model that does not load is found before a tester meets it.
   launch:
