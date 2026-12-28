@@ -53,7 +53,11 @@ def install(apk):
         return
     # The APK holds ARM code only. Unpack it where the emulator's ARM translation looks for it.
     adb("root")
-    adb("wait-for-device")
+    # The connection restarts here, and answers from the old one can still arrive for a moment.
+    for _ in range(20):
+        time.sleep(2)
+        if adb("shell", "id", "-u", check=False).strip() == "0":
+            break
     base = re.search(r"package:(/data/app/\S+)/base\.apk", shell("pm", "path", APP)).group(1)
     with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(apk) as z:
         for name in z.namelist():
@@ -61,7 +65,14 @@ def install(apk):
                 with open(os.path.join(folder, os.path.basename(name)), "wb") as out:
                     out.write(z.read(name))
         shell("mkdir", "-p", f"{base}/lib/arm64")
-        adb("push", f"{folder}/.", f"{base}/lib/arm64/")
+        for attempt in range(3):
+            done = subprocess.run(["adb", "push", f"{folder}/.", f"{base}/lib/arm64/"], capture_output=True, text=True)
+            if done.returncode == 0:
+                break
+            print("copy failed:", (done.stdout + done.stderr)[-300:], flush=True)
+            time.sleep(5)
+        else:
+            sys.exit("the emulator did not take the app's libraries")
     shell("restorecon", "-R", f"{base}/lib")
 
 
