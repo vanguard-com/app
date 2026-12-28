@@ -917,3 +917,14 @@ eyes that ML Kit guesses are closed would do that all the time. ML Kit itself ru
 
 - 4 of the 30 sad faces read as smiles behind painted lenses, because the crying rule needs the sad score.
 - Teach my face is not used while dark glasses are on. Light or clear glasses are not detected. Phones are not tested.
+
+## Bundled models on Android
+
+A tester's Android phone said "Detailed facial movements unavailable" and the app crashed. In a release build Android names a
+bundled model like `assets_models_facelooks`. fast-tflite 3.0.1 passes that to `URL()`, which throws, so no face, posture or
+object model ever loaded from the APK. Development builds load models from the computer, which hid this.
+
+- `scripts/configure-face-detector.cjs` now patches the loader to map the resource straight from the APK. Mapping also avoids
+  copying up to 61 MB through the Java heap.
+- Every Android build is now opened on an emulator, which visits all 4 camera modes and fails on a crash or a model that does not
+  load. An emulator has no face in view, so reading a real face still needs a phone.

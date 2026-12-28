@@ -60,3 +60,45 @@ if (!native.includes('LUMI_LARGE_MODEL_THREADS')) {
     ),
   );
 }
+
+// In a release build Android names a bundled model like "assets_models_facelooks", which is a resource and not a URL,
+// so upstream's URL(path) throws and no model ever loads. Map the resource instead, without copying it into memory.
+const loader = path.join(
+  path.dirname(require.resolve('react-native-fast-tflite/package.json')),
+  'android/src/main/java/com/margelo/nitro/tflite/HybridAssetLoader.kt',
+);
+const kotlin = fs.readFileSync(loader, 'utf8');
+if (!kotlin.includes('LUMI_RELEASE_RESOURCES')) {
+  const read =
+    '      val bytes = URL(path).readBytes()\n      return@async ArrayBuffer.copy(bytes)\n';
+  const imports = 'import com.margelo.nitro.core.ArrayBuffer\n';
+  if (!kotlin.includes(read) || !kotlin.includes(imports))
+    throw new Error('TFLite asset loader changed; review Lumi release resources');
+  fs.writeFileSync(
+    loader,
+    kotlin
+      .replace(
+        imports,
+        'import com.margelo.nitro.NitroModules\n' +
+          imports +
+          'import java.io.FileInputStream\nimport java.nio.channels.FileChannel\n',
+      )
+      .replace(
+        read,
+        `      // LUMI_RELEASE_RESOURCES
+      if (path.contains(":")) return@async ArrayBuffer.copy(URL(path).readBytes())
+      val context =
+        NitroModules.applicationContext ?: throw Error("TFLite: The app has no context yet!")
+      val id = context.resources.getIdentifier(path, "raw", context.packageName)
+      if (id == 0) throw Error("TFLite: No bundled model is named $path!")
+      return@async context.resources.openRawResourceFd(id).use { file ->
+        FileInputStream(file.fileDescriptor).channel.use { channel ->
+          ArrayBuffer.wrap(
+            channel.map(FileChannel.MapMode.READ_ONLY, file.startOffset, file.declaredLength),
+          )
+        }
+      }
+`,
+      ),
+  );
+}
