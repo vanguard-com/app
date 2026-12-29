@@ -22,8 +22,7 @@ jobs:
           from skimage import data
           (np.asarray(Image.fromarray(data.astronaut()).convert('RGB').resize((640,640)),'f')/255)[None].tofile('photo.bin')"
           mkdir -p old && for n in s rooms l; do git show ab63f96:assets/models/dfine-$n.tflite > old/dfine-$n.tflite; done
-          URL=$(curl -sfL https://raw.githubusercontent.com/CocoaPods/Specs/master/Specs/a/2/2/TensorFlowLiteC/2.17.0/TensorFlowLiteC.podspec.json | python3 -c "import json,sys;print(json.load(sys.stdin)['source']['http'])" || true)
-          [ -z "$URL" ] && { pod spec cat TensorFlowLiteC --version=2.17.0 > spec.json; URL=$(python3 -c "import json;print(json.load(open('spec.json'))['source']['http'])"); }
+          URL=$(curl -sfL https://cdn.cocoapods.org/Specs/1/6/0/TensorFlowLiteC/2.17.0/TensorFlowLiteC.podspec.json | python3 -c "import json,sys;print(json.load(sys.stdin)['source']['http'])")
           echo "$URL"; curl -sfL "$URL" | tar xz; find . -name "TensorFlowLiteC.xcframework" -maxdepth 4; F=$(find "$PWD" -name TensorFlowLiteC.xcframework -maxdepth 4 | head -1); ls "$F"
           D=$(ls -d "$F"/*simulator*); lipo -info "$D/TensorFlowLiteC.framework/TensorFlowLiteC"
           cat > t.cc <<'C'
