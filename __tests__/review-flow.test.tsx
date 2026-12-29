@@ -44,6 +44,7 @@ jest.mock('@/cues', () => ({
     getState: jest.fn(() => ({ screenReaderOn: false, earphonesConnected: false })),
     clear: jest.fn(),
     clearCategory: jest.fn(),
+    startVisit: jest.fn(),
     clearIds: jest.fn(),
     guideTone: jest.fn(),
   },

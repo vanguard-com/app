@@ -956,3 +956,6 @@ and that layer expects them as the sensor sees them. So a height became a side, 
 - "Centre" for an object is now the middle 20% of the screen, was 30%.
 - His 3 Framing screenshots confirm the cause: the old conversion gives the exact wrong words he saw, and the patched one gives
   the words he asked for (`iphoneSides.test.ts`). The patched build is not checked on a phone yet.
+
+**Face in frame on every visit.** Opening Framing with a centred face says "Face in frame." with a chime and a buzz each time.
+Before, the repeat rule remembered the last visit and could leave a second visit silent. It still says it once per visit.
