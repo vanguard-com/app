@@ -59,6 +59,10 @@ def install(apk):
         if adb("shell", "id", "-u", check=False).strip() == "0":
             break
     base = re.search(r"package:(/data/app/\S+)/base\.apk", shell("pm", "path", APP)).group(1)
+    there = shell("ls", "-la", f"{base}/lib/arm64", check=False)
+    print("libraries already unpacked:", there.count(".so"), "user", shell("id", "-u", check=False), flush=True)
+    if there.count(".so") > 5:
+        return
     with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(apk) as z:
         for name in z.namelist():
             if name.startswith("lib/arm64-v8a/"):
