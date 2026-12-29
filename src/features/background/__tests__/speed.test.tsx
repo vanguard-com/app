@@ -110,11 +110,11 @@ it('answers with small first, then moves up to large without a break on a quick 
   unmount();
 });
 it('returns to small when large is slow, reuses it, and never tries large again', async () => {
-  checkTakes = 1200;
+  checkTakes = 1700;
   const { unmount } = await start();
   expect(loadObjectResources).toHaveBeenLastCalledWith('large');
   await nextCheck(0);
-  await nextCheck(2500);
+  await nextCheck(3500);
   expect(loadObjectResources).toHaveBeenLastCalledWith('small');
   checkTakes = 300;
   const calls = jest.mocked(loadObjectResources).mock.calls.length;
@@ -123,10 +123,10 @@ it('returns to small when large is slow, reuses it, and never tries large again'
   unmount();
 });
 it('moves the slowest phones to fast and remembers it', async () => {
-  checkTakes = 1200;
+  checkTakes = 1700;
   const { unmount } = await start();
   await nextCheck(0);
-  await nextCheck(2500);
+  await nextCheck(3500);
   expect(loadObjectResources).toHaveBeenLastCalledWith('fast');
   unmount();
   const again = await start();

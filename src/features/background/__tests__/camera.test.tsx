@@ -373,6 +373,31 @@ it('does not start a new load on every quick switch', async () => {
   hook.unmount();
 });
 
+it('moves to a lighter model at once when a model never answers', async () => {
+  const native = resources(),
+    broken = { ...resources(), kind: 'small' };
+  broken.model.runSync.mockImplementation(() => {
+    throw new Error('Input tensor lacks data');
+  });
+  const loader = jest.mocked(loadObjectResources);
+  loader.mockResolvedValueOnce(
+    broken as unknown as Awaited<ReturnType<typeof loadObjectResources>>,
+  );
+  const { result, unmount } = await startBackground(native);
+  for (let i = 0; i < 3; i++) nextFrame();
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(50);
+  });
+  expect(loader.mock.calls.at(-1)![0]).toBe('fast');
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(50);
+  });
+  expect(result.current.status).toBe('ready');
+  nextFrame();
+  nextFrame();
+  expect(result.current.summary()).toContain('bottle');
+  unmount();
+});
 it('reports a broken or slow failing model instead of an empty room', async () => {
   const native = resources();
   const { result, unmount } = await startBackground(native);

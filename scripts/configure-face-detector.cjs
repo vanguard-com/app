@@ -61,8 +61,8 @@ if (!native.includes('LUMI_LARGE_MODEL_THREADS')) {
   );
 }
 
-// TensorFlow Lite's C API leaves its fast CPU engine, XNNPACK, off. On Android the object models take about 1.6 s a check
-// without it and 0.1 to 0.3 s with it, on the same 4 ARM cores. The Android package contains it but not its header.
+// TensorFlow Lite's C API leaves its fast CPU engine, XNNPACK, off. The object models take about 1.6 s a check
+// without it and 0.1 to 0.3 s with it, on the same 4 ARM cores. Android's package contains it but not its header.
 const withThreads = fs.readFileSync(tflite, 'utf8');
 if (!withThreads.includes('LUMI_XNNPACK')) {
   const edits = [
@@ -70,12 +70,20 @@ if (!withThreads.includes('LUMI_XNNPACK')) {
       'namespace margelo::nitro::tflite {\n',
       `#if defined(ANDROID)
 #include <dlfcn.h>
+#endif
 namespace {
-// LUMI_XNNPACK: the options start with num_threads. The spare room keeps any version of the struct inside it.
+// LUMI_XNNPACK
+#if defined(ANDROID)
+constexpr int32_t kThreads = 4;
+// The options start with num_threads. The spare room keeps any version of the struct inside it.
 struct XnnpackOptions {
-  int32_t numThreads;
+  int32_t num_threads;
   char rest[508];
 };
+#else
+constexpr int32_t kThreads = 2;
+using XnnpackOptions = TfLiteXNNPackDelegateOptions;
+#endif
 struct Xnnpack {
   XnnpackOptions (*defaults)() = nullptr;
   TfLiteDelegate* (*create)(const XnnpackOptions*) = nullptr;
@@ -84,32 +92,36 @@ struct Xnnpack {
 const Xnnpack& xnnpack() {
   static const Xnnpack found = [] {
     Xnnpack x;
+#if defined(ANDROID)
     void* library = dlopen("libtensorflowlite_jni.so", RTLD_NOW);
     if (library == nullptr) return x;
     x.defaults = reinterpret_cast<XnnpackOptions (*)()>(dlsym(library, "TfLiteXNNPackDelegateOptionsDefault"));
     x.create = reinterpret_cast<TfLiteDelegate* (*)(const XnnpackOptions*)>(dlsym(library, "TfLiteXNNPackDelegateCreate"));
     x.destroy = reinterpret_cast<void (*)(TfLiteDelegate*)>(dlsym(library, "TfLiteXNNPackDelegateDelete"));
+#else
+    x.defaults = TfLiteXNNPackDelegateOptionsDefault;
+    x.create = TfLiteXNNPackDelegateCreate;
+    x.destroy = TfLiteXNNPackDelegateDelete;
+#endif
     return x;
   }();
   return found;
 }
 } // namespace
-#endif
 
 namespace margelo::nitro::tflite {
 `,
     ],
     [
       '  TfLiteInterpreter* interpreter = TfLiteInterpreterCreate(model, options);\n',
-      `#if defined(ANDROID)
-  if (modelData->size() > 16 * 1024 * 1024 && delegates.empty()) {
+      `  if (modelData->size() > 16 * 1024 * 1024 && delegates.empty()) {
     const Xnnpack& fast = xnnpack();
     if (fast.defaults != nullptr && fast.create != nullptr && fast.destroy != nullptr) {
       XnnpackOptions choices = fast.defaults();
-      choices.numThreads = 4;
+      choices.num_threads = kThreads;
       TfLiteDelegate* engine = fast.create(&choices);
       TfLiteInterpreterOptions* fastOptions = TfLiteInterpreterOptionsCreate();
-      TfLiteInterpreterOptionsSetNumThreads(fastOptions, 4);
+      TfLiteInterpreterOptionsSetNumThreads(fastOptions, kThreads);
       if (engine != nullptr) TfLiteInterpreterOptionsAddDelegate(fastOptions, engine);
       TfLiteInterpreter* quick = engine == nullptr ? nullptr : TfLiteInterpreterCreate(model, fastOptions);
       TfLiteInterpreterOptionsDelete(fastOptions);
@@ -126,7 +138,6 @@ namespace margelo::nitro::tflite {
       if (engine != nullptr) fast.destroy(engine);
     }
   }
-#endif
 
   TfLiteInterpreter* interpreter = TfLiteInterpreterCreate(model, options);
 `,
