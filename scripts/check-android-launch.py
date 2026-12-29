@@ -143,14 +143,16 @@ def main():
         watch(mode, mode, 6)
         if mode == "background":
             # Loading proves little. The translated models need up to a minute for one answer here.
+            began = time.time()
             for _ in range(36):
                 text = words([n for n in nodes() if n.get("package") == APP])
-                if "Checking the background" not in text and not FAILED.search(text):
+                if re.search("In view:|Background is not clear|Your face covers", text):
                     break
                 time.sleep(5)
             else:
+                shot("background-late")
                 problems.append(f"background never gave an answer: {text[:200]}")
-            print("background answer |", text[:200], flush=True)
+            print("background answer |", int(time.time() - began), "s |", text[:200], flush=True)
         used = re.search(r"TOTAL PSS:\s+(\d+)", shell("dumpsys", "meminfo", APP, check=False))
         print(f"memory in {mode}: {int(used[1]) // 1024 if used else '?'} MB", flush=True)
     if not problems or keep_going:
