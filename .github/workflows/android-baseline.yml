@@ -9,6 +9,13 @@ permissions:
 jobs:
   launch:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: old, run: 52405537651, apk: lumi-ab63f96 }
+          - { name: fixed, run: 52411074304, apk: lumi-50c4d69 }
+    name: launch ${{ matrix.name }}
     env:
       PRINT_SHOTS: '1'
     timeout-minutes: 30
@@ -18,7 +25,7 @@ jobs:
           persist-credentials: false
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download 52405537651 --name lumi-ab63f96-apk && mv lumi-ab63f96.apk lumi-latest.apk
+        run: gh run download ${{ matrix.run }} --name ${{ matrix.apk }}-apk && mv ${{ matrix.apk }}.apk lumi-latest.apk
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -29,8 +36,9 @@ jobs:
           python3 scripts/trace-js.py
           mkdir -p /tmp/b/assets /tmp/res
           EXPO_NO_TELEMETRY=1 NODE_ENV=production npx expo export:embed --platform android --dev false --minify false --reset-cache --bundle-output /tmp/b/plain.js --assets-dest /tmp/res --entry-file node_modules/expo-router/entry.js
+          cat scripts/emulator-random.js /tmp/b/plain.js > /tmp/b/all.js
           H=$(find node_modules -path '*linux64-bin/hermesc' | head -1); chmod +x "$H"
-          "$H" -emit-binary -O -w -out /tmp/b/assets/index.android.bundle /tmp/b/plain.js
+          "$H" -emit-binary -O -w -out /tmp/b/assets/index.android.bundle /tmp/b/all.js
           cd /tmp/b
           zip -q -d "$GITHUB_WORKSPACE/lumi-latest.apk" 'META-INF/*.RSA' 'META-INF/*.SF' 'META-INF/MANIFEST.MF' || true
           zip -q -0 "$GITHUB_WORKSPACE/lumi-latest.apk" assets/index.android.bundle
@@ -59,6 +67,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-launch
+          name: android-launch-${{ matrix.name }}
           path: shots/
           retention-days: 14
