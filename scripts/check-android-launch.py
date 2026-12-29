@@ -95,6 +95,8 @@ def main():
             print("SHOT", name, base64.b64encode(data.getvalue()).decode(), flush=True)
 
     install(sys.argv[1])
+    # A slow emulator shows "Pixel Launcher isn't responding" over the app, which hides it from this check.
+    shell("settings", "put", "global", "hide_error_dialogs", "1")
     adb("logcat", "-c")
     shell("am", "start", "-W", "-n", f"{APP}/.MainActivity")
     steps = {"camera-shutter", "camera-bar", "camera-mode-feedback"}
@@ -129,7 +131,7 @@ def main():
             time.sleep(5)
             text = words([n for n in nodes() if n.get("package") == APP])
             print(name, pid(), "|", text[:200], flush=True)
-            bad.append(bool(FAILED.search(text)))
+            bad.append(not text or bool(FAILED.search(text)))
         shot(name)
         alive(f"in {name}")
         # One short pause can recover on a slow emulator. A model that never loads fails nearly every time.
