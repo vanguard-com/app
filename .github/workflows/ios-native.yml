@@ -25,34 +25,38 @@ jobs:
           URL=$(curl -sfL https://cdn.cocoapods.org/Specs/1/6/0/TensorFlowLiteC/2.17.0/TensorFlowLiteC.podspec.json | python3 -c "import json,sys;print(json.load(sys.stdin)['source']['http'])")
           echo "$URL"; curl -sfL "$URL" | tar xz; find . -name "TensorFlowLiteC.xcframework" -maxdepth 4; F=$(find "$PWD" -name TensorFlowLiteC.xcframework -maxdepth 4 | head -1); ls "$F"
           D=$(ls -d "$F"/*simulator*); lipo -info "$D/TensorFlowLiteC.framework/TensorFlowLiteC"
+          for d in "$F"/ios-*; do echo "RESULT symbols $d"; nm -g "$d/TensorFlowLiteC.framework/TensorFlowLiteC" 2>/dev/null | grep -i "XNNPackDelegate\(OptionsDefault\|Create\|Delete\)" | sort | uniq -c | sed 's/^/RESULT /'; done; ls "$D/TensorFlowLiteC.framework/Headers" | tr '\n' ' '
           cat > t.cc <<'C'
           #include <stdarg.h>
           #include <stdio.h>
+          #include <string.h>
           #include <chrono>
           #include <vector>
           #include <fstream>
           #include <iterator>
           #include <TensorFlowLiteC/TensorFlowLiteC.h>
+          struct Options { int32_t n; char rest[508]; };
+          extern "C" { Options TfLiteXNNPackDelegateOptionsDefault() __attribute__((weak_import)); TfLiteDelegate* TfLiteXNNPackDelegateCreate(const Options*) __attribute__((weak_import)); }
           static void say(void*, const char* f, va_list a) { char b[300]; vsnprintf(b, 300, f, a); printf("   says: %s\n", b); }
           static std::vector<char> rd(const char* p) { std::ifstream f(p, std::ios::binary); return {std::istreambuf_iterator<char>(f), {}}; }
           int main(int c, char** v) {
             auto photo = rd(v[1]);
-            for (int k = 2; k < c; k++) {
+            for (int k = 2; k < c; k++) for (int x = 0; x < 2; x++) {
               auto d = rd(v[k]);
               TfLiteModel* m = TfLiteModelCreate(d.data(), d.size());
-              auto* o = TfLiteInterpreterOptionsCreate(); TfLiteInterpreterOptionsSetErrorReporter(o, say, nullptr); TfLiteInterpreterOptionsSetNumThreads(o, 2);
+              auto* o = TfLiteInterpreterOptionsCreate(); TfLiteInterpreterOptionsSetErrorReporter(o, say, nullptr); TfLiteInterpreterOptionsSetNumThreads(o, 2); if (x) { if (!TfLiteXNNPackDelegateCreate) { printf("RESULT none\n"); return 0; } Options p = TfLiteXNNPackDelegateOptionsDefault(); p.n = 2; TfLiteInterpreterOptionsAddDelegate(o, TfLiteXNNPackDelegateCreate(&p)); }
               auto* i = m ? TfLiteInterpreterCreate(m, o) : nullptr;
               int a = i ? TfLiteInterpreterAllocateTensors(i) : -1, r = -1; double s = 0; const float* q = nullptr;
               if (!a) { auto* t = TfLiteInterpreterGetInputTensor(i, 0); TfLiteTensorCopyFromBuffer(t, photo.data(), photo.size());
                 for (int n = 0; n < 2; n++) { auto b = std::chrono::steady_clock::now(); r = TfLiteInterpreterInvoke(i); s = std::chrono::duration<double>(std::chrono::steady_clock::now() - b).count(); }
                 if (!r) q = (const float*)TfLiteTensorData(TfLiteInterpreterGetOutputTensor(i, 0)); }
-              printf("RESULT %s allocate=%d invoke=%d %.2fs", v[k], a, r, s);
+              printf("RESULT fast=%d %s allocate=%d invoke=%d %.2fs", x, strrchr(v[k], '/') + 1, a, r, s);
               if (q) for (int j = 0; j < 300; j++, q += 6) if (q[5] > .45f) printf(" %d:%.2f", (int)q[4], q[5]);
               printf("\n"); fflush(stdout); if (i) TfLiteInterpreterDelete(i);
             }
           }
           C
-          xcrun -sdk iphonesimulator clang++ -std=c++17 -arch arm64 -target arm64-apple-ios16.0-simulator -F "$D" t.cc -framework TensorFlowLiteC -framework Foundation -o t || exit 1
+          xcrun -sdk iphonesimulator clang++ -std=c++17 -arch arm64 -target arm64-apple-ios16.0-simulator -F "$D" t.cc -framework TensorFlowLiteC -framework Foundation -Wl,-U,_TfLiteXNNPackDelegateOptionsDefault -Wl,-U,_TfLiteXNNPackDelegateCreate -o t || exit 1
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if 'iPhone' in d['name']][-1])")
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" >/dev/null
-          P=$PWD; xcrun simctl spawn "$ID" "$P/t" "$P/photo.bin" "$P"/old/*.tflite "$P"/assets/models/dfine-*.tflite "$P"/old/dfine-s.tflite || echo "RESULT exit $?"
+          P=$PWD; xcrun simctl spawn "$ID" "$P/t" "$P/photo.bin" "$P"/assets/models/dfine-*.tflite "$P"/old/dfine-s.tflite || echo "RESULT exit $?"
