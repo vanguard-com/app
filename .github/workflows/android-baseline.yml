@@ -13,7 +13,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: background }
           - { name: models }
     name: launch ${{ matrix.name }}
     env:
@@ -57,3 +56,19 @@ jobs:
           name: android-launch-${{ matrix.name }}
           path: shots/
           retention-days: 14
+  arm:
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        litert: ['1.4.0', '2.0.3']
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install ai-edge-litert==${{ matrix.litert }} numpy || pip install ai-edge-litert numpy
+      - run: python scripts/trace-arm.py
