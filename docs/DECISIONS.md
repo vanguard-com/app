@@ -926,5 +926,10 @@ object model ever loaded from the APK. Development builds load models from the c
 
 - `scripts/configure-face-detector.cjs` now patches the loader to map the resource straight from the APK. Mapping also avoids
   copying up to 61 MB through the Java heap.
-- Every Android build is now opened on an emulator, which visits all 4 camera modes and fails on a crash or a model that does not
-  load. An emulator has no face in view, so reading a real face still needs a phone.
+- Every Android build is now opened on an emulator. It visits all 4 camera modes, switches quickly, flips the camera and
+  records. It fails on a crash or a model that does not load. The tester's APK failed there with "Live object check paused",
+  and the fixed one passed.
+- The emulator translates ARM code and breaks `Math.random`, so no page opens there. `scripts/prepare-emulator-apk.sh` makes a
+  test copy with its own random numbers. The published APK is not changed.
+- An emulator has no face in view, so reading a real face still needs a phone.
+- The APK uploads to a draft first, so the testers' download link keeps working during the upload.
