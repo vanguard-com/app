@@ -9,6 +9,7 @@ import {
   keepFor,
   parseDetections,
   parseDfineDetections,
+  modelBoxToPreview,
   position,
   withFurniture,
   type Detection,
@@ -202,5 +203,35 @@ describe('priority 3 warning evidence', () => {
     );
     expect(backgroundWarnings(clutter.slice(0, 2), face, false, 1000)).toEqual([]);
     expect(backgroundWarnings(clutter, face, false, 1000)).toEqual(['clutter']);
+  });
+});
+
+describe('modelBoxToPreview', () => {
+  // A portrait 480 x 640 picture on a tall phone screen, which cuts off its sides.
+  const selfie = { width: 480, height: 640, flip: true },
+    screen = { width: 390, height: 844 };
+  const at = (x: number, y: number) => ({ x: x - 0.05, y: y - 0.05, width: 0.1, height: 0.1 });
+
+  it('names sides as the mirrored selfie preview shows them', () => {
+    // A tester's remote on the right and pillow on the left were both called "in the centre".
+    expect(position(modelBoxToPreview(at(0.36, 0.48), selfie, screen)!)).toBe('right');
+    expect(position(modelBoxToPreview(at(0.62, 0.55), selfie, screen)!)).toBe('left');
+    expect(position(modelBoxToPreview(at(0.5, 0.2), selfie, screen)!)).toBe('centre');
+  });
+  it('does not mirror the back camera', () => {
+    const back = { ...selfie, flip: false };
+    expect(position(modelBoxToPreview(at(0.36, 0.5), back, screen)!)).toBe('left');
+  });
+  it('leaves out what the screen cuts off', () => {
+    expect(modelBoxToPreview(at(0.17, 0.5), selfie, screen)).toBeNull();
+  });
+  it('covers the whole view when the shapes match', () => {
+    const box = modelBoxToPreview({ x: 0.125, y: 0, width: 0.75, height: 1 }, selfie, {
+      width: 300,
+      height: 400,
+    })!;
+    expect([box.x, box.y, box.width, box.height].map((n) => Math.round(n * 1000) / 1000)).toEqual([
+      0, 0, 1, 1,
+    ]);
   });
 });

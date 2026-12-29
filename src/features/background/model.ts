@@ -124,9 +124,37 @@ export function withFurniture(objects: Detection[], furniture: Detection[]): Det
     ),
   );
 }
+/**
+ * Places an object straight from the upright picture the model saw onto the preview, which fills its view.
+ * The model input is square with the picture centred in it.
+ */
+export function modelBoxToPreview(
+  box: Box,
+  picture: { width: number; height: number; flip: boolean },
+  view: { width: number; height: number },
+): Box | null {
+  if (!(picture.width > 0 && picture.height > 0 && view.width > 0 && view.height > 0)) return null;
+  const longest = Math.max(picture.width, picture.height),
+    fill = Math.max(view.width / picture.width, view.height / picture.height),
+    // Preview sizes per model unit.
+    sx = (longest * fill) / view.width,
+    sy = (longest * fill) / view.height;
+  const x = (box.x - 0.5) * sx + 0.5,
+    width = box.width * sx,
+    y = (box.y - 0.5) * sy + 0.5,
+    height = box.height * sy;
+  // The camera sees a little more than the screen shows.
+  if (x >= 1 || y >= 1 || x + width <= 0 || y + height <= 0) return null;
+  return {
+    x: picture.flip ? 1 - x - width : x,
+    y,
+    width,
+    height,
+  };
+}
 export function position(box: Box): 'left' | 'centre' | 'right' {
   const x = box.x + box.width / 2;
-  return x < 0.35 ? 'left' : x > 0.65 ? 'right' : 'centre';
+  return x < 0.4 ? 'left' : x > 0.6 ? 'right' : 'centre';
 }
 export function containsFace(box: Box, face: Box | null): boolean {
   if (!face) return false;

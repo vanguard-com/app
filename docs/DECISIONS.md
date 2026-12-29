@@ -943,3 +943,15 @@ object model ever loaded from the APK. Development builds load models from the c
   to 1.5 s, was 1 s, because the lighter model names fewer objects. Real iPhone times are not measured yet.
 - An emulator has no face in view, so reading a real face still needs a phone.
 - The APK uploads to a draft first, so the testers' download link keeps working during the upload.
+
+## Left and right in Background on iPhone
+
+A tester's remote on the far right and pillow on the left were both called "in the centre". VisionCamera 5.2.3 turns frame points
+upright before the preview layer converts them, and that layer expects them unturned. An object's height became its side, so
+anything at mid height was "centre". Found by reading the code and matching it to the tester's 3 objects, not measured on a phone.
+
+- On iPhone an object now goes straight from the picture the model saw to the preview. Android keeps CameraX's own conversion.
+- The front preview is a mirror and the picture is not, so its sides are swapped to match the screen.
+- "Centre" is now the middle 20% of the screen, was 30%.
+- Objects outside the visible part of the preview are not named.
+- Face boxes use the library's conversion as before. The tester says face guidance works.

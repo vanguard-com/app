@@ -7,6 +7,7 @@ import {
   useState,
   type RefObject,
 } from 'react';
+import { Platform } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { useFrameOutput, type CameraRef, type Frame } from 'react-native-vision-camera';
 import { createFaceDetector, type Face } from 'react-native-vision-camera-face-detector';
@@ -29,6 +30,7 @@ import {
   checkGap,
   containsFace,
   keepFor,
+  modelBoxToPreview,
   parseDetections,
   parseDfineDetections,
   position,
@@ -42,6 +44,7 @@ import { loadObjectResources } from './resources';
 
 const WARNING_IDS = ['background.bright', 'background.person', 'background.clutter'];
 const RESOLUTION = { width: 640, height: 480 };
+const IOS = Platform.OS === 'ios';
 const RETRY_MS = 4000,
   MAX_RETRY_MS = 30_000;
 type ObjectResources = Awaited<ReturnType<typeof loadObjectResources>>;
@@ -210,6 +213,7 @@ export function useBackgroundCamera(
       generation: number,
       took: number,
       used: ObjectModelKind,
+      picture: { width: number; height: number; flip: boolean } | null,
     ) => {
       if (!latest.current.active || expected.current !== generation) return;
       if (detections !== null) {
@@ -258,9 +262,9 @@ export function useBackgroundCamera(
       const mapped: Detection[] = [];
       for (const d of detections) {
         try {
-          const box = previewBox(d.box, latest.current.size, (p) =>
-            view.convertCameraPointToViewPoint(p),
-          );
+          const box = picture
+            ? modelBoxToPreview(d.box, picture, latest.current.size)
+            : previewBox(d.box, latest.current.size, (p) => view.convertCameraPointToViewPoint(p));
           if (box) mapped.push({ ...d, box });
         } catch {
           /* Drop invalid maps. */
@@ -339,6 +343,7 @@ export function useBackgroundCamera(
         }));
         let detections: Detection[] | null = null,
           grid: number[] = [],
+          picture: { width: number; height: number; flip: boolean } | null = null,
           took = 0;
         if (checking) {
           if (model) {
@@ -386,34 +391,46 @@ export function useBackgroundCamera(
                 kind === 'fast'
                   ? parseDetections(outputs)
                   : withFurniture(parseDfineDetections(outputs), furniture);
-              detections = parsed.map((d) => {
-                const b = d.box;
-                const corners = [
-                  { x: b.x, y: b.y },
-                  { x: b.x + b.width, y: b.y },
-                  { x: b.x, y: b.y + b.height },
-                  { x: b.x + b.width, y: b.y + b.height },
-                ].map((p) =>
-                  frame.convertFramePointToCameraPoint(
-                    posePointToFrame(
-                      p,
-                      frame.width,
-                      frame.height,
-                      frame.orientation,
-                      frame.isMirrored,
-                      size,
-                    ),
-                  ),
-                );
-                const xs = corners.map((p) => p.x),
-                  ys = corners.map((p) => p.y),
-                  x = Math.min(...xs),
-                  y = Math.min(...ys);
-                return {
-                  ...d,
-                  box: { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y },
+              const turned = frame.orientation === 'left' || frame.orientation === 'right';
+              if (IOS)
+                // VisionCamera 5.2.3 rotates frame points to upright before the preview layer, which expects them
+                // unrotated, so an object's height came out as its left or right.
+                picture = {
+                  width: turned ? frame.height : frame.width,
+                  height: turned ? frame.width : frame.height,
+                  // The front preview is a mirror. The picture is not, unless the frame says so.
+                  flip: (facing === 'front') !== frame.isMirrored,
                 };
-              });
+              detections = IOS
+                ? parsed
+                : parsed.map((d) => {
+                    const b = d.box;
+                    const corners = [
+                      { x: b.x, y: b.y },
+                      { x: b.x + b.width, y: b.y },
+                      { x: b.x, y: b.y + b.height },
+                      { x: b.x + b.width, y: b.y + b.height },
+                    ].map((p) =>
+                      frame.convertFramePointToCameraPoint(
+                        posePointToFrame(
+                          p,
+                          frame.width,
+                          frame.height,
+                          frame.orientation,
+                          frame.isMirrored,
+                          size,
+                        ),
+                      ),
+                    );
+                    const xs = corners.map((p) => p.x),
+                      ys = corners.map((p) => p.y),
+                      x = Math.min(...xs),
+                      y = Math.min(...ys);
+                    return {
+                      ...d,
+                      box: { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y },
+                    };
+                  });
             } catch {
               scheduleOnRN(failed, generation, now);
             }
@@ -445,7 +462,7 @@ export function useBackgroundCamera(
             grid = [];
           }
         }
-        scheduleOnRN(receive, faces, detections, grid, now, generation, took, kind);
+        scheduleOnRN(receive, faces, detections, grid, now, generation, took, kind, picture);
       } catch {
         if (checking && model) scheduleOnRN(failed, generation, now);
       } finally {
@@ -466,6 +483,7 @@ export function useBackgroundCamera(
       objectGap,
       earlyChecks,
       mapping,
+      facing,
       receive,
       failed,
     ],
