@@ -23,11 +23,12 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - run: pip install scikit-image pillow numpy pooch && python scripts/photo.py
       - name: Build the native test
         run: |
           curl -sL https://dl.google.com/dl/android/maven2/com/google/ai/edge/litert/litert/maven-metadata.xml | grep "<version>" | tail -14 | tr -d '\n'; echo
           N=$(ls -d "$ANDROID_HOME"/ndk/27* | tail -1)/toolchains/llvm/prebuilt/linux-x86_64/bin
-          for v in 1.4.0 1.4.1; do
+          for v in 1.4.0; do
             curl -sfLo $v.zip https://dl.google.com/dl/android/maven2/com/google/ai/edge/litert/litert/$v/litert-$v.aar || { echo "no $v"; continue; }
             mkdir -p x/$v && unzip -qo $v.zip -d x/$v; ls -la x/$v x/$v/jni/arm64-v8a
             for p in x86_64:x86_64 arm64-v8a:aarch64; do
@@ -60,3 +61,14 @@ jobs:
           name: android-launch-${{ matrix.name }}
           path: shots/
           retention-days: 14
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install ai-edge-litert==1.4.0 scikit-image pillow numpy pooch && python scripts/photo.py && python scripts/arm.py

@@ -17,7 +17,7 @@ int main(int c, char** v) {
       "x86_64";
 #endif
   for (int k = 2; k < c; k++)
-    for (int threads : {-1, 4})
+    for (int threads : {4})
       for (int x = 0; x < 2; x++) {
         TfLiteModel* m = TfLiteModelCreateFromFile(v[k]);
         TfLiteInterpreterOptions* o = TfLiteInterpreterOptionsCreate();
@@ -33,18 +33,18 @@ int main(int c, char** v) {
         }
         TfLiteInterpreter* i = TfLiteInterpreterCreate(m, o);
         int a = i ? TfLiteInterpreterAllocateTensors(i) : -1, r = -1;
-        float out[6] = {0}; double s = now();
+        float out[6] = {0}; char found[400] = {0}; double s = now();
         if (a == 0) {
           TfLiteTensor* t = TfLiteInterpreterGetInputTensor(i, 0);
           size_t n = TfLiteTensorByteSize(t);
           std::vector<char> in(n, 127);
-          if (TfLiteTensorType(t) == kTfLiteFloat32) for (size_t j = 0; j < n / 4; j++) ((float*)in.data())[j] = .5f;
+          if (TfLiteTensorType(t) == kTfLiteFloat32) { FILE* f = fopen("/data/local/tmp/m/photo.bin", "rb"); size_t got = f ? fread(in.data(), 1, n, f) : 0; if (f) fclose(f); if (got != n) printf("photo size %zu of %zu\n", got, n); }
           TfLiteTensorCopyFromBuffer(t, in.data(), n);
           s = now(); r = TfLiteInterpreterInvoke(i);
-          if (r == 0) memcpy(out, TfLiteTensorData(TfLiteInterpreterGetOutputTensor(i, 0)), 24);
+          if (r == 0) { const float* q = (const float*)TfLiteTensorData(TfLiteInterpreterGetOutputTensor(i, 0)); size_t at = 0; for (int j = 0; j < 300; j++, q += 6) if (q[5] > .45f && at < 340) at += snprintf(found + at, 60, "%d:%.2f@%.2f,%.2f ", (int)q[4], q[5], q[0], q[1]); }
         }
         const char* name = strrchr(v[k], '/') + 1;
-        printf("RESULT %s %s %s threads=%d xnnpack=%d allocate=%d invoke=%d %.2fs %.4f %.4f %.4f %.4f\n", v[1], arch, name, threads, x, a, r, now() - s, out[0], out[1], out[2], out[3]);
+        printf("RESULT %s %s %s threads=%d xnnpack=%d allocate=%d invoke=%d %.2fs %s\n", v[1], arch, name, threads, x, a, r, now() - s, found);
         fflush(stdout);
         if (i) TfLiteInterpreterDelete(i);
       }
