@@ -120,6 +120,11 @@ export class CueEngine {
     if (this.activeCategory === category) this.interrupt();
   }
 
+  /** Call when a mode opens, so its first message is never treated as a repeat. */
+  startVisit(category: Cue['category']): void {
+    this.scheduler.startVisit(category);
+  }
+
   /** Cancel only named cues, preserving other speech in the same priority category. */
   clearIds(ids: readonly string[]): void {
     this.scheduler.clearIds(ids);

@@ -121,6 +121,15 @@ export class CueScheduler {
     this.pending = category ? this.pending.filter((p) => p.cue.category !== category) : [];
   }
 
+  /** A mode was just opened. Its first message must play even if the last visit ended with the same one. */
+  startVisit(category: CueCategory): void {
+    this.lastRequested.delete(category);
+    for (const id of this.lastDelivered.keys())
+      if (id.startsWith(`${category}.`)) this.lastDelivered.delete(id);
+    // Speech from the previous mode must not hold it back. It still never talks over anything.
+    this.lastSpeechAt = Number.NEGATIVE_INFINITY;
+  }
+
   clearIds(ids: readonly string[]): void {
     // A stable observation has one bounded ID. On change, allow its new text to play.
     for (const id of ids)

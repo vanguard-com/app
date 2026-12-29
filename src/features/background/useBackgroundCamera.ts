@@ -26,6 +26,7 @@ import {
   SLOW_CHECK_MS,
   QUICK_CHECK_MS,
   backgroundWarnings,
+  BLOCKING_CHECK_MS,
   checkGap,
   containsFace,
   keepFor,
@@ -100,6 +101,8 @@ export function useBackgroundCamera(
   const [wanted, setWanted] = useState<ObjectModelKind>(phoneModel);
   const running = useRef<ObjectModelKind | null>(null);
   const slowChecks = useRef(0),
+    // Unlike slowChecks, this survives a camera restart.
+    blockingChecks = useRef(0),
     quickChecks = useRef(0),
     lastTook = useRef(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
@@ -211,6 +214,18 @@ export function useBackgroundCamera(
       took: number,
       used: ObjectModelKind,
     ) => {
+      if (detections !== null) {
+        // Count these before dropping an old camera's answer, or a very slow phone never gets a lighter model.
+        // One alone can be the phone locking in the middle of a check.
+        blockingChecks.current = took > BLOCKING_CHECK_MS ? blockingChecks.current + 1 : 0;
+        const lighter = LIGHTER_MODEL[used];
+        if (blockingChecks.current >= 2 && used === phoneModel && lighter) {
+          blockingChecks.current = 0;
+          if (used === 'large') largeTooHeavy = true;
+          phoneModel = lighter;
+          setWanted(lighter);
+        }
+      }
       if (!latest.current.active || expected.current !== generation) return;
       if (detections !== null) {
         lastTook.current = took;

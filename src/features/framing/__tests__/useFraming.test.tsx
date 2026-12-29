@@ -8,7 +8,12 @@ import { useFraming } from '../useFraming';
 import { useSettings } from '@/store/settingsStore';
 
 jest.mock('@/cues', () => ({
-  cues: { say: jest.fn(), clearCategory: jest.fn(), guideTone: jest.fn(() => false) },
+  cues: {
+    say: jest.fn(),
+    clearCategory: jest.fn(),
+    startVisit: jest.fn(),
+    guideTone: jest.fn(() => false),
+  },
 }));
 
 describe('preview-to-phone guidance integration', () => {
@@ -50,6 +55,52 @@ describe('preview-to-phone guidance integration', () => {
     expect(result.current.result.state).toBe('good');
     expect(renders - initial).toBeLessThanOrEqual(4);
     unmount();
+  });
+
+  it('says a centred face is in frame within a second, on every visit to Framing', () => {
+    const real = jest.requireActual<typeof import('@/cues/scheduler')>('@/cues/scheduler');
+    const scheduler = new real.CueScheduler();
+    const spoken: (string | undefined)[] = [];
+    jest.mocked(cues.startVisit).mockImplementation((c) => scheduler.startVisit(c));
+    jest.mocked(cues.clearCategory).mockImplementation((c) => scheduler.clear(c));
+    jest.mocked(cues.say).mockImplementation((cue) => {
+      const accepted = scheduler.enqueue(cue, Date.now());
+      const next = scheduler.next(Date.now(), false);
+      if (next) spoken.push(next.text);
+      return accepted;
+    });
+    const camera = {
+      current: {
+        preview: {},
+        convertCameraPointToViewPoint: (p: unknown) => p,
+      } as unknown as CameraRef,
+    };
+    const size = { width: 1000, height: 1000 };
+    const face = { bounds: { x: 350, y: 300, width: 300, height: 400 }, trackingId: 1 } as Face;
+    const { result, rerender, unmount } = renderHook(
+      ({ active }: { active: boolean }) => useFraming(camera, 'front', active, size, true),
+      { initialProps: { active: true } },
+    );
+    const stay = (ms: number) => {
+      for (let at = 0; at < ms; at += 100)
+        act(() => {
+          result.current.receiveFaces([face]);
+          jest.advanceTimersByTime(100);
+        });
+    };
+    stay(1000);
+    expect(spoken).toEqual(['Face in frame.']);
+    // It never nags while the face stays in place.
+    stay(15000);
+    expect(spoken).toEqual(['Face in frame.']);
+    rerender({ active: false });
+    act(() => jest.advanceTimersByTime(1000));
+    rerender({ active: true });
+    stay(1000);
+    expect(spoken).toEqual(['Face in frame.', 'Face in frame.']);
+    unmount();
+    for (const mock of [cues.startVisit, cues.clearCategory, cues.say])
+      jest.mocked(mock).mockReset();
   });
 
   it('waits for a sustained correction before starting default beeps and stops on loss', () => {

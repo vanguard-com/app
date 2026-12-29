@@ -126,7 +126,9 @@ describe('lighting measurements', () => {
     expect(tracker.update(good, 0).state).toBe('waiting');
     expect(tracker.update(good, 500).state).toBe('waiting');
     expect(tracker.update(good, 1000).state).toBe('good');
-    expect(tracker.tick(2600).state).toBe('unavailable');
+    // A short gap is a wait, and an old reading is never kept.
+    expect(tracker.tick(2600).state).toBe('waiting');
+    expect(tracker.tick(6100).state).toBe('unavailable');
   });
 });
 const scene = (faceLight: number, room: number, source = 0) =>

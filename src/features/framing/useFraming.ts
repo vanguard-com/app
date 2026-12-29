@@ -271,6 +271,11 @@ export function useFraming(
     };
   }, [active, facing, size.width, size.height, composition, safeZone, reverse, publish]);
 
+  // Opening Framing with a centred face says "Face in frame." every time, as Lighting does.
+  useEffect(() => {
+    if (active) cues.startVisit('framing');
+  }, [active, facing]);
+
   useEffect(() => {
     if (!active) return;
     // Drop queued and speaking corrections as soon as the requested movement changes.

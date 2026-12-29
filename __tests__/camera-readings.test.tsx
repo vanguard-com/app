@@ -11,6 +11,7 @@ jest.mock('@/cues', () => ({
     say: jest.fn(),
     clear: jest.fn(),
     clearCategory: jest.fn(),
+    startVisit: jest.fn(),
     clearIds: jest.fn(),
     guideTone: jest.fn(),
   },

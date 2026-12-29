@@ -53,7 +53,7 @@ if (!native.includes('LUMI_LARGE_MODEL_THREADS')) {
 #ifdef __APPLE__
     TfLiteInterpreterOptionsSetNumThreads(options, 2);
 #else
-    TfLiteInterpreterOptionsSetNumThreads(options, 4);
+    TfLiteInterpreterOptionsSetNumThreads(options, threads());
 #endif
   }
 `,
@@ -69,19 +69,24 @@ if (!withThreads.includes('LUMI_XNNPACK')) {
     [
       'namespace margelo::nitro::tflite {\n',
       `#if defined(ANDROID)
+#include <algorithm>
 #include <dlfcn.h>
+#include <thread>
 #endif
 namespace {
 // LUMI_XNNPACK
 #if defined(ANDROID)
-constexpr int32_t kThreads = 4;
+// More threads than free cores wait for each other: on 2 cores, 4 threads took 1.7 times as long as 2.
+int32_t threads() {
+  return std::clamp<int32_t>(static_cast<int32_t>(std::thread::hardware_concurrency() / 2), 1, 4);
+}
 // The options start with num_threads. The spare room keeps any version of the struct inside it.
 struct XnnpackOptions {
   int32_t num_threads;
   char rest[508];
 };
 #else
-constexpr int32_t kThreads = 2;
+int32_t threads() { return 2; }
 using XnnpackOptions = TfLiteXNNPackDelegateOptions;
 #endif
 struct Xnnpack {
@@ -118,10 +123,10 @@ namespace margelo::nitro::tflite {
     const Xnnpack& fast = xnnpack();
     if (fast.defaults != nullptr && fast.create != nullptr && fast.destroy != nullptr) {
       XnnpackOptions choices = fast.defaults();
-      choices.num_threads = kThreads;
+      choices.num_threads = threads();
       TfLiteDelegate* engine = fast.create(&choices);
       TfLiteInterpreterOptions* fastOptions = TfLiteInterpreterOptionsCreate();
-      TfLiteInterpreterOptionsSetNumThreads(fastOptions, kThreads);
+      TfLiteInterpreterOptionsSetNumThreads(fastOptions, threads());
       if (engine != nullptr) TfLiteInterpreterOptionsAddDelegate(fastOptions, engine);
       TfLiteInterpreter* quick = engine == nullptr ? nullptr : TfLiteInterpreterCreate(model, fastOptions);
       TfLiteInterpreterOptionsDelete(fastOptions);
@@ -190,5 +195,29 @@ if (!kotlin.includes('LUMI_RELEASE_RESOURCES')) {
       }
 `,
       ),
+  );
+}
+
+// On iPhone, VisionCamera turns a frame point upright before the preview layer converts it. The frame's pixels, ML Kit's
+// face boxes and the layer's "capture device point" all use the unturned sensor picture, so sides became up and down:
+// a face cut off at the side was told to raise the phone. Google's ML Kit sample passes the points on unturned too.
+const converter = path.join(
+  path.dirname(require.resolve('react-native-vision-camera/package.json')),
+  'ios/Utils/FrameCoordinateSystemConverter.swift',
+);
+const swift = fs.readFileSync(converter, 'utf8');
+if (!swift.includes('LUMI_SENSOR_POINTS')) {
+  const start = '    var matrix = CGAffineTransform.identity\n';
+  if (swift.split(start).length !== 2)
+    throw new Error('VisionCamera point conversion changed; review Lumi sensor points');
+  fs.writeFileSync(
+    converter,
+    swift.replace(
+      start,
+      `    // LUMI_SENSOR_POINTS: Lumi never asks for physically turned buffers, so they already match the sensor.
+    let orientation = CameraOrientation.up
+    let isMirrored = false
+${start}`,
+    ),
   );
 }

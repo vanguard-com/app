@@ -24,6 +24,8 @@ export const DFINE_ROWS = 300;
 export const MIN_DFINE_SCORE = 0.65;
 /** A phone that needs longer than this for one check moves to the next lighter model, which names fewer objects. */
 export const SLOW_CHECK_MS = 1500;
+/** A check this long holds up the camera until Android restarts it, and the answer is lost with the old camera. */
+export const BLOCKING_CHECK_MS = 5000;
 /** With the furniture model, a check with large takes about 1.7 times as long as with small. This leaves it under a second. */
 export const QUICK_CHECK_MS = 580;
 /** Furniture smaller than this part of the picture was named wrongly more often. */
@@ -126,7 +128,7 @@ export function withFurniture(objects: Detection[], furniture: Detection[]): Det
 }
 export function position(box: Box): 'left' | 'centre' | 'right' {
   const x = box.x + box.width / 2;
-  return x < 0.35 ? 'left' : x > 0.65 ? 'right' : 'centre';
+  return x < 0.4 ? 'left' : x > 0.6 ? 'right' : 'centre';
 }
 export function containsFace(box: Box, face: Box | null): boolean {
   if (!face) return false;

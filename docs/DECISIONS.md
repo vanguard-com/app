@@ -943,3 +943,34 @@ object model ever loaded from the APK. Development builds load models from the c
   to 1.5 s, was 1 s, because the lighter model names fewer objects. Real iPhone times are not measured yet.
 - An emulator has no face in view, so reading a real face still needs a phone.
 - The APK uploads to a draft first, so the testers' download link keeps working during the upload.
+
+## Sides on iPhone
+
+A tester's remote on the far right and pillow on the left were both called "in the centre". He also heard "raise phone" when his
+face was cut off at the side. On iPhone, VisionCamera 5.2.3 turns frame points upright before the preview layer converts them,
+and that layer expects them as the sensor sees them. So a height became a side, for objects and faces alike.
+
+- `scripts/configure-face-detector.cjs` now patches that conversion. Framing, Background, Lighting and posture all use it.
+  Android has its own conversion and is unchanged.
+- The Framing order was already right: too close, then a cut side, then a cut top or bottom. It worked on wrong positions.
+- "Centre" for an object is now the middle 20% of the screen, was 30%.
+- His 3 Framing screenshots confirm the cause: the old conversion gives the exact wrong words he saw, and the patched one gives
+  the words he asked for (`iphoneSides.test.ts`). The patched build is not checked on a phone yet.
+
+**Face in frame on every visit.** Opening Framing with a centred face says "Face in frame." with a chime and a buzz each time.
+Before, the repeat rule remembered the last visit and could leave a second visit silent. It still says it once per visit.
+
+## Checks that outlast the camera
+
+The Android launch test failed twice on GitHub's emulator, at 2 different points.
+
+- **Background.** One check can take over 10 seconds there. The log shows the camera reporting a serious error and reopening every
+  13 seconds. Each restart threw the late answer away, so the app never counted the phone as slow and never moved to a lighter
+  model. 2 checks above 5 seconds in a row now move it on, even if the camera restarted in between. One alone does not, since
+  locking the phone in the middle of a check looks the same.
+- **Lighting.** A gap of 1.5 seconds between pictures said "Lighting guidance is unavailable". It now says it is measuring, and
+  says unavailable only after 5 seconds. An old reading is still dropped after 1.5 seconds. That the emulator's gaps caused the
+  test failure is likely but not shown by its log.
+- **Threads on Android.** The object models always used 4 threads. On the emulator's 2 cores, with ARM code translated, one check
+  ran for more than 3 minutes in a third failed run. On a server limited to 2 cores, 4 threads took 0.27 s a check and 2 took 0.16 s.
+  Android now uses half the phone's cores, from 1 to 4. A phone with 8 cores still uses 4. iPhone keeps 2.
