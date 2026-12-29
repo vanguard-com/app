@@ -2,6 +2,8 @@ export const LIGHTING = {
   gridSize: 32,
   intervalMs: 500,
   staleMs: 1500,
+  // A short gap in camera pictures is only a wait. Longer than this, say guidance is unavailable.
+  unavailableMs: 5000,
   settleMs: 1000,
   dark: 60,
   // Detail is lost once this much of the face, or of a picture without one, is almost pure white.

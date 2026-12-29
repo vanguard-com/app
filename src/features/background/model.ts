@@ -24,6 +24,8 @@ export const DFINE_ROWS = 300;
 export const MIN_DFINE_SCORE = 0.65;
 /** A phone that needs longer than this for one check moves to the next lighter model, which names fewer objects. */
 export const SLOW_CHECK_MS = 1500;
+/** A check this long holds up the camera until Android restarts it, and the answer is lost with the old camera. */
+export const BLOCKING_CHECK_MS = 5000;
 /** With the furniture model, a check with large takes about 1.7 times as long as with small. This leaves it under a second. */
 export const QUICK_CHECK_MS = 580;
 /** Furniture smaller than this part of the picture was named wrongly more often. */

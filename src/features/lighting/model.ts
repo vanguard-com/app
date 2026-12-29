@@ -151,8 +151,12 @@ export class LightingTracker {
     return this.result;
   }
   tick(now: number): LightingResult {
-    if (now - this.lastSample > LIGHTING.staleMs)
-      this.result = { ...EMPTY_LIGHTING, state: 'unavailable' };
+    const gap = now - this.lastSample;
+    if (gap > LIGHTING.unavailableMs) this.result = { ...EMPTY_LIGHTING, state: 'unavailable' };
+    else if (gap > LIGHTING.staleMs && this.result.state !== 'waiting') {
+      this.result = EMPTY_LIGHTING;
+      this.pending = 'waiting';
+    }
     return this.result;
   }
 }

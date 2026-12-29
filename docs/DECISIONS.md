@@ -959,3 +959,15 @@ and that layer expects them as the sensor sees them. So a height became a side, 
 
 **Face in frame on every visit.** Opening Framing with a centred face says "Face in frame." with a chime and a buzz each time.
 Before, the repeat rule remembered the last visit and could leave a second visit silent. It still says it once per visit.
+
+## Checks that outlast the camera
+
+The Android launch test failed twice on GitHub's emulator, at 2 different points.
+
+- **Background.** One check can take over 10 seconds there. The log shows the camera reporting a serious error and reopening every
+  13 seconds. Each restart threw the late answer away, so the app never counted the phone as slow and never moved to a lighter
+  model. 2 checks above 5 seconds in a row now move it on, even if the camera restarted in between. One alone does not, since
+  locking the phone in the middle of a check looks the same.
+- **Lighting.** A gap of 1.5 seconds between pictures said "Lighting guidance is unavailable". It now says it is measuring, and
+  says unavailable only after 5 seconds. An old reading is still dropped after 1.5 seconds. That the emulator's gaps caused the
+  test failure is likely but not shown by its log.
