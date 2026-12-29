@@ -27,17 +27,17 @@ jobs:
         run: |
           curl -sL https://dl.google.com/dl/android/maven2/com/google/ai/edge/litert/litert/maven-metadata.xml | grep "<version>" | tail -14 | tr -d '\n'; echo
           N=$(ls -d "$ANDROID_HOME"/ndk/27* | tail -1)/toolchains/llvm/prebuilt/linux-x86_64/bin
-          for v in 1.4.0 1.4.1 2.1.0; do
+          for v in 1.4.0 1.4.1; do
             curl -sfLo $v.zip https://dl.google.com/dl/android/maven2/com/google/ai/edge/litert/litert/$v/litert-$v.aar || { echo "no $v"; continue; }
             mkdir -p x/$v && unzip -qo $v.zip -d x/$v; ls -la x/$v x/$v/jni/arm64-v8a
             for p in x86_64:x86_64 arm64-v8a:aarch64; do
               abi=${p%:*}; mkdir -p out/$v/$abi; cp x/$v/jni/$abi/*.so out/$v/$abi/
               L=$(ls x/$v/jni/$abi/libtensorflowlite_jni.so 2>/dev/null || true); [ -z "$L" ] && continue
-              "$N/${p#*:}-linux-android28-clang++" -std=c++20 -static-libstdc++ -I x/1.4.0/headers -I x/$v/headers scripts/native-test.cc -o out/$v/$abi/t "$L" -Wl,-rpath,. || true
-              "$N/llvm-nm" -D --defined-only "$L" | grep -cE "XNNPack" || true
+              "$N/${p#*:}-linux-android28-clang++" -std=c++20 -static-libstdc++ -I x/1.4.0/headers -I x/1.4.0/headers/external/org_tensorflow -I x/$v/headers scripts/native-test.cc -o out/$v/$abi/t "$L" -Wl,-rpath,. || true
+              "$N/llvm-nm" -D --defined-only "$L" | grep -E "XNNPack" || echo "RESULT no xnnpack in library"
             done
           done
-          find x/1.4.0/headers -name "*xnn*"; ls out/*/*
+          ls out/*/*/t
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules

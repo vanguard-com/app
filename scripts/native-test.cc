@@ -1,13 +1,12 @@
 #include <dlfcn.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
 #include <vector>
 #include "tflite/c/c_api.h"
-#if __has_include("tflite/delegates/xnnpack/xnnpack_delegate.h")
-#include "tflite/delegates/xnnpack/xnnpack_delegate.h"
-#define HAS_X 1
-#endif
+// The header is not in the package. The options start with num_threads, and a struct this large is returned by pointer.
+struct Options { int32_t num_threads; char rest[508]; };
 static double now() { timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
 static void report(void*, const char* f, va_list a) { char b[300]; vsnprintf(b, 300, f, a); printf("   says: %s\n", b); }
 int main(int c, char** v) {
@@ -26,15 +25,11 @@ int main(int c, char** v) {
         if (threads > 0) TfLiteInterpreterOptionsSetNumThreads(o, threads);
         TfLiteDelegate* d = nullptr;
         if (x) {
-#ifdef HAS_X
-          auto q = (decltype(&TfLiteXNNPackDelegateOptionsDefault))dlsym(RTLD_DEFAULT, "TfLiteXNNPackDelegateOptionsDefault");
-          auto w = (decltype(&TfLiteXNNPackDelegateCreate))dlsym(RTLD_DEFAULT, "TfLiteXNNPackDelegateCreate");
+          auto q = (Options(*)())dlsym(RTLD_DEFAULT, "TfLiteXNNPackDelegateOptionsDefault");
+          auto w = (TfLiteDelegate*(*)(const Options*))dlsym(RTLD_DEFAULT, "TfLiteXNNPackDelegateCreate");
           if (!q || !w) { printf("RESULT no xnnpack symbol\n"); continue; }
-          auto p = q(); p.num_threads = 4; d = w(&p);
+          Options p = q(); p.num_threads = 4; d = w(&p);
           TfLiteInterpreterOptionsAddDelegate(o, d);
-#else
-          printf("RESULT no xnnpack header\n"); continue;
-#endif
         }
         TfLiteInterpreter* i = TfLiteInterpreterCreate(m, o);
         int a = i ? TfLiteInterpreterAllocateTensors(i) : -1, r = -1;
