@@ -98,6 +98,14 @@ def main():
     adb("logcat", "-c")
     shell("am", "start", "-W", "-n", f"{APP}/.MainActivity")
     steps = {"camera-shutter", "camera-bar", "camera-mode-feedback"}
+    if sys.argv[2:] == ["models"]:
+        for _ in range(60):
+            time.sleep(5)
+            if "TRACE models done" in adb("logcat", "-d", "-s", "ReactNativeJS", check=False) or not pid():
+                break
+        print("pid", pid())
+        print(adb("logcat", "-d", check=False)[-1:] and "\n".join(l[:500] for l in adb("logcat", "-d", check=False).splitlines() if re.search("TRACE|tflite|Fatal|libc  ", l))[-12000:])
+        return
     for _ in range(20):
         seen = nodes()
         if any(n.get("resource-id") in steps for n in seen):
@@ -163,7 +171,7 @@ def main():
     with open("shots/logcat.txt", "w") as out:
         out.write(adb("logcat", "-d", check=False))
     lines = open("shots/logcat.txt", errors="replace").read().splitlines()
-    mine = re.compile(rf"^\S+ \S+ +{first or '-'} +\d+ [IWEF] |lowmemorykiller|has died|am_crash|ANR in|{APP}.*(kill|crash)", re.I)
+    mine = re.compile(rf"^\S+ \S+ +{first or '-'} +\d+ [IWEF] |lowmemorykiller|has died|am_crash|ANR in|TRACE|{APP}.*(kill|crash)", re.I)
     print("\n".join(line[:300] for line in lines if mine.search(line) and "ViewManager" not in line)[-16000:])
     crash = adb("logcat", "-b", "crash", "-d", check=False)
     print(crash[-6000:])
