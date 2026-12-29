@@ -3,7 +3,8 @@
 l and s name the 80 COCO types. rooms is the small model with 365 types, for furniture.
 
 Needs a checkout of https://github.com/Peterande/D-FINE, the checkpoint named in
-the matching assets/models JSON file, torch, onnx, onnx2tf 2.6.9 and ai-edge-quantizer.
+the matching assets/models JSON file, torch, onnx, onnx2tf 2.6.9, ai-edge-quantizer,
+ai-edge-litert and flatbuffers.
 Usage: python convert-object-model.py l|s|rooms D-FINE-checkout checkpoint.pth output-folder
 
 Only convolutions are stored as 8-bit. Fully connected layers must stay float: an 8-bit version of
@@ -61,3 +62,7 @@ for rule in rules:
     rule['operation'] = 'CONV_2D'
 quantizer.Quantizer(str(folder / f'dfine-{size}_float32.tflite'), rules).quantize().export_model(
     str(folder / f'dfine-{size}.tflite'), overwrite=True)
+
+# Without this the file does not run on Android and gives weaker scores where XNNPACK is off.
+made = folder / f'dfine-{size}.tflite'
+subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name('fix-model-shapes.py')), str(made), str(made)], check=True)

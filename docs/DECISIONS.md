@@ -931,5 +931,11 @@ object model ever loaded from the APK. Development builds load models from the c
   and the fixed one passed.
 - The emulator translates ARM code and breaks `Math.random`, so no page opens there. `scripts/prepare-emulator-apk.sh` makes a
   test copy with its own random numbers. The published APK is not changed.
+- The 3 D-FINE files loaded but still never ran on Android. Google's Android library stopped with "Input tensor lacks data",
+  because the converter had stored the weights where that library does not look. `scripts/fix-model-shapes.py` moves them and
+  writes fixed tensor sizes.
+- The same files gave weaker scores on iPhone and Android whenever XNNPACK was off, which is how the C API runs them. A step
+  overwrote numbers that a later step still needed. On 1 photo a cup went from 0.82 to 0.93. Weights are unchanged.
+- Android now uses XNNPACK for models over 16 MB. On 4 ARM server cores a check with the small model fell from 1.6 s to 0.12 s.
 - An emulator has no face in view, so reading a real face still needs a phone.
 - The APK uploads to a draft first, so the testers' download link keeps working during the upload.
