@@ -954,4 +954,5 @@ and that layer expects them as the sensor sees them. So a height became a side, 
   Android has its own conversion and is unchanged.
 - The Framing order was already right: too close, then a cut side, then a cut top or bottom. It worked on wrong positions.
 - "Centre" for an object is now the middle 20% of the screen, was 30%.
-- Found by reading the code and matching the tester's 3 objects and his Framing report. Not measured on a phone yet.
+- His 3 Framing screenshots confirm the cause: the old conversion gives the exact wrong words he saw, and the patched one gives
+  the words he asked for (`iphoneSides.test.ts`). The patched build is not checked on a phone yet.
