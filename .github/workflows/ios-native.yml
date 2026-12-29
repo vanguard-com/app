@@ -35,8 +35,6 @@ jobs:
           #include <fstream>
           #include <iterator>
           #include <TensorFlowLiteC/TensorFlowLiteC.h>
-          struct Options { int32_t n; char rest[508]; };
-          extern "C" { Options TfLiteXNNPackDelegateOptionsDefault() __attribute__((weak_import)); TfLiteDelegate* TfLiteXNNPackDelegateCreate(const Options*) __attribute__((weak_import)); }
           static void say(void*, const char* f, va_list a) { char b[300]; vsnprintf(b, 300, f, a); printf("   says: %s\n", b); }
           static std::vector<char> rd(const char* p) { std::ifstream f(p, std::ios::binary); return {std::istreambuf_iterator<char>(f), {}}; }
           int main(int c, char** v) {
@@ -44,7 +42,7 @@ jobs:
             for (int k = 2; k < c; k++) for (int x = 0; x < 2; x++) {
               auto d = rd(v[k]);
               TfLiteModel* m = TfLiteModelCreate(d.data(), d.size());
-              auto* o = TfLiteInterpreterOptionsCreate(); TfLiteInterpreterOptionsSetErrorReporter(o, say, nullptr); TfLiteInterpreterOptionsSetNumThreads(o, 2); if (x) { if (!TfLiteXNNPackDelegateCreate) { printf("RESULT none\n"); return 0; } Options p = TfLiteXNNPackDelegateOptionsDefault(); p.n = 2; TfLiteInterpreterOptionsAddDelegate(o, TfLiteXNNPackDelegateCreate(&p)); }
+              auto* o = TfLiteInterpreterOptionsCreate(); TfLiteInterpreterOptionsSetErrorReporter(o, say, nullptr); TfLiteInterpreterOptionsSetNumThreads(o, 2); if (x) { TfLiteXNNPackDelegateOptions p = TfLiteXNNPackDelegateOptionsDefault(); p.num_threads = 2; TfLiteInterpreterOptionsAddDelegate(o, TfLiteXNNPackDelegateCreate(&p)); }
               auto* i = m ? TfLiteInterpreterCreate(m, o) : nullptr;
               int a = i ? TfLiteInterpreterAllocateTensors(i) : -1, r = -1; double s = 0; const float* q = nullptr;
               if (!a) { auto* t = TfLiteInterpreterGetInputTensor(i, 0); TfLiteTensorCopyFromBuffer(t, photo.data(), photo.size());
@@ -56,7 +54,7 @@ jobs:
             }
           }
           C
-          xcrun -sdk iphonesimulator clang++ -std=c++17 -arch arm64 -target arm64-apple-ios16.0-simulator -F "$D" t.cc -framework TensorFlowLiteC -framework Foundation -Wl,-U,_TfLiteXNNPackDelegateOptionsDefault -Wl,-U,_TfLiteXNNPackDelegateCreate -o t || exit 1
+          xcrun -sdk iphonesimulator clang++ -std=c++17 -arch arm64 -target arm64-apple-ios16.0-simulator -F "$D" t.cc -framework TensorFlowLiteC -framework Foundation -o t || exit 1
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if 'iPhone' in d['name']][-1])")
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" >/dev/null
           P=$PWD; xcrun simctl spawn "$ID" "$P/t" "$P/photo.bin" "$P"/assets/models/dfine-*.tflite "$P"/old/dfine-s.tflite || echo "RESULT exit $?"
