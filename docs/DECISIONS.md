@@ -971,3 +971,6 @@ The Android launch test failed twice on GitHub's emulator, at 2 different points
 - **Lighting.** A gap of 1.5 seconds between pictures said "Lighting guidance is unavailable". It now says it is measuring, and
   says unavailable only after 5 seconds. An old reading is still dropped after 1.5 seconds. That the emulator's gaps caused the
   test failure is likely but not shown by its log.
+- **Threads on Android.** The object models always used 4 threads. On the emulator's 2 cores, with ARM code translated, one check
+  ran for more than 3 minutes in a third failed run. On a server limited to 2 cores, 4 threads took 0.27 s a check and 2 took 0.16 s.
+  Android now uses half the phone's cores, from 1 to 4. A phone with 8 cores still uses 4. iPhone keeps 2.
