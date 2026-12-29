@@ -2,7 +2,7 @@
 adb root; sleep 6; adb wait-for-device
 adb shell mkdir -p /data/local/tmp/m
 adb push -q photo.bin /data/local/tmp/m/ >/dev/null
-for f in dfine-s-android dfine-l-android dfine-rooms-android; do adb push -q "assets/models/$f.tflite" /data/local/tmp/m/ >/dev/null; done
+for f in dfine-s dfine-rooms dfine-l; do adb push -q "assets/models/$f.tflite" /data/local/tmp/m/ >/dev/null; done
 for d in out/*/*; do
   v=$(echo "$d" | cut -d/ -f2); a=$(echo "$d" | cut -d/ -f3)
   adb push "$d" "/data/local/tmp/$v-$a" >/dev/null

@@ -5,6 +5,6 @@
   "license": "Apache-2.0",
   "input": "float32 [1,640,640,3] RGB from 0 to 1, contain letterbox",
   "outputs": ["float32 [1,300,6] ymin,xmin,ymax,xmax,class,score with 366 Objects365 classes"],
-  "sha256": "370c16dfa3c8bf3e65b50721b9debabec0ca18d6cbc5b4405c717e9640f555be",
-  "bytes": 28214608
+  "sha256": "6406940445e2206f8a0748dc6c8fc0bfde13b18477d022132796d4ca6670ff8f",
+  "bytes": 28167008
 }

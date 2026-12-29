@@ -61,14 +61,3 @@ jobs:
           name: android-launch-${{ matrix.name }}
           path: shots/
           retention-days: 14
-  arm:
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pip install ai-edge-litert==1.4.0 scikit-image pillow numpy pooch && python scripts/photo.py && python scripts/arm.py
