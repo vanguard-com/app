@@ -25,6 +25,8 @@ jobs:
     name: Build release APK and AAB
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    outputs:
+      apk: ${{ steps.name.outputs.apk }}
     env:
       LUMI_BUILD_PROFILE: production
       # Reuse compiled C++ between builds. Most build time goes on libraries that rarely change.
@@ -88,12 +90,14 @@ jobs:
           tail -1 /tmp/zipalign.log
 
       - name: Rename APK
+        id: name
         run: |
           SHORT_SHA=$(git rev-parse --short HEAD)
           mkdir -p out
           cp android/app/build/outputs/apk/release/app-release.apk "out/lumi-${SHORT_SHA}.apk"
           cp android/app/build/outputs/apk/release/app-release.apk out/lumi-latest.apk
           echo "SHORT_SHA=${SHORT_SHA}" >> "$GITHUB_ENV"
+          echo "apk=lumi-${SHORT_SHA}-apk" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -112,9 +116,58 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete android-latest --yes --cleanup-tag || true
-          gh release create android-latest out/lumi-latest.apk "out/lumi-${SHORT_SHA}.apk" \
+          # Uploading takes minutes, so it goes to a draft first and testers keep a working link meanwhile.
+          gh release delete android-next --yes --cleanup-tag || true
+          gh release create android-next --draft out/lumi-latest.apk "out/lumi-${SHORT_SHA}.apk" \
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "Lumi Android test build (${SHORT_SHA})" \
             --notes "Test build from commit ${GITHUB_SHA} on $(date -u +'%Y-%m-%d %H:%M UTC'). Open lumi-latest.apk on your Android phone to install. Not for store release."
+          gh release delete android-latest --yes --cleanup-tag || true
+          gh release edit android-next --tag android-latest --draft=false
+
+  # Opens the same APK on an emulator, so a crash or a model that does not load is found before a tester meets it.
+  launch:
+    name: Android launch test
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.apk }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: bash scripts/prepare-emulator-apk.sh lumi-*.apk emulator.apk
+      - name: Allow this runner to accelerate the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: pip install uiautomator2==3.15.4
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 6144M
+          disk-size: 8192M
+          disable-animations: true
+          # The emulator has no front camera unless it is asked for.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          script: python3 scripts/check-android-launch.py emulator.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-launch
+          path: shots/
+          retention-days: 14

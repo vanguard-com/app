@@ -60,3 +60,124 @@ if (!native.includes('LUMI_LARGE_MODEL_THREADS')) {
     ),
   );
 }
+
+// TensorFlow Lite's C API leaves its fast CPU engine, XNNPACK, off. On Android the object models take about 1.6 s a check
+// without it and 0.1 to 0.3 s with it, on the same 4 ARM cores. The Android package contains it but not its header.
+const withThreads = fs.readFileSync(tflite, 'utf8');
+if (!withThreads.includes('LUMI_XNNPACK')) {
+  const edits = [
+    [
+      'namespace margelo::nitro::tflite {\n',
+      `#if defined(ANDROID)
+#include <dlfcn.h>
+namespace {
+// LUMI_XNNPACK: the options start with num_threads. The spare room keeps any version of the struct inside it.
+struct XnnpackOptions {
+  int32_t numThreads;
+  char rest[508];
+};
+struct Xnnpack {
+  XnnpackOptions (*defaults)() = nullptr;
+  TfLiteDelegate* (*create)(const XnnpackOptions*) = nullptr;
+  void (*destroy)(TfLiteDelegate*) = nullptr;
+};
+const Xnnpack& xnnpack() {
+  static const Xnnpack found = [] {
+    Xnnpack x;
+    void* library = dlopen("libtensorflowlite_jni.so", RTLD_NOW);
+    if (library == nullptr) return x;
+    x.defaults = reinterpret_cast<XnnpackOptions (*)()>(dlsym(library, "TfLiteXNNPackDelegateOptionsDefault"));
+    x.create = reinterpret_cast<TfLiteDelegate* (*)(const XnnpackOptions*)>(dlsym(library, "TfLiteXNNPackDelegateCreate"));
+    x.destroy = reinterpret_cast<void (*)(TfLiteDelegate*)>(dlsym(library, "TfLiteXNNPackDelegateDelete"));
+    return x;
+  }();
+  return found;
+}
+} // namespace
+#endif
+
+namespace margelo::nitro::tflite {
+`,
+    ],
+    [
+      '  TfLiteInterpreter* interpreter = TfLiteInterpreterCreate(model, options);\n',
+      `#if defined(ANDROID)
+  if (modelData->size() > 16 * 1024 * 1024 && delegates.empty()) {
+    const Xnnpack& fast = xnnpack();
+    if (fast.defaults != nullptr && fast.create != nullptr && fast.destroy != nullptr) {
+      XnnpackOptions choices = fast.defaults();
+      choices.numThreads = 4;
+      TfLiteDelegate* engine = fast.create(&choices);
+      TfLiteInterpreterOptions* fastOptions = TfLiteInterpreterOptionsCreate();
+      TfLiteInterpreterOptionsSetNumThreads(fastOptions, 4);
+      if (engine != nullptr) TfLiteInterpreterOptionsAddDelegate(fastOptions, engine);
+      TfLiteInterpreter* quick = engine == nullptr ? nullptr : TfLiteInterpreterCreate(model, fastOptions);
+      TfLiteInterpreterOptionsDelete(fastOptions);
+      if (quick != nullptr) {
+        TfLiteInterpreterOptionsDelete(options);
+        TfLiteModelDelete(model);
+        // The engine has to outlive the interpreter that uses it.
+        return std::shared_ptr<HybridTfliteModel>(
+            new HybridTfliteModel(quick, modelData, delegates), [engine](HybridTfliteModel* done) {
+              delete done;
+              xnnpack().destroy(engine);
+            });
+      }
+      if (engine != nullptr) fast.destroy(engine);
+    }
+  }
+#endif
+
+  TfLiteInterpreter* interpreter = TfLiteInterpreterCreate(model, options);
+`,
+    ],
+  ];
+  let next = withThreads;
+  for (const [from, to] of edits) {
+    if (!next.includes(from)) throw new Error('TFLite source changed; review Lumi XNNPACK');
+    next = next.replace(from, () => to);
+  }
+  fs.writeFileSync(tflite, next);
+}
+
+// In a release build Android names a bundled model like "assets_models_facelooks", which is a resource and not a URL,
+// so upstream's URL(path) throws and no model ever loads. Map the resource instead, without copying it into memory.
+const loader = path.join(
+  path.dirname(require.resolve('react-native-fast-tflite/package.json')),
+  'android/src/main/java/com/margelo/nitro/tflite/HybridAssetLoader.kt',
+);
+const kotlin = fs.readFileSync(loader, 'utf8');
+if (!kotlin.includes('LUMI_RELEASE_RESOURCES')) {
+  const read =
+    '      val bytes = URL(path).readBytes()\n      return@async ArrayBuffer.copy(bytes)\n';
+  const imports = 'import com.margelo.nitro.core.ArrayBuffer\n';
+  if (!kotlin.includes(read) || !kotlin.includes(imports))
+    throw new Error('TFLite asset loader changed; review Lumi release resources');
+  fs.writeFileSync(
+    loader,
+    kotlin
+      .replace(
+        imports,
+        'import com.margelo.nitro.NitroModules\n' +
+          imports +
+          'import java.io.FileInputStream\nimport java.nio.channels.FileChannel\n',
+      )
+      .replace(
+        read,
+        `      // LUMI_RELEASE_RESOURCES
+      if (path.contains(":")) return@async ArrayBuffer.copy(URL(path).readBytes())
+      val context =
+        NitroModules.applicationContext ?: throw Error("TFLite: The app has no context yet!")
+      val id = context.resources.getIdentifier(path, "raw", context.packageName)
+      if (id == 0) throw Error("TFLite: No bundled model is named $path!")
+      return@async context.resources.openRawResourceFd(id).use { file ->
+        FileInputStream(file.fileDescriptor).channel.use { channel ->
+          ArrayBuffer.wrap(
+            channel.map(FileChannel.MapMode.READ_ONLY, file.startOffset, file.declaredLength),
+          )
+        }
+      }
+`,
+      ),
+  );
+}

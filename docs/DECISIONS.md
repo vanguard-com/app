@@ -917,3 +917,25 @@ eyes that ML Kit guesses are closed would do that all the time. ML Kit itself ru
 
 - 4 of the 30 sad faces read as smiles behind painted lenses, because the crying rule needs the sad score.
 - Teach my face is not used while dark glasses are on. Light or clear glasses are not detected. Phones are not tested.
+
+## Bundled models on Android
+
+A tester's Android phone said "Detailed facial movements unavailable" and the app crashed. In a release build Android names a
+bundled model like `assets_models_facelooks`. fast-tflite 3.0.1 passes that to `URL()`, which throws, so no face, posture or
+object model ever loaded from the APK. Development builds load models from the computer, which hid this.
+
+- `scripts/configure-face-detector.cjs` now patches the loader to map the resource straight from the APK. Mapping also avoids
+  copying up to 61 MB through the Java heap.
+- Every Android build is now opened on an emulator. It visits all 4 camera modes, switches quickly, flips the camera and
+  records. It fails on a crash or a model that does not load. The tester's APK failed there with "Live object check paused",
+  and the fixed one passed.
+- The emulator translates ARM code and breaks `Math.random`, so no page opens there. `scripts/prepare-emulator-apk.sh` makes a
+  test copy with its own random numbers. The published APK is not changed.
+- The 3 D-FINE files loaded but still never ran on Android. Google's Android library stopped with "Input tensor lacks data",
+  because the converter had stored the weights where that library does not look. `scripts/fix-model-shapes.py` moves them and
+  writes fixed tensor sizes.
+- The same files gave weaker scores on iPhone and Android whenever XNNPACK was off, which is how the C API runs them. A step
+  overwrote numbers that a later step still needed. On 1 photo a cup went from 0.82 to 0.93. Weights are unchanged.
+- Android now uses XNNPACK for models over 16 MB. On 4 ARM server cores a check with the small model fell from 1.6 s to 0.12 s.
+- An emulator has no face in view, so reading a real face still needs a phone.
+- The APK uploads to a draft first, so the testers' download link keeps working during the upload.
