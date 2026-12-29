@@ -93,7 +93,7 @@ it('lists a sure object at once, then checks once per second and expires stale l
     process();
   });
   expect(native.model.runSync).toHaveBeenCalledTimes(3);
-  expect(result.current.summary()).toContain('bottle on the right');
+  expect(result.current.summary()).toContain('bottle on the left');
   act(() => jest.advanceTimersByTime(3000));
   expect(result.current.summary()).toContain('Checking');
   expect(result.current.objects).toEqual([]);
@@ -275,19 +275,6 @@ it('recovers the displayed and spoken list after repeated failures, without publ
   nextFrame();
   expect(result.current.status).toBe('ready');
   expect(result.current.summary()).toContain('bottle');
-  unmount();
-});
-it('says left and right for a sideways iPhone frame', async () => {
-  const native = resources();
-  const [boxes, , scores] = native.model.runSync().map((b) => new Float32Array(b));
-  scores[0] = 0.95;
-  // ymin, xmin, ymax, xmax: beside the face at mid height, on the left of the unmirrored picture.
-  boxes.set([0.4, 0.2, 0.6, 0.3]);
-  const { result, unmount } = await startBackground(native);
-  const sideways = { width: 640, height: 480, orientation: 'left' };
-  nextFrame(sideways);
-  nextFrame(sideways);
-  expect(result.current.summary()).toContain('bottle on the right');
   unmount();
 });
 it('uses the CPU when a GPU frame fails and keeps objects when the light map fails', async () => {

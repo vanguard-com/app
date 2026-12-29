@@ -192,3 +192,27 @@ if (!kotlin.includes('LUMI_RELEASE_RESOURCES')) {
       ),
   );
 }
+
+// On iPhone, VisionCamera turns a frame point upright before the preview layer converts it. The frame's pixels, ML Kit's
+// face boxes and the layer's "capture device point" all use the unturned sensor picture, so sides became up and down:
+// a face cut off at the side was told to raise the phone. Google's ML Kit sample passes the points on unturned too.
+const converter = path.join(
+  path.dirname(require.resolve('react-native-vision-camera/package.json')),
+  'ios/Utils/FrameCoordinateSystemConverter.swift',
+);
+const swift = fs.readFileSync(converter, 'utf8');
+if (!swift.includes('LUMI_SENSOR_POINTS')) {
+  const start = '    var matrix = CGAffineTransform.identity\n';
+  if (swift.split(start).length !== 2)
+    throw new Error('VisionCamera point conversion changed; review Lumi sensor points');
+  fs.writeFileSync(
+    converter,
+    swift.replace(
+      start,
+      `    // LUMI_SENSOR_POINTS: Lumi never asks for physically turned buffers, so they already match the sensor.
+    let orientation = CameraOrientation.up
+    let isMirrored = false
+${start}`,
+    ),
+  );
+}

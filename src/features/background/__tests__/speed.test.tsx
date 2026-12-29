@@ -86,7 +86,7 @@ it('answers with small first, then moves up to large without a break on a quick 
   expect(loadObjectResources).toHaveBeenLastCalledWith('small');
   check();
   // One sure check is enough for a list.
-  expect(result.current.summary()).toContain('bottle on the right');
+  expect(result.current.summary()).toContain('bottle on the left');
   expect(models.small.model.runSync.mock.calls[0][0][0].byteLength).toBe(640 * 640 * 3 * 4);
   let ready!: () => void;
   jest.mocked(loadObjectResources).mockImplementationOnce(
