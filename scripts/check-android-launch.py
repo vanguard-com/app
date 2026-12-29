@@ -48,7 +48,7 @@ def pid():
 
 
 def install(apk):
-    adb("install", "-g", apk)
+    adb("install", "--no-incremental", "-g", apk)
     if shell("getprop", "ro.product.cpu.abi") != "x86_64":
         return
     # The APK holds ARM code only. Unpack it where the emulator's ARM translation looks for it.
