@@ -94,6 +94,8 @@ export function useBackgroundCamera(
   const [attempt, setAttempt] = useState(0);
   // The loaded model kept failing, so it must be loaded again.
   const broken = useRef(false),
+    // A model that has never given an answer on this phone is not worth waiting for.
+    answered = useRef(false),
     retries = useRef(0);
   const [wanted, setWanted] = useState<ObjectModelKind>(phoneModel);
   const running = useRef<ObjectModelKind | null>(null);
@@ -157,7 +159,7 @@ export function useBackgroundCamera(
             if (wanted === 'large' && value.kind !== 'large') largeTooHeavy = true;
             phoneModel = value.kind;
             running.current = value.kind;
-            broken.current = false;
+            broken.current = answered.current = false;
             slowChecks.current = quickChecks.current = consecutiveFailures.current = 0;
             earlyChecks.set(2);
             setWanted(value.kind);
@@ -184,17 +186,18 @@ export function useBackgroundCamera(
   useEffect(() => {
     if (!analyseScene || status !== 'unavailable') return;
     // Try again without asking for a tap, less often each time.
+    const hopeless = !answered.current && LIGHTER_MODEL[wanted] !== null;
     const timer = setTimeout(
       () => {
         const lighter = LIGHTER_MODEL[wanted];
-        if (++retries.current > 1 && lighter) {
+        if ((++retries.current > 1 || hopeless) && lighter) {
           if (wanted === 'large') largeTooHeavy = true;
           phoneModel = lighter;
           setWanted(lighter);
         }
         setAttempt((value) => value + 1);
       },
-      Math.min(MAX_RETRY_MS, RETRY_MS * 2 ** retries.current),
+      hopeless ? 0 : Math.min(MAX_RETRY_MS, RETRY_MS * 2 ** retries.current),
     );
     return () => clearTimeout(timer);
   }, [analyseScene, status, wanted, attempt]);
@@ -250,6 +253,7 @@ export function useBackgroundCamera(
       // Only a completed object inference may clear a failure or publish an empty list.
       consecutiveFailures.current = retries.current = 0;
       broken.current = false;
+      answered.current = true;
       setStatus('ready');
       const mapped: Detection[] = [];
       for (const d of detections) {
