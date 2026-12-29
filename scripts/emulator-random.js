@@ -1,4 +1,4 @@
-// The emulator's ARM translation breaks Math.random, so every screen gets the same name and none opens.
+// Test copies only, see prepare-emulator-apk.sh: the emulator's ARM translation breaks Math.random.
 (function () {
   var seed = (Date.now() % 2147483646) + 1;
   Math.random = function () {

@@ -18,6 +18,7 @@ jobs:
     name: launch ${{ matrix.name }}
     env:
       PRINT_SHOTS: '1'
+      KEEP_GOING: '1'
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -30,23 +31,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Trace the JavaScript only
-        run: |
-          npm ci --no-audit --no-fund
-          python3 scripts/trace-js.py
-          mkdir -p /tmp/b/assets /tmp/res
-          EXPO_NO_TELEMETRY=1 NODE_ENV=production npx expo export:embed --platform android --dev false --minify false --reset-cache --bundle-output /tmp/b/plain.js --assets-dest /tmp/res --entry-file node_modules/expo-router/entry.js
-          cat scripts/emulator-random.js /tmp/b/plain.js > /tmp/b/all.js
-          H=$(find node_modules -path '*linux64-bin/hermesc' | head -1); chmod +x "$H"
-          "$H" -emit-binary -O -w -out /tmp/b/assets/index.android.bundle /tmp/b/all.js
-          cd /tmp/b
-          zip -q -d "$GITHUB_WORKSPACE/lumi-latest.apk" 'META-INF/*.RSA' 'META-INF/*.SF' 'META-INF/MANIFEST.MF' || true
-          zip -q -0 "$GITHUB_WORKSPACE/lumi-latest.apk" assets/index.android.bundle
-          cd "$GITHUB_WORKSPACE"
-          T=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$T/zipalign" -f -P 16 4 lumi-latest.apk a.apk && mv a.apk lumi-latest.apk
-          keytool -genkeypair -keystore k.jks -storepass android -keypass android -alias k -keyalg RSA -validity 30 -dname CN=test
-          "$T/apksigner" sign --ks k.jks --ks-pass pass:android lumi-latest.apk
+      - run: npm ci --no-audit --no-fund
+      - run: bash scripts/prepare-emulator-apk.sh lumi-latest.apk emulator.apk && rm lumi-latest.apk
       - run: pip install uiautomator2 pillow # trace 4
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -63,7 +49,7 @@ jobs:
           disable-animations: true
           # The emulator has no front camera unless it is asked for.
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
-          script: python3 scripts/check-android-launch.py lumi-latest.apk
+          script: python3 scripts/check-android-launch.py emulator.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:

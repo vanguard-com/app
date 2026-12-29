@@ -109,34 +109,62 @@ def main():
     else:
         problems.append("camera screen never opened")
     first = pid()
+    keep_going = bool(os.environ.get("KEEP_GOING"))
+
+    def alive(where):
+        nonlocal first
+        now = pid()
+        if now != first:
+            problems.append(f"app stopped {where}")
+            print("app stopped", where, flush=True)
+            first = now
+            if not now:
+                shell("am", "start", "-W", "-n", f"{APP}/.MainActivity", check=False)
+                time.sleep(8)
+                first = pid()
+
+    def watch(mode, name, samples):
+        bad = []
+        for _ in range(samples):
+            time.sleep(5)
+            text = words([n for n in nodes() if n.get("package") == APP])
+            print(name, pid(), "|", text[:200], flush=True)
+            bad.append(bool(FAILED.search(text)))
+        shot(name)
+        alive(f"in {name}")
+        # One short pause can recover on a slow emulator. A model that never loads fails nearly every time.
+        if bad[-1] or sum(bad) > samples // 3:
+            problems.append(f"{name}: {text[:200]}")
+
     for mode in MODES:
-        if problems:
+        if problems and not keep_going:
             break
         tap({f"camera-mode-{mode}"})
-        text = ""
-        for _ in range(8):
-            time.sleep(5)
-            seen = nodes()
-            text = next((words([n]) for n in seen if n.get("resource-id") == "camera-status"), "") or words(seen)
-            print(mode, pid(), "|", text[:240], flush=True)
-        shot(mode)
-        if pid() != first:
-            problems.append(f"app stopped in {mode}")
-        if FAILED.search(text):
-            problems.append(f"{mode}: {text[:200]}")
-    if not problems:
+        watch(mode, mode, 6)
+    if not problems or keep_going:
         for _ in range(4):
             for mode in MODES:
                 tap({f"camera-mode-{mode}"})
         time.sleep(10)
-        if pid() != first:
-            problems.append("app stopped while switching modes quickly")
+        alive("while switching modes quickly")
+        tap({"camera-flip"})
+        time.sleep(4)
+        for mode in ("background", "feedback"):
+            tap({f"camera-mode-{mode}"})
+            watch(mode, f"{mode}-flipped", 3)
+        tap({"camera-record", "camera-shutter"})
+        time.sleep(12)
+        shot("recording")
+        alive("while recording")
+        tap({"camera-record", "camera-shutter"})
+        time.sleep(8)
+        alive("after recording")
     shot("end")
     with open("shots/logcat.txt", "w") as out:
         out.write(adb("logcat", "-d", check=False))
     lines = open("shots/logcat.txt", errors="replace").read().splitlines()
-    mine = re.compile(rf"^\S+ \S+ +{first or '-'} +\d+ [IWEF] |lowmemorykiller|has died|am_crash|ANR in|{APP}.*(kill|crash)|TRACE", re.I)
-    print("\n".join(line[:400] for line in lines if mine.search(line) and "ViewManager" not in line)[-16000:])
+    mine = re.compile(rf"^\S+ \S+ +{first or '-'} +\d+ [IWEF] |lowmemorykiller|has died|am_crash|ANR in|{APP}.*(kill|crash)", re.I)
+    print("\n".join(line[:300] for line in lines if mine.search(line) and "ViewManager" not in line)[-16000:])
     crash = adb("logcat", "-b", "crash", "-d", check=False)
     print(crash[-6000:])
     print("memory", shell("dumpsys", "meminfo", APP, check=False)[-1800:])
