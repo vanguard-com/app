@@ -939,5 +939,7 @@ object model ever loaded from the APK. Development builds load models from the c
 - Both phones now use XNNPACK for models over 16 MB. On 4 ARM server cores a check with the small model fell from 1.6 s to 0.12 s.
 - An iPhone tester saw "Live object check paused" for the same reason. The app waited through 2 retries before it used the
   lighter model. A model that never answers is now replaced at once.
+- On the iPhone library a check with the small and furniture models took about 0.8 s on a GitHub Mac. A phone now keeps them up
+  to 1.5 s, was 1 s, because the lighter model names fewer objects. Real iPhone times are not measured yet.
 - An emulator has no face in view, so reading a real face still needs a phone.
 - The APK uploads to a draft first, so the testers' download link keeps working during the upload.

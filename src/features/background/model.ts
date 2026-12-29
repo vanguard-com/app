@@ -22,8 +22,8 @@ export const LIGHTER_MODEL = { large: 'small', small: 'fast', fast: null } as co
 export const OBJECT_INPUT_SIZE = { large: 640, small: 640, fast: 448 } as const;
 export const DFINE_ROWS = 300;
 export const MIN_DFINE_SCORE = 0.65;
-/** A phone that needs longer than this for one check moves to the next lighter model. */
-export const SLOW_CHECK_MS = 1000;
+/** A phone that needs longer than this for one check moves to the next lighter model, which names fewer objects. */
+export const SLOW_CHECK_MS = 1500;
 /** With the furniture model, a check with large takes about 1.7 times as long as with small. This leaves it under a second. */
 export const QUICK_CHECK_MS = 580;
 /** Furniture smaller than this part of the picture was named wrongly more often. */
