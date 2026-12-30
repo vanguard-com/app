@@ -974,3 +974,16 @@ The Android launch test failed twice on GitHub's emulator, at 2 different points
 - **Threads on Android.** The object models always used 4 threads. On the emulator's 2 cores, with ARM code translated, one check
   ran for more than 3 minutes in a third failed run. On a server limited to 2 cores, 4 threads took 0.27 s a check and 2 took 0.16 s.
   Android now uses half the phone's cores, from 1 to 4. A phone with 8 cores still uses 4. iPhone keeps 2.
+
+## Too close, and sides first (build 30)
+
+On build 29 a tester heard "Too close. Move phone back." for a centred selfie at arm's length, and again with half the face off
+the left side. The face was 78% of the picture's width in both. The 60% limit and the extra 8% for ears date from when iPhone
+mixed up width and height.
+
+- The face box already holds the ears, as the corners in his screenshot show, so it now gets 3% extra on each side.
+- "Too close" now needs a face wider than 88% or taller than 80% of the picture.
+- A cut side always comes first, as he asked. This replaces the build 23 order. A face too big to fit moves in until it
+  is near the middle, and then hears "Too close".
+- A wide face keeps 5% of room to each side, so "Face in frame." does not need a perfect centre.
+- A test walks faces of every size in from every side. Each ends in frame or too close, never in circles.
