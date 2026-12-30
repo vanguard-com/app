@@ -35,16 +35,23 @@ export const UNSETTLED_MS = 600;
 export const LAST_SEEN_MS = 8000;
 
 /**
- * The detector's box stops short of the ears, hair and chin, so a face looks cut off before its box
- * touches the edge of the picture. These margins, in box sizes, cover the rest.
+ * The detector's box stops short of the hair and chin, so a face looks cut off before its box touches
+ * the edge of the picture. These margins, in box sizes, cover the rest. Its sides already hold the ears.
  */
-const EAR = 0.08,
+const EAR = 0.03,
   FOREHEAD = 0.08,
   CHIN = 0.03,
   CUT = 0.005;
-/** Largest face, in picture widths and heights, that still leaves room for hair, ears and shoulders. */
-const ROOMY_WIDTH = 0.6,
-  ROOMY_HEIGHT = 0.8;
+/**
+ * Largest face, in picture widths and heights, that still fits. A selfie at arm's length on a tall phone
+ * already fills 3 quarters of the width.
+ */
+const ROOMY_WIDTH = 0.88,
+  ROOMY_HEIGHT = 0.8,
+  /** Room to move sideways that a wide face always keeps, taken from its margin. */
+  SIDE_ROOM = 0.05,
+  /** Width beyond the safe zone setting before a face is too close. */
+  EXTRA_WIDTH = 0.08;
 
 export function validBox(b: Box): boolean {
   return [b.x, b.y, b.width, b.height].every(Number.isFinite) && b.width > 0 && b.height > 0;
@@ -106,13 +113,14 @@ export function analyseBox(
     edges.includes(side) && !edges.includes(other);
   const margin = (1 - clamp(Number.isFinite(safeZone) ? safeZone : 0.8, 0.5, 0.95)) / 2;
   // Keep the desired face centre reachable when the safe margin clips a third.
-  const inset = Math.min(0.5, margin + w / 2);
+  const side = Math.min(margin, Math.max(0, (1 - w) / 2 - SIDE_ROOM));
+  const inset = Math.min(0.5, side + w / 2);
   const dx = (x + w / 2 - clamp(target, inset, 1 - inset)) * (reverseHorizontal ? -1 : 1);
   const tolerance = wasGood ? 0.02 : 0;
   const inside =
-    x >= margin - tolerance &&
+    x >= side - tolerance &&
     y >= margin - tolerance &&
-    x + w <= 1 - margin + tolerance &&
+    x + w <= 1 - side + tolerance &&
     y + h <= 1 - margin + tolerance;
   // A large face may fit a central shot but leave too little room for a third.
   const span = Math.max(w, h);
@@ -124,23 +132,29 @@ export function analyseBox(
   // A close-up must not ask for zoom beyond the largest feasible width.
   const minSpan = Math.min(preferredMinimum, maxWidth);
   const horizontal = Math.max(
-    margin - x,
-    x + w - (1 - margin),
+    side - x,
+    x + w - (1 - side),
     positioned ? 0 : Math.abs(offset) - band,
   );
   const sideways = (left: boolean) => (left !== reverseHorizontal ? 'left' : 'right');
   const crowded =
     shot.size !== 'close' && (w > ROOMY_WIDTH + tolerance || h > ROOMY_HEIGHT + tolerance);
-  // A face that fills the picture comes first, because no sideways move can fit it in.
-  // Then one order, always: a cut side, then a cut top or bottom, then distance, then centring with
-  // sideways first. Someone who cannot see the picture never hears up or down before the side is in.
+  // One order, always: a cut side, a face too big to fit, a cut top or bottom, then distance, then
+  // centring with sideways first. A big face cut on 1 side moves in until it is near the middle.
+  // Someone who cannot see the picture never hears up or down before the side is in.
   let state: FramingState;
-  if (crowded) state = 'back';
+  if (crowded && Math.abs(x + w / 2 - 0.5) <= SIDE_ROOM) state = 'back';
   else if (cut('left', 'right')) state = sideways(true);
   else if (cut('right', 'left')) state = sideways(false);
+  else if (crowded) state = 'back';
   else if (cut('top', 'bottom')) state = 'up';
   else if (cut('bottom', 'top')) state = 'down';
-  else if (span > Math.min(maxSpan + tolerance, 1 - 2 * margin) || w > maxWidth) state = 'back';
+  else if (
+    span > maxSpan + tolerance ||
+    h > 1 - 2 * margin ||
+    w > Math.min(maxWidth, 1 - 2 * margin + EXTRA_WIDTH + tolerance)
+  )
+    state = 'back';
   else if (!inside || !positioned)
     state = horizontal > tolerance ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
   else if (span < minSpan - tolerance) state = 'closer';

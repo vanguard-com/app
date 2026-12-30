@@ -50,12 +50,17 @@ describe('framing geometry', () => {
     expect(analyseBox({ x: 0.05, y: 0.1, width: 0.9, height: 0.8 }, false).state).toBe('back');
     expect(analyseBox({ x: 0.45, y: 0.45, width: 0.1, height: 0.1 }, false).state).toBe('closer');
   });
-  it('asks for more distance first when a large face is also off to one side', () => {
-    // A tester's selfie: the face filled 3 quarters of the width and touched the right edge.
+  it('accepts a selfie at arm’s length and brings a cut side in first', () => {
+    // A tester's 2 screenshots. Both said "Too close. Move phone back."
+    const centred = { x: 0.14, y: 0.27, width: 0.78, height: 0.37 };
+    expect(analyseBox(centred, false)).toMatchObject({ state: 'good', status: 'good' });
+    expect(analyseBox({ ...centred, x: -0.29 }, false)).toMatchObject({
+      state: 'left',
+      status: 'problem',
+    });
+    // An earlier selfie touching the right edge.
     const face = { x: 0.24, y: 0.31, width: 0.76, height: 0.5 };
-    expect(analyseBox(face, false)).toMatchObject({ state: 'back', status: 'problem', pan: 0 });
-    const close = { position: 'free', size: 'close' } as const;
-    expect(analyseBox(face, false, 0.8, false, close).state).toBe('right');
+    expect(analyseBox(face, false).state).toBe('right');
     expect(analyseBox({ ...face, x: 0.7, width: 0.35 }, false).state).toBe('right');
   });
   it('has an exit tolerance but requires a strict initial fit', () => {
@@ -175,12 +180,13 @@ it('prioritises an offscreen side over tilt and respects selfie calibration', ()
   expect(analyseBox(corner, true).state).toBe('right');
   expect(analyseBox({ ...corner, x: 0.35 }, false).state).toBe('up');
 });
-// A face too big to fit comes first, then a cut side, a cut top or bottom, distance and centring.
+// A cut side comes first, then a face too big to fit, a cut top or bottom, distance and centring.
 it.each([
-  ['left ear cut, face high', { x: 0.03, y: 0.02, width: 0.4, height: 0.4 }, 'left'],
-  ['left cut and top cut', { x: 0.02, y: 0, width: 0.4, height: 0.4 }, 'left'],
-  ['right ear cut, face low', { x: 0.58, y: 0.7, width: 0.4, height: 0.3 }, 'right'],
-  ['big face cut on 1 side', { x: 0, y: 0.05, width: 0.85, height: 0.85 }, 'back'],
+  ['left side cut, face high', { x: 0, y: 0.02, width: 0.4, height: 0.4 }, 'left'],
+  ['left cut and top cut', { x: -0.05, y: 0, width: 0.4, height: 0.4 }, 'left'],
+  ['right ear cut, face low', { x: 0.6, y: 0.7, width: 0.4, height: 0.3 }, 'right'],
+  ['big face cut on 1 side', { x: 0, y: 0.05, width: 0.85, height: 0.85 }, 'left'],
+  ['big face with both sides in', { x: 0.05, y: 0.2, width: 0.9, height: 0.6 }, 'back'],
   ['face that fits, cut on 1 side', { x: 0, y: 0.2, width: 0.5, height: 0.4 }, 'left'],
   ['big face cut on both sides', { x: 0.02, y: 0.1, width: 0.95, height: 0.7 }, 'back'],
   ['top cut, slightly off centre', { x: 0.05, y: 0, width: 0.4, height: 0.4 }, 'up'],
@@ -196,6 +202,22 @@ it('never says up or down before the side is in, for any face position', () => {
       const r = analyseBox({ x, y, width: 0.4, height: 0.35 }, false);
       if (r.edges.includes('left')) expect(r.state).toBe('left');
       if (r.edges.includes('right')) expect(r.state).toBe('right');
+    }
+});
+it('always leads a face of any size to a good place or further away, never in circles', () => {
+  for (let width = 0.21; width <= 1.3; width += 0.02)
+    for (let start = -0.6; start <= 0.9; start += 0.1) {
+      let x = start,
+        state = '';
+      for (let step = 0; step < 200; step++) {
+        const box = { x, y: 0.5 - width * 0.24, width, height: width * 0.48 };
+        state = analyseBox(box, false).state;
+        // The phone moves towards the face, so the face moves the other way in the picture.
+        if (state === 'left') x += 0.01;
+        else if (state === 'right') x -= 0.01;
+        else break;
+      }
+      expect(state).toBe(width > 0.88 ? 'back' : 'good');
     }
 });
 it.each([
