@@ -35,7 +35,9 @@ function expressionText(value: FeedbackObservation, facing: Facing = 'front') {
       ? null
       : value.smiling
         ? movements.smile
-        : 'No smile detected.';
+        : value.faceRead
+          ? 'Neutral expression.'
+          : 'No smile detected.';
   if (!text || facing === 'front') return text;
   return text.replace('You may look', 'This face may look').replace('You look', 'This face looks');
 }

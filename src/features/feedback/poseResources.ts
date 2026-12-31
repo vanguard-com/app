@@ -1,5 +1,6 @@
 import { loadTensorflowModel } from 'react-native-fast-tflite';
-import { createResizer, isResizerAvailable } from 'react-native-vision-camera-resizer';
+
+import { sharedResizer } from '@/features/background/resizers';
 
 import { poseAsset } from './poseAsset';
 
@@ -17,16 +18,5 @@ export async function loadPoseResources() {
     model.dispose();
     throw new Error('Unexpected MoveNet tensor contract');
   }
-  // Phones without the Vulkan extensions get `resizer: null` and use the CPU fallback.
-  const resizer = isResizerAvailable()
-    ? await createResizer({
-        width: 192,
-        height: 192,
-        channelOrder: 'rgb',
-        dataType: 'uint8',
-        scaleMode: 'contain',
-        pixelLayout: 'interleaved',
-      }).catch(() => null)
-    : null;
-  return { model, resizer };
+  return { model, resizer: await sharedResizer(192, 'uint8') };
 }

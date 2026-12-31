@@ -1,6 +1,6 @@
 import { loadTensorflowModel } from 'react-native-fast-tflite';
-import { createResizer, isResizerAvailable } from 'react-native-vision-camera-resizer';
 import { DFINE_ROWS, LIGHTER_MODEL, OBJECT_INPUT_SIZE, type ObjectModelKind } from './model';
+import { sharedResizer } from './resizers';
 
 const DFINE = { dataType: 'float32', outputs: [`1,${DFINE_ROWS},6`] } as const;
 const CONTRACTS = {
@@ -53,22 +53,6 @@ export async function loadObjectResources(preferred: ObjectModelKind = 'large') 
   const { kind, model } = await loadFirst(preferred);
   // Names furniture and decor. The slowest phones, and any that cannot fit it, go without.
   const rooms = kind === 'fast' ? null : await loadModel('rooms').catch(() => null);
-  const size = OBJECT_INPUT_SIZE[kind];
-  // Phones without the Vulkan extensions get `resizer: null` and use the CPU fallback.
-  let resizer = null;
-  try {
-    resizer = isResizerAvailable()
-      ? await createResizer({
-          width: size,
-          height: size,
-          channelOrder: 'rgb',
-          dataType: CONTRACTS[kind].dataType,
-          scaleMode: 'contain',
-          pixelLayout: 'interleaved',
-        })
-      : null;
-  } catch {
-    // A native capability probe or resizer creation can also throw synchronously.
-  }
+  const resizer = await sharedResizer(OBJECT_INPUT_SIZE[kind], CONTRACTS[kind].dataType);
   return { kind, model, rooms, resizer };
 }

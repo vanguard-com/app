@@ -175,7 +175,7 @@ it('stops directing movement immediately when crossing the target or losing sigh
   expect(tracker.update([], 800, false, 0.8).state).toBe('searching');
 });
 it('prioritises an offscreen side over tilt and respects selfie calibration', () => {
-  const corner = { ...centered, x: -0.02, y: -0.15 };
+  const corner = { ...centered, x: -0.02, y: -0.05 };
   expect(analyseBox(corner, false).state).toBe('left');
   expect(analyseBox(corner, true).state).toBe('right');
   expect(analyseBox({ ...corner, x: 0.35 }, false).state).toBe('up');
@@ -196,12 +196,14 @@ it.each([
 ] as const)('directs %s', (_, box, state) => {
   expect(analyseBox(box, false).state).toBe(state);
 });
-it('never says up or down before the side is in, for any face position', () => {
+it('never says up or down before the side is in, unless the face is mostly gone that way', () => {
   for (let x = -0.3; x <= 0.9; x += 0.03)
     for (let y = -0.3; y <= 0.9; y += 0.05) {
       const r = analyseBox({ x, y, width: 0.4, height: 0.35 }, false);
-      if (r.edges.includes('left')) expect(r.state).toBe('left');
-      if (r.edges.includes('right')) expect(r.state).toBe('right');
+      if (Math.abs(y + 0.175 - 0.5) >= 0.37 && Math.abs(x + 0.2 - 0.5) <= 0.4)
+        expect(r.state).toBe(y < 0.3 ? 'up' : 'down');
+      else if (r.edges.includes('left')) expect(r.state).toBe('left');
+      else if (r.edges.includes('right')) expect(r.state).toBe('right');
     }
 });
 it('always leads a face of any size to a good place or further away, never in circles', () => {
@@ -219,6 +221,41 @@ it('always leads a face of any size to a good place or further away, never in ci
       }
       expect(state).toBe(width > 0.88 ? 'back' : 'good');
     }
+});
+it('says up or down first when a face is mostly gone that way, and the side first otherwise', () => {
+  // A tester's 2 screenshots: half a face off the right, then only hair above the bottom edge.
+  expect(analyseBox({ x: 0.67, y: 0.39, width: 0.7, height: 0.33 }, false).state).toBe('right');
+  for (const width of [0.4, 0.5, 0.6, 0.7]) {
+    const low = { x: 0.53, y: 0.785, width, height: width * 0.47 };
+    expect(analyseBox(low, false).state).toBe('down');
+    expect(exitDirection(low, false)).toBe('down');
+    expect(analyseBox({ ...low, y: 0.215 - low.height }, false).state).toBe('up');
+  }
+  // Hardly any of the face is in view sideways, so the side still comes first.
+  expect(analyseBox({ x: 0.75, y: 0.785, width: 0.7, height: 0.33 }, false).state).toBe('right');
+});
+it('leads a face from any corner to a good place without going back and forth', () => {
+  for (const width of [0.25, 0.4, 0.55, 0.7, 0.8])
+    for (let startX = -0.5; startX <= 0.9; startX += 0.1)
+      for (let startY = -0.2; startY <= 0.95; startY += 0.1) {
+        let x = startX,
+          y = startY,
+          changes = 0,
+          state = '';
+        for (let step = 0; step < 400; step++) {
+          const next = analyseBox({ x, y, width, height: width * 0.47 }, false).state;
+          if (next !== state) changes++;
+          state = next;
+          if (state === 'left') x += 0.01;
+          else if (state === 'right') x -= 0.01;
+          else if (state === 'up') y += 0.01;
+          else if (state === 'down') y -= 0.01;
+          else break;
+        }
+        expect(state).toBe('good');
+        // Each direction gives way once per step: mostly gone, cut, then centring.
+        expect(changes).toBeLessThanOrEqual(7);
+      }
 });
 it.each([
   [{ ...centered, x: 0.75 }, 'right'],

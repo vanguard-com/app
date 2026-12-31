@@ -18,7 +18,7 @@ assert scenes['UIApplicationSupportsMultipleScenes'] is False
 roles = scenes['UISceneConfigurations']['UIWindowSceneSessionRoleApplication']
 assert len(roles) == 1 and roles[0]['UISceneDelegateClassName'] == 'EXExpoAppSceneDelegate'
 print('Verified iOS scene configuration and Expo scene delegate.')
-assert plist['CFBundleShortVersionString'] == '2.2'
+assert plist['CFBundleShortVersionString'] == '2.3'
 assert tuple(map(int, plist['MinimumOSVersion'].split('.'))) >= (16, 4)
 assert not plist.get('NSLocalNetworkUsageDescription')
 assert not plist.get('NSBonjourServices')

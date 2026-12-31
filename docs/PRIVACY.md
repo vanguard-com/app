@@ -1,10 +1,10 @@
-# llumi 2.2 privacy policy
+# llumi 2.3 privacy policy
 
-Last updated: 28 December 2026
+Last updated: 31 December 2026
 
 Contact: projectvanguard.sg@gmail.com
 
-Project Vanguard makes llumi, a camera for blind and low-vision creators. This policy covers versions 2.0 to 2.2,
+Project Vanguard makes llumi, a camera for blind and low-vision creators. This policy covers versions 2.0 to 2.3,
 including services supplied by Apple, Google and Hugging Face.
 
 ## Camera, recordings and local analysis
