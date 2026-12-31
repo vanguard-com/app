@@ -985,5 +985,23 @@ mixed up width and height.
 - "Too close" now needs a face wider than 88% or taller than 80% of the picture.
 - A cut side always comes first, as he asked. This replaces the build 23 order. A face too big to fit moves in until it
   is near the middle, and then hears "Too close".
-- A wide face keeps 5% of room to each side, so "Face in frame." does not need a perfect centre.
+- A wide face keeps 5% (now 8%) of room to each side, so "Face in frame." does not need a perfect centre.
 - A test walks faces of every size in from every side. Each ends in frame or too close, never in circles.
+
+## Mostly gone over the top or bottom, and a neutral face (2.3)
+
+A tester sent 2 more Framing screenshots. Half his face was off the right and he heard "Too close. Move phone back." Replayed,
+build 29 and older say that and build 30 says "Move phone right", so that one was already fixed. In the other only his hair showed
+above the bottom edge and he heard "Move phone right". Build 30 still said that, because a side touching the edge always won.
+
+- A face whose centre is more than 37% of the height from the middle now hears up or down first, as long as its centre is within
+  40% of the middle sideways. Otherwise a cut side still comes first. The spoken exit after losing the face follows the same rule.
+- A wide face keeps 8% of room to each side, was 5%, so it needs less exact centring.
+- A test walks faces of 5 sizes in from every corner. Each ends in frame, never in circles.
+
+**Neutral expression.** A plain face said "No smile detected." It now says "Neutral expression." when the expression models read the
+whole face. Without them, or behind dark glasses, it still says "No smile detected."
+
+**Not changed.** He also said narrowed eyes, raised or lowered brows and an open mouth are not named. On 219 unlabelled faces, a limit
+of 0.4 in place of today's would name narrowed eyes on 28% (now 5%), raised brows on 14% (now 5%) and lowered brows on 13% (now 7%).
+A TV called an oven also stays: a stricter limit would hide real objects.

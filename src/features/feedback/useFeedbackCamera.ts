@@ -423,10 +423,12 @@ export function useFeedbackCamera(
         darkGlasses ? null : current.taught,
       );
       if (next.movement === 'smile' || next.movement === 'laugh') next.smiling = true;
+      next.faceRead = (seen && !darkGlasses) || undefined;
       setObservation((previous) =>
         previous.eyeContact === next.eyeContact &&
         previous.smiling === next.smiling &&
         previous.movement === next.movement &&
+        previous.faceRead === next.faceRead &&
         previous.eyesClosed === next.eyesClosed &&
         previous.oneEyeClosed === next.oneEyeClosed &&
         previous.darkGlasses === next.darkGlasses &&
@@ -464,7 +466,9 @@ export function useFeedbackCamera(
           text:
             cue === 'lookAtCamera' && darkGlasses && current.facing === 'front'
               ? strings.feedback.turnFace
-              : strings.feedback[current.facing === 'back' ? 'backCues' : 'cues'][cue],
+              : cue === 'trySmiling' && current.facing === 'back' && next.faceRead
+                ? (strings.feedback.expression(next, 'back') ?? strings.feedback.backCues[cue])
+                : strings.feedback[current.facing === 'back' ? 'backCues' : 'cues'][cue],
           maxWaitMs: 4000,
         })
       ) {

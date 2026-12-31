@@ -20,6 +20,8 @@ export interface FeedbackObservation {
   eyeContact: boolean | null;
   smiling: boolean | null;
   movement?: Named;
+  /** The whole face was read, so no movement and no smile means a neutral expression. */
+  faceRead?: boolean;
   eyesClosed?: boolean;
   oneEyeClosed?: boolean;
   /** Dark lenses hide the eyes, so nothing about them is said. */

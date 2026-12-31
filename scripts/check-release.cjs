@@ -36,7 +36,7 @@ for (const profile of ['development', 'preview', 'production']) {
   assert.equal(roles.length, 1);
   assert.equal(roles[0].UISceneDelegateClassName, 'EXExpoAppSceneDelegate');
   assert.equal(app.ios.bundleIdentifier, 'com.vanguard.lumi');
-  assert.equal(plist.CFBundleShortVersionString, '2.2');
+  assert.equal(plist.CFBundleShortVersionString, '2.3');
   assert.equal(app.android.package, 'com.vanguard.lumi');
   assert.equal(native.ios.podfileProperties['ios.deploymentTarget'], '16.4');
   assert(

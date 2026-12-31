@@ -275,6 +275,14 @@ it('needs 3 of the last 5 readings to agree, and names both looks when it keeps 
   expect(strings.feedback.expression(seen)).toBe('You may look angry or scared.');
   expect(strings.feedback.expression(seen, 'back')).toBe('This face may look angry or scared.');
 });
+it('calls a plain face neutral only once the whole face was read', () => {
+  const plain = { eyeContact: true, posture: 'good' as const, smiling: false };
+  expect(strings.feedback.expression(plain)).toBe('No smile detected.');
+  const read = { ...plain, faceRead: true };
+  expect(strings.feedback.expression(read)).toBe('Neutral expression.');
+  expect(strings.feedback.status(read, 'back')).toContain('Neutral expression.');
+  expect(strings.feedback.expression({ ...read, movement: 'sad' })).toBe('You may look sad.');
+});
 it('lets both face models vote on surprised', () => {
   const plain = [0, 0, 0, 0, 0, 0, 1],
     surprised = [0, 0, 0, 0, 0, 1, 0];
