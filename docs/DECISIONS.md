@@ -1005,3 +1005,13 @@ whole face. Without them, or behind dark glasses, it still says "No smile detect
 **Not changed.** He also said narrowed eyes, raised or lowered brows and an open mouth are not named. On 219 unlabelled faces, a limit
 of 0.4 in place of today's would name narrowed eyes on 28% (now 5%), raised brows on 14% (now 5%) and lowered brows on 13% (now 7%).
 A TV called an oven also stays: a stricter limit would hide real objects.
+
+## One graphics device per input size (2.3, Android)
+
+The Android launch test failed 2 times in a row on this change, and once before on `main`, always with the emulator's "Failed to unbox
+VkDeviceMemory". In both logs the app closed one of its Vulkan devices while others were open, opened a new one, and the emulator
+died within 7 ms. In a passing run no device closed before the app did. Each camera resizer opens a device, and the large and small
+object models each made their own although both take the same input. The old one closed whenever memory was next cleaned up.
+
+`resizers.ts` now keeps 1 resizer per input shape for the whole app, at most 3, and never closes it. The crash is in the emulator, so
+this does not show that phones were affected.

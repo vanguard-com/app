@@ -225,7 +225,6 @@ export function useFeedbackCamera(
   const [poseSlot] = useState(
     () =>
       new ModelSlot<PoseResources>((value) => {
-        value.resizer?.dispose();
         value.model.dispose();
       }),
   );

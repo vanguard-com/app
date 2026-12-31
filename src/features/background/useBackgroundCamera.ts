@@ -89,7 +89,6 @@ export function useBackgroundCamera(
       new ModelSlot<ObjectResources>((value) => {
         value.model.dispose();
         value.rooms?.dispose();
-        value.resizer?.dispose();
       }),
   );
   const [attempt, setAttempt] = useState(0);
