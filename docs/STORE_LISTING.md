@@ -13,7 +13,7 @@ badges until the physical VoiceOver/TalkBack journeys pass.
 | Google Play short description | 80    | Audio and haptic camera guidance for blind and low vision creators. |
 | Primary category              |       | Photo & Video (Apple); Photography (Play)                           |
 | Language                      |       | English (v1)                                                        |
-| Support contact               |       | projectvanguard.sg@gmail.com                                        |
+| Support contact               |       | support@vanguard-ai.app                                             |
 
 ### iOS keywords (100 characters total)
 

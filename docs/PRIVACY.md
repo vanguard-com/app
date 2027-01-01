@@ -2,7 +2,7 @@
 
 Last updated: 31 December 2026
 
-Contact: projectvanguard.sg@gmail.com
+Contact: support@vanguard-ai.app
 
 Project Vanguard makes llumi, a camera for blind and low-vision creators. This policy covers versions 2.0 to 2.3,
 including services supplied by Apple, Google and Hugging Face.
@@ -150,4 +150,4 @@ llumi is a general camera utility; it does not offer a child profile or a social
 ## Changes and contact
 
 Updates to this policy will appear at its published address with a revised date. For privacy,
-accessibility or support questions, email projectvanguard.sg@gmail.com.
+accessibility or support questions, email support@vanguard-ai.app.

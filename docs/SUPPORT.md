@@ -1,6 +1,6 @@
 # llumi 2.3 support
 
-Contact [Project Vanguard](mailto:projectvanguard.sg@gmail.com) for help, accessibility issues
+Contact [Project Vanguard](mailto:support@vanguard-ai.app) for help, accessibility issues
 or privacy questions. Include your device, OS version, llumi version and what happened.
 Please leave out private recordings.
 

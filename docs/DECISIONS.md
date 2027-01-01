@@ -263,7 +263,7 @@ Merging a pull request into `main` publishes a new Android test APK automaticall
 
 ### D22. Contact
 
-Support and privacy contact: projectvanguard.sg@gmail.com. Privacy policy URL is a placeholder
+Support and privacy contact: support@vanguard-ai.app. Privacy policy URL is a placeholder
 (the public GitHub copy of docs/PRIVACY.md) until the owner's domain is ready.
 
 ## Later phases (to be filled in)

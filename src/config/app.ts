@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
-export const SUPPORT_EMAIL = 'projectvanguard.sg@gmail.com';
+export const SUPPORT_EMAIL = 'support@vanguard-ai.app';
 
 // Keep the current face-data disclosure available independently of main and temporary branches.
 export const PRIVACY_POLICY_URL =
