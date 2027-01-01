@@ -3,9 +3,7 @@ import Constants from 'expo-constants';
 
 export const SUPPORT_EMAIL = 'support@vanguard-ai.app';
 
-// Keep the current face-data disclosure available independently of main and temporary branches.
-export const PRIVACY_POLICY_URL =
-  'https://github.com/vanguard-com/app/blob/e837c468c96936020759b07d007ec8a5e33a3275/docs/PRIVACY.md';
+export const PRIVACY_POLICY_URL = 'https://vanguard-ai.app/privacy/';
 
 export const APP_VERSION =
   (Platform.OS === 'ios' ? Constants.expoConfig?.ios?.version : undefined) ??
