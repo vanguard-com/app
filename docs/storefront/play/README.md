@@ -26,6 +26,12 @@ Steps and text for whoever uploads the update, and for their AI assistant. Backg
 | Upload key SHA-256 | `0B:E9:56:02:C0:AF:8C:3B:86:D8:7D:E1:06:4B:DD:AF:FC:F7:41:33:5A:82:C9:54:CC:42:D0:31:5C:2E:D4:9D`                                |
 
 Sign in to Expo as a member of `projectvanguards-team`, open the build and download the `.aab` file.
+Expo keeps it until 1 February 2027, so save a copy. It is 669 MB and its SHA-256 is
+`198ed5b215c9bc7887283d45d04fe6413af598a84e14a9771626ea64580e3aa5`.
+
+This file was downloaded and checked on 2 January 2027. The upload key, version, permissions, target
+API 36, 16 KB support and every model passed, and the main part is 83 MB. It has not been opened on a
+phone yet, which is why step 2 matters.
 
 In Play Console, open the app's signing page and compare the **upload key** fingerprint with the one
 above. They must match. The separate app signing key belongs to Google and will differ. If the upload
