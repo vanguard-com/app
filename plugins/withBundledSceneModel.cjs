@@ -11,6 +11,7 @@ const {
   withXcodeProject,
 } = require('expo/config-plugins');
 
+const { assets } = require('./withModelPack.cjs');
 const model = require('../assets/models/scene-models.json').standard;
 const cache = path.join(os.homedir(), '.cache', 'llumi-scene-model', model.revision);
 
@@ -52,11 +53,12 @@ function place(directory) {
   }
 }
 
-module.exports = function withBundledSceneModel(config) {
+module.exports = function withBundledSceneModel(config, { pack = false } = {}) {
   config = withDangerousMod(config, [
     'android',
     (mod) => {
-      place(path.join(mod.modRequest.platformProjectRoot, 'app/src/main/assets/scene-model'));
+      const root = mod.modRequest.platformProjectRoot;
+      place(path.join(pack ? assets(root) : path.join(root, 'app/src/main/assets'), 'scene-model'));
       return mod;
     },
   ]);

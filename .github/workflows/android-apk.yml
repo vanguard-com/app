@@ -29,6 +29,8 @@ jobs:
       apk: ${{ steps.name.outputs.apk }}
     env:
       LUMI_BUILD_PROFILE: production
+      # The bundle keeps the large models in an asset pack, as Google Play needs. Testers' APK is made from it.
+      LUMI_MODEL_PACK: '1'
       # Reuse compiled C++ between builds. Most build time goes on libraries that rarely change.
       # Hash the compiler itself, because every runner installs it with a new date.
       CCACHE_DIR: /home/runner/.cache/ccache
@@ -76,17 +78,20 @@ jobs:
         working-directory: android
         run: |
           ccache --zero-stats
-          ./gradlew assembleRelease bundleRelease --no-daemon
+          ./gradlew :app:bundleRelease --no-daemon
           ccache --show-stats
+
+      - name: Make the test APK from the bundle
+        run: bash scripts/play-apk.sh android/app/build/outputs/bundle/release/app-release.aab universal.apk
 
       - name: Check release permissions and 16 KB support
         run: |
           python3 scripts/check-android-release.py \
             android/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml \
-            android/app/build/outputs/apk/release/app-release.apk \
+            universal.apk \
             android/app/build/outputs/bundle/release/app-release.aab
           "${ANDROID_HOME}/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/zipalign" \
-            -c -P 16 -v 4 android/app/build/outputs/apk/release/app-release.apk > /tmp/zipalign.log
+            -c -P 16 -v 4 universal.apk > /tmp/zipalign.log
           tail -1 /tmp/zipalign.log
 
       - name: Rename APK
@@ -94,8 +99,8 @@ jobs:
         run: |
           SHORT_SHA=$(git rev-parse --short HEAD)
           mkdir -p out
-          cp android/app/build/outputs/apk/release/app-release.apk "out/lumi-${SHORT_SHA}.apk"
-          cp android/app/build/outputs/apk/release/app-release.apk out/lumi-latest.apk
+          cp universal.apk "out/lumi-${SHORT_SHA}.apk"
+          cp universal.apk out/lumi-latest.apk
           echo "SHORT_SHA=${SHORT_SHA}" >> "$GITHUB_ENV"
           echo "apk=lumi-${SHORT_SHA}-apk" >> "$GITHUB_OUTPUT"
 
@@ -133,7 +138,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: read
+      # Adds the Google Play screenshots to the test release.
+      contents: write
     steps:
       - uses: actions/checkout@v5
         with:
@@ -164,10 +170,19 @@ jobs:
           disable-animations: true
           # The emulator has no front camera unless it is asked for.
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
-          script: python3 scripts/check-android-launch.py emulator.apk
+          script: |
+            python3 scripts/check-android-launch.py emulator.apk
+            python3 scripts/play-screens.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: android-launch
           path: shots/
           retention-days: 14
+      - name: Add the Google Play screenshots to the test release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd shots/play && zip -qr ../../play-screenshots.zip .)
+          gh release upload android-latest play-screenshots.zip --clobber --repo "$GITHUB_REPOSITORY"

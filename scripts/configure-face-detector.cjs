@@ -163,7 +163,7 @@ const loader = path.join(
   'android/src/main/java/com/margelo/nitro/tflite/HybridAssetLoader.kt',
 );
 const kotlin = fs.readFileSync(loader, 'utf8');
-if (!kotlin.includes('LUMI_RELEASE_RESOURCES')) {
+if (!kotlin.includes('LUMI_MODEL_PACK')) {
   const read =
     '      val bytes = URL(path).readBytes()\n      return@async ArrayBuffer.copy(bytes)\n';
   const imports = 'import com.margelo.nitro.core.ArrayBuffer\n';
@@ -185,8 +185,16 @@ if (!kotlin.includes('LUMI_RELEASE_RESOURCES')) {
       val context =
         NitroModules.applicationContext ?: throw Error("TFLite: The app has no context yet!")
       val id = context.resources.getIdentifier(path, "raw", context.packageName)
-      if (id == 0) throw Error("TFLite: No bundled model is named $path!")
-      return@async context.resources.openRawResourceFd(id).use { file ->
+      // LUMI_MODEL_PACK: in the Google Play bundle the large models are assets, not resources.
+      val opened =
+        if (id != 0) context.resources.openRawResourceFd(id)
+        else
+          try {
+            context.assets.openFd("models/$path.tflite")
+          } catch (missing: java.io.IOException) {
+            throw Error("TFLite: No bundled model is named $path!", missing)
+          }
+      return@async opened.use { file ->
         FileInputStream(file.fileDescriptor).channel.use { channel ->
           ArrayBuffer.wrap(
             channel.map(FileChannel.MapMode.READ_ONLY, file.startOffset, file.declaredLength),
