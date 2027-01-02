@@ -189,4 +189,5 @@ def main():
     print("All camera modes opened, models loaded and the app kept running.")
 
 
-main()
+if __name__ == "__main__":
+    main()

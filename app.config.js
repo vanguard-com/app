@@ -7,6 +7,8 @@ module.exports = ({ config }) => {
   const release = profile !== 'development';
   // Store and test builds carry the scene model. Development builds can still download it.
   const bundledScene = release && process.env.LUMI_BUNDLE_SCENE !== '0';
+  // Google Play's bundle keeps the large models in an asset pack.
+  const pack = release && process.env.LUMI_MODEL_PACK === '1';
   return {
     ...config,
     plugins: [
@@ -19,7 +21,8 @@ module.exports = ({ config }) => {
         ];
       }),
       ...(release ? ['./plugins/withReleaseBuild.cjs'] : ['expo-dev-client']),
-      ...(bundledScene ? ['./plugins/withBundledSceneModel.cjs'] : []),
+      ...(pack ? ['./plugins/withModelPack.cjs'] : []),
+      ...(bundledScene ? [['./plugins/withBundledSceneModel.cjs', { pack }]] : []),
     ],
     android: {
       ...config.android,

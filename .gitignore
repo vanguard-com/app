@@ -53,3 +53,6 @@ coverage/
 
 # Large ML model binaries are downloaded at runtime, never committed.
 assets/models/*.gguf
+
+# Gradle output of the local modules
+modules/*/android/build/

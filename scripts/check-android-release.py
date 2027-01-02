@@ -71,6 +71,12 @@ for name in ('dfine-l', 'dfine-s', 'dfine-rooms', 'face-looks', 'face-emotions')
                             **json.loads(pathlib.Path(f'assets/models/{name}.json').read_text())})
 scene = json.loads(pathlib.Path('assets/models/scene-models.json').read_text())['standard']
 models['files'].extend(scene['files'])
+# Google Play refuses a main part over 200 MB to download. The asset pack has its own, larger limit.
+with zipfile.ZipFile(archives[-1]) as bundle:
+    main = sum(e.compress_size for e in bundle.infolist() if e.filename.startswith('base/')) / 1e6
+    assert any(n.startswith('model_pack/assets/') for n in bundle.namelist()), 'The model asset pack is missing'
+    assert 0 < main < 190, f'Main part is {main:.0f} MB, too close to the 200 MB limit'
+    print(f'Main part of the bundle: {main:.0f} MB compressed.')
 for archive in archives:
     with zipfile.ZipFile(archive) as bundle:
         # Android resource names can be rewritten during packaging.
