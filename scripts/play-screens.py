@@ -2,7 +2,9 @@
 
 Play wants at least 2 phone pictures with the long side at most twice the short side, so the screen is resized.
 """
-import importlib.util, pathlib, subprocess, time
+import base64, importlib.util, io, pathlib, subprocess, time
+
+from PIL import Image
 
 spec = importlib.util.spec_from_file_location("launch", pathlib.Path(__file__).with_name("check-android-launch.py"))
 launch = importlib.util.module_from_spec(spec)
@@ -46,7 +48,12 @@ for form, (size, density) in SIZES.items():
         time.sleep(4)
         with open(folder / f"{name}.png", "wb") as out:
             subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=out, timeout=60, check=True)
-        print("kept", form, name, flush=True)
+        picture = Image.open(folder / f"{name}.png").convert("RGB")
+        picture.save(folder / f"{name}.png")  # Play takes no transparency.
+        small, data = picture.copy(), io.BytesIO()
+        small.thumbnail((360, 640))
+        small.save(data, "JPEG", quality=50)
+        print("PLAY", f"{form}/{name}", picture.size, base64.b64encode(data.getvalue()).decode(), flush=True)
 
     open_app()
     wait_for({"welcome-start"})
